@@ -68,7 +68,11 @@ API Contract
   }
 
 2) DELETE /api/v1/projects/{project_id}
-- Auth: required (owner-only)
+- Auth: required
+- Authorization policy:
+  - HR/Admin: may delete ANY project (override)
+  - Manager: may delete ONLY if they are the project owner
+  - Member: cannot delete
 - Behavior: Soft delete immediately, with 30-day retention configured by settings
 - Response 200:
   {
@@ -79,7 +83,7 @@ API Contract
   }
 - Errors:
   - 401 Authorization required
-  - 403 Only owner can delete
+  - 403 Only Manager or HR/Admin may delete (managers must be owner)
   - 404 Project not found
   - 409 Project already deleted
 
@@ -88,10 +92,12 @@ cURL Examples (Dev Auth)
   curl -H "X-User-Id: user_owner" http://localhost:8000/api/v1/projects
 - List projects as member:
   curl -H "X-User-Id: user_member" http://localhost:8000/api/v1/projects
-- Delete as owner:
-  curl -X DELETE -H "X-User-Id: user_owner" http://localhost:8000/api/v1/projects/proj_1
-- Delete as non-owner (should 403):
-  curl -X DELETE -H "X-User-Id: user_member" http://localhost:8000/api/v1/projects/proj_1
+- Delete as owner (Manager role required if not HR/Admin):
+  curl -X DELETE -H "X-User-Id: user_owner" -H "X-User-Role: manager" http://localhost:8000/api/v1/projects/proj_1
+- HR/Admin override (delete any project):
+  curl -X DELETE -H "X-User-Id: hr_user" -H "X-User-Role: hr" http://localhost:8000/api/v1/projects/proj_2
+- Delete as non-owner Manager (should 403):
+  curl -X DELETE -H "X-User-Id: user_member" -H "X-User-Role: manager" http://localhost:8000/api/v1/projects/proj_1
 
 Testing
 Run tests:
@@ -124,6 +130,7 @@ Architecture Notes
 - Business logic isolated in services: [project_service.py](backend/app/services/project_service.py)
 - Persistence abstracted via repository (mock now, MongoDB later): [mock_db.py](backend/app/db/mock_db.py)
 - Dev auth is centralized: [security.py](backend/app/core/security.py)
+- Role header for dev auth (optional): send X-User-Role with values member | manager | hr | admin
 
 Swap-in Later (when DB and Supabase are ready)
 - Replace mock repo with MongoDB repo implementation (keep the same method signatures used by services)

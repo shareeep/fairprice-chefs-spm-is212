@@ -132,7 +132,7 @@ Authorization: Bearer <jwt_token>
 - **403 Forbidden** (SCRUM-49):
 ```json
 {
-  "detail": "You don't have permission to delete this project. Only the project owner can delete it."
+  "detail": "Only Manager or HR/Admin may delete projects. Managers may only delete projects they own."
 }
 ```
 
@@ -210,13 +210,15 @@ class UserContext(BaseModel):
 }
 ```
 
-### Permission Matrix
-| Action | Owner | Member | Admin |
-|--------|-------|--------|-------|
-| View Project | ✓ | ✓ | ✓ |
-| Delete Project | ✓ | ✗ | ✓ |
-| Edit Project | ✓ | ✗ | ✓ |
-| View Tasks | ✓ | ✓ | ✓ |
+### Permission Policy (RBAC)
+- Roles: member, manager, hr, admin
+- View Project: member/manager/hr/admin allowed if collaborator
+- Delete Project:
+  - HR/Admin: allowed for ANY project (override)
+  - Manager: allowed only if they are the project owner
+  - Member: not allowed
+- Edit Project: by product policy (typically owner/manager/hr/admin)
+- View Tasks: collaborator visibility (member/manager/hr/admin)
 
 ## Mock Database Service (SCRUM-44, SCRUM-51)
 
