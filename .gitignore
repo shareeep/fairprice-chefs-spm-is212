@@ -205,3 +205,47 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# --- Project-level additions ---
+# Frontend package installs and build artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+frontend/.nuxt/
+frontend/.vite/
+frontend/.cache/
+
+# Frontend environment files
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Backend virtual environment (explicit path)
+backend/.venv/
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Coverage directories
+coverage/
+
+# Backend Python virtual environments (all variants)
+backend/backend.venv/
+backend/.venv/
+backend/venv/
+
+# Backend environment files
+backend/.env
+backend/.env.*
+
+# General Python venv fallbacks in any subdirectory
+**/.venv/
+**/venv/
+**/ENV/
+**/env.bak/
+**/venv.bak/
