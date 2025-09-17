@@ -80,6 +80,11 @@ Seeder: [MockProjectRepository.seed()](backend/app/db/mock_db.py:18)
 
 ## 5) Try the Endpoints (cURL Examples)
 
+Authorization policy for DELETE:
+- HR/Admin: may delete ANY project (override)
+- Manager: may delete ONLY if they are the project owner
+- Member: cannot delete
+
 List projects as owner:
 ```
 curl -H "X-User-Id: user_owner" http://localhost:8000/api/v1/projects
@@ -90,22 +95,30 @@ List projects as member:
 curl -H "X-User-Id: user_member" http://localhost:8000/api/v1/projects
 ```
 
-Delete as owner:
+Delete as owner (Manager role required if not HR/Admin):
 ```
-curl -X DELETE -H "X-User-Id: user_owner" http://localhost:8000/api/v1/projects/proj_1
+curl -X DELETE -H "X-User-Id: user_owner" -H "X-User-Role: manager" http://localhost:8000/api/v1/projects/proj_1
 ```
 
-Delete as non-owner (403 expected):
+HR/Admin override (delete any project, even if not owner):
 ```
-curl -X DELETE -H "X-User-Id: user_member" http://localhost:8000/api/v1/projects/proj_1
+curl -X DELETE -H "X-User-Id: hr_user" -H "X-User-Role: hr" http://localhost:8000/api/v1/projects/proj_2
+```
+
+Delete as non-owner Manager (403 expected):
+```
+curl -X DELETE -H "X-User-Id: user_member" -H "X-User-Role: manager" http://localhost:8000/api/v1/projects/proj_1
 ```
 
 ## 6) Run Tests
 
 Windows:
 ```
+RUN IN COMMAND PROMPT
 set PYTHONPATH=%CD%\backend
 backend\.venv\Scripts\python -m pytest -q
+or try
+set PYTHONPATH=%CD%\backend && backend\.venv\Scripts\python -m pytest -q
 ```
 
 macOS/Linux:

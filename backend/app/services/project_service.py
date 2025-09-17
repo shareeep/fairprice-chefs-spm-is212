@@ -30,18 +30,39 @@ async def delete_project_service(
     project_id: str,
     current_user: UserContext,
 ) -> DeleteProjectResponse:
-    """Delete a project using hybrid strategy: owner-only soft delete."""
+    """
+    Delete a project using hybrid strategy with role-based authorization.
+
+    Policy:
+      - HR and Admin can delete ANY project (override).
+      - Managers can delete ONLY if they are the project owner.
+      - Members cannot delete.
+    """
     proj = await repo.get_project_by_id(project_id)
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    # Permission: only owner can delete (admin override can be added later)
-    is_owner = await repo.is_project_owner(project_id=project_id, user_id=current_user.user_id)
-    if not is_owner:
+    role = (current_user.role or "member").lower()
+    allowed_roles = {"manager", "hr", "admin"}
+
+    if role not in allowed_roles:
+        # Role not permitted to delete at all
         raise HTTPException(
             status_code=403,
-            detail="You don't have permission to delete this project. Only the project owner can delete it.",
+            detail="Only Manager or HR/Admin roles may delete projects.",
         )
+
+    # HR/Admin override: can delete regardless of ownership
+    is_override = role in {"hr", "admin"}
+
+    # Managers must be the owner
+    if not is_override:
+        is_owner = await repo.is_project_owner(project_id=project_id, user_id=current_user.user_id)
+        if not is_owner:
+            raise HTTPException(
+                status_code=403,
+                detail="Managers may only delete projects they own.",
+            )
 
     # Already deleted?
     if proj.is_deleted:

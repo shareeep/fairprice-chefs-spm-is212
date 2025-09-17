@@ -42,12 +42,15 @@ async def delete_project(
     current_user: UserContext = Depends(get_current_user),
 ):
     """
-    Deletes a project using hybrid strategy:
-    - Permission: only the owner can delete (or admin override in future)
+    Deletes a project using hybrid strategy with RBAC:
+    - Authorization policy:
+        - HR/Admin: may delete ANY project (override)
+        - Manager: may delete ONLY if they are the project owner
+        - Member: cannot delete
     - Behavior: soft-delete immediately (hidden from all lists)
     - Errors:
         404 if not found
-        403 if user is not owner
+        403 if role not permitted or manager not owner
         409 if already deleted
     """
     repo = request.app.state.project_repo
