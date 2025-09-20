@@ -87,6 +87,29 @@ def update_task_status():
     
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+    
+#UPDATE other details
+@app.route('/update_task_details', methods=['PATCH'])
+def update_task_details():
+    try:
+        data = request.get_json()
+        if 'taskId' not in data:
+            return jsonify({"error": "Missing taskId"}), 400
+        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project']
+        update_fields = {field: data[field] for field in allowed_fields if field in data}
+        if not update_fields:
+            return jsonify({"error": "No valid fields gievn"}), 400
+        try:
+            query = {"_id": ObjectId(data["taskId"])}
+        except:
+            query = {"taskId": data["taskId"]}
+        result = tasks.update_one(query, {"$set": update_fields})
+        if result.matched_count == 0:
+            return jsonify({"error": "Task not found"}), 404
+        return jsonify({"message": "Task details updated successfully"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 
 #DELETE Task
 @app.route('/delete_task/<taskId>', methods=['DELETE'])
