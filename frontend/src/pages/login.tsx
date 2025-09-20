@@ -15,16 +15,6 @@ export default function Login() {
 
   return (
     <div className="login-root">
-      {/* Top bar mockup */}
-      <div className="topbar">
-        <div className="avatar">🙂</div>
-        <div className="hamburger" aria-hidden>
-          <span />
-          <span />
-          <span />
-        </div>
-      </div>
-
       {/* Accent blob */}
       <div className="accent-blob" aria-hidden />
 

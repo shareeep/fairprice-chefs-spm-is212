@@ -1,0 +1,17 @@
+.topbar {
+  height: 56px;
+  background: #ffffffcc;
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+  display: flex; align-items: center;
+  padding: 0 16px;
+}
+.brand { width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,0.05) }
+.spacer { flex: 1; }
+.icon-btn {
+  background: transparent; border: 0; cursor: pointer;
+  display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 8px; margin-left: 6px;
+}
+.icon-btn:hover { background: rgba(0,0,0,0.06); }
+.icon-btn .bar { width: 16px; height: 2px; background: #333; margin: 2px 0; border-radius: 1px; }
