@@ -16,7 +16,10 @@ backend/
 ├── app.py                      # Main Flask application
 ├── config.py                   # Configuration settings
 ├── requirements.txt            # Python dependencies
+├── Dockerfile                  # Docker container configuration
+├── .dockerignore              # Files to exclude from Docker
 ├── .env                        # Environment variables
+├── .env.example               # Example environment variables
 ├── models/
 │   ├── __init__.py
 │   └── project.py             # Project model and schema
@@ -41,8 +44,11 @@ backend/
 │   └── fixtures/              # Test data and fixtures
 └── docs/
     ├── API_DOCUMENTATION.md   # API endpoints documentation
+    ├── DOCKER_SETUP_GUIDE.md  # Docker installation and usage
     └── PROJECTS_IMPLEMENTATION_PLAN.md
 
+docker-compose.yml              # Docker Compose configuration
+docker-compose.prod.yml         # Production Docker configuration
 ```
 
 ## MongoDB Schema Design
@@ -258,6 +264,33 @@ Create test users with different roles (using numeric IDs):
 3. Track error rates
 4. Set up alerts for critical failures
 
+## Docker Configuration
+
+### Development Environment
+- Flask app with hot reload
+- MongoDB with persistent volume
+- Network isolation
+- Environment variable configuration
+
+### Production Environment
+- Gunicorn WSGI server
+- MongoDB with authentication
+- Health checks
+- Resource limits
+- Automated backups
+
+## Deployment
+
+### Local Development
+```bash
+docker-compose up --build
+```
+
+### Production
+```bash
+docker-compose -f docker-compose.prod.yml up -d
+```
+
 ## Future Enhancements
 1. Project templates
 2. Project archiving
@@ -265,3 +298,5 @@ Create test users with different roles (using numeric IDs):
 4. Project duplication
 5. Advanced search and filtering
 6. Project analytics and reporting
+7. Real-time updates with WebSockets
+8. Advanced role management
