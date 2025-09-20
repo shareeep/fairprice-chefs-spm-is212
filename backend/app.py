@@ -1,0 +1,93 @@
+import os
+from datetime import datetime
+from flask import Flask, jsonify
+from flask_cors import CORS
+from dotenv import load_dotenv
+
+# Local imports (files will be added next)
+# utils.db: init_db(app) sets up Mongo client and stores in app context
+# middleware.auth: auth_middleware(app) extracts X-User-Id and X-User-Role
+# routes.projects: projects_bp registers /api/projects endpoints
+def create_app() -> Flask:
+    load_dotenv()
+
+    app = Flask(__name__)
+    app.config["JSON_SORT_KEYS"] = False
+
+    # CORS (allow frontend dev)
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
+
+    # Init DB and Auth middleware
+    # (modules are created in subsequent steps)
+    from utils.db import init_db  # type: ignore
+    from middleware.auth import auth_middleware  # type: ignore
+    from routes.projects import projects_bp  # type: ignore
+
+    init_db(app)
+    auth_middleware(app)
+
+    # Blueprints
+    app.register_blueprint(projects_bp, url_prefix="/api/projects")
+
+    # Health endpoint
+    @app.get("/health")
+    def health():
+        return jsonify(
+            {
+                "status": "ok",
+                "service": "projects-api",
+                "time": datetime.utcnow().isoformat() + "Z",
+            }
+        ), 200
+
+    # Error handlers (consistent API error envelope)
+    @app.errorhandler(400)
+    def bad_request(e):
+        return (
+            jsonify({"error": {"code": "BAD_REQUEST", "message": str(e)}}),
+            400,
+        )
+
+    @app.errorhandler(401)
+    def unauthorized(e):
+        return (
+            jsonify({"error": {"code": "UNAUTHORIZED", "message": "Authentication required"}}),
+            401,
+        )
+
+    @app.errorhandler(403)
+    def forbidden(e):
+        return (
+            jsonify({"error": {"code": "FORBIDDEN", "message": "Insufficient permissions"}}),
+            403,
+        )
+
+    @app.errorhandler(404)
+    def not_found(e):
+        return (
+            jsonify({"error": {"code": "NOT_FOUND", "message": "Resource not found"}}),
+            404,
+        )
+
+    @app.errorhandler(409)
+    def conflict(e):
+        return (
+            jsonify({"error": {"code": "CONFLICT", "message": str(e)}}),
+            409,
+        )
+
+    @app.errorhandler(500)
+    def server_error(e):
+        return (
+            jsonify({"error": {"code": "INTERNAL_SERVER_ERROR", "message": "Unexpected error"}}),
+            500,
+        )
+
+    return app
+
+
+if __name__ == "__main__":
+    # Local dev runner (Docker will use gunicorn)
+    port = int(os.getenv("API_PORT", "5000"))
+    app = create_app()
+    app.run(host="0.0.0.0", port=port, debug=os.getenv("FLASK_DEBUG", "True") == "True")

@@ -1,202 +1,351 @@
-# fairprice-chefs-spm-is212
+# FairPrice Projects API
 
-A comprehensive Project Management system built with React + Vite frontend and FastAPI + MongoDB backend.
+A Flask-based REST API for managing projects with role-based access control, built with MongoDB and containerized with Docker.
 
-## Tech Stack
+## 🚀 Quick Start
 
-- **Frontend**: React + Vite + TypeScript + Bun runtime
-- **Backend**: FastAPI (ASGI) + MongoDB Atlas + Motor (async driver)
-- **State Management**: TanStack Query (@tanstack/react-query)
-- **Real-time**: MongoDB Change Streams + Server-Sent Events (SSE)
-- **Authentication**: Supabase Auth with JWT + RBAC
+### Prerequisites
+- Docker and Docker Compose installed
+- Git
 
-For detailed tech stack information, see [docs/Overall_Tech_Stack_v1_17-9-25.md](docs/Overall_Tech_Stack_v1_17-9-25.md)
-
-## Project Structure
-
-```text
-project-root/
-├─ frontend/                      # React + Vite + TypeScript
-├─ backend/                       # FastAPI + Motor + MongoDB
-├─ docs/                          # Documentation
-└─ README.md
+### 1. Clone and Setup
+```bash
+git clone <repository-url>
+cd fairprice-chefs-spm-is212
 ```
 
-### Frontend Structure (React + Vite + TS)
+### 2. Start the Application
+```bash
+# Development environment
+docker-compose up --build
 
-```text
-frontend/
-├─ public/
-├─ src/
-│  ├─ app/                         # App-level wiring
-│  │  ├─ providers/
-│  │  │  ├─ QueryClientProvider.tsx
-│  │  │  └─ RouterProvider.tsx
-│  │  ├─ routes/
-│  │  │  ├─ index.tsx              # createBrowserRouter()
-│  │  │  └─ guards.tsx             # (optional) auth guards
-│  │  ├─ config.ts                 # BASE_URL, SSE_URL from env
-│  │  └─ main.tsx                  # entry: mounts <App />
-│  │
-│  ├─ services/                    # cross-feature services
-│  │  ├─ http.ts                   # fetch wrapper (baseURL, auth headers)
-│  │  ├─ sse.ts                    # EventSource client & helpers
-│  │  └─ time.ts                   # date helpers (if needed)
-│  │
-│  ├─ shared/                      # generic, reusable building blocks
-│  │  ├─ components/
-│  │  │  ├─ Loading.tsx
-│  │  │  ├─ ErrorState.tsx
-│  │  │  └─ Button.tsx
-│  │  ├─ hooks/
-│  │  │  └─ useDebounce.ts
-│  │  ├─ lib/
-│  │  │  ├─ queryKeys.ts           # centralize tanstack keys
-│  │  │  └─ types.ts               # cross-feature types (User, ID, etc.)
-│  │  └─ styles/
-│  │     └─ index.css
-│  │
-│  ├─ features/                    # DOMAIN-FIRST (recommended)
-│  │  ├─ projects/
-│  │  │  ├─ api/                   # REST calls (thin); all use http.ts
-│  │  │  │  ├─ getProjects.ts
-│  │  │  │  └─ getProject.ts
-│  │  │  ├─ hooks/
-│  │  │  │  ├─ useProjects.ts      # useQuery wrappers
-│  │  │  │  └─ useProject.ts
-│  │  │  ├─ components/
-│  │  │  │  ├─ ProjectList.tsx
-│  │  │  │  └─ ProjectCard.tsx
-│  │  │  ├─ pages/
-│  │  │  │  ├─ ProjectsPage.tsx
-│  │  │  │  └─ ProjectPage.tsx
-│  │  │  └─ types.ts
-│  │  │
-│  │  ├─ tasks/
-│  │  │  ├─ api/
-│  │  │  │  ├─ listTasks.ts
-│  │  │  │  ├─ createTask.ts
-│  │  │  │  ├─ updateTask.ts
-│  │  │  │  └─ deleteTask.ts
-│  │  │  ├─ hooks/
-│  │  │  │  ├─ useTasks.ts         # useQuery(["tasks",{projectId,...}], ...)
-│  │  │  │  ├─ useTaskEvents.ts    # SSE -> setQueryData merge
-│  │  │  │  └─ useTaskMutations.ts # create/update/delete (no optimistic)
-│  │  │  ├─ components/
-│  │  │  │  ├─ TaskList.tsx
-│  │  │  │  ├─ TaskItem.tsx
-│  │  │  │  └─ TaskEditor.tsx
-│  │  │  ├─ pages/
-│  │  │  │  └─ TasksPage.tsx
-│  │  │  └─ types.ts
-│  │  │
-│  │  └─ comments/                 # same pattern
-│  │
-│  ├─ assets/
-│  ├─ env.d.ts
-│  └─ index.html
-│
-├─ vite.config.ts
-├─ tsconfig.json
-└─ .env.local                      # VITE_API_URL, VITE_SSE_URL
+# Production environment
+docker-compose -f docker-compose.prod.yml up -d
 ```
 
-### Backend Structure (FastAPI + Motor + MongoDB)
+### 3. Access the API
+- **API Base URL**: http://localhost:5000
+- **API Documentation**: http://localhost:5000/api/docs
+- **Health Check**: http://localhost:5000/health
 
-```text
+### 4. Run Basic Tests
+```bash
+# Test basic functionality
+python backend/test_basic.py
+
+# Or run from container
+docker exec flask-app python test_basic.py
+```
+
+## 📋 Features
+
+### Core Functionality
+- ✅ **Full CRUD Operations** for Projects
+- ✅ **Role-Based Access Control** (Staff, Manager, HR/Admin)
+- ✅ **Soft Delete** with 30-day retention period
+- ✅ **Project Members Management**
+- ✅ **Project Status Tracking** (active, completed, on_hold, cancelled)
+- ✅ **Pagination Support**
+- ✅ **Comprehensive Error Handling**
+
+### Technical Features
+- 🐳 **Docker Containerization**
+- 🔒 **JWT-based Authentication** (header-based for development)
+- 📊 **MongoDB Integration** with proper indexing
+- 🧪 **Unit and Integration Tests**
+- 📖 **OpenAPI Documentation**
+- 🔄 **Hot Reload** in development
+- 🏥 **Health Checks** and monitoring
+
+## 🏗️ Architecture
+
+```
 backend/
-├─ app/
-│  ├─ main.py                     # FastAPI app factory, include_routers, startup tasks
-│  ├─ core/
-│  │  ├─ config.py                # settings (env, urls, CORS)
-│  │  ├─ logging.py               # structlog/loguru setup (optional)
-│  │  └─ security.py              # JWT utils, auth deps (optional)
-│  │
-│  ├─ db/
-│  │  ├─ mongo.py                 # Motor client, get_db()
-│  │  ├─ init_indexes.py          # ensureIndexes() at startup
-│  │  └─ repositories/            # data access layer (thin)
-│  │     ├─ tasks_repo.py
-│  │     └─ projects_repo.py
-│  │
-│  ├─ api/
-│  │  ├─ deps.py                  # common Depends (db, auth)
-│  │  └─ routes/
-│  │     ├─ projects.py           # GET /projects, GET /projects/{id}
-│  │     ├─ tasks.py              # CRUD: /projects/{id}/tasks, /tasks/{id}
-│  │     └─ health.py             # HEALTH: ping for status of service (alive)
-│  │
-│  ├─ schemas/                    # Pydantic models
-│  │  ├─ task.py                  # TaskIn, TaskOut, TaskUpdate
-│  │  ├─ project.py
-│  │  └─ common.py                # ObjectIdStr, Timestamp, etc.
-│  │
-│  ├─ services/
-│  │  ├─ tasks_service.py         # business logic (OCC, transactions)
-│  │  └─ events/
-│  │     ├─ change_stream.py      # async watcher (Mongo change streams)
-│  │     └─ sse.py                # connection registry, broadcast(), /events handler
-│  │
-│  └─ tests/
-│     ├─ unit/
-│     │  └─ test_tasks_service.py
-│     └─ integration/
-│        └─ test_tasks_api.py
-│
-├─ requirements.txt
-├─ .env
-├─ Dockerfile                     # Docker container for backend
-└─ docker-compose.yml             # Docker setup for backend service
+├── app.py                 # Flask application factory
+├── config.py              # Configuration management
+├── requirements.txt       # Python dependencies
+├── Dockerfile            # Container configuration
+├── .env.example          # Environment variables template
+├── models/
+│   └── project.py        # Pydantic models and validation
+├── routes/
+│   └── projects.py       # API endpoints
+├── services/
+│   └── project_service.py # Business logic layer
+├── middleware/
+│   └── auth.py           # Authentication and authorization
+├── utils/
+│   └── db.py            # Database utilities
+└── docs/
+    ├── API_DOCUMENTATION.md
+    ├── DOCKER_SETUP_GUIDE.md
+    └── PROJECTS_IMPLEMENTATION_PLAN.md
+
+docker-compose.yml         # Development environment
+docker-compose.prod.yml    # Production environment
 ```
 
-## Architecture Notes
+## 🔐 Authentication
 
-### Frontend
+The API uses header-based authentication for development:
 
-- **Feature-first structure**: Keeps API calls, hooks, components, and types for a domain together
-- **TanStack Query keys**: Centralized in `shared/lib/queryKeys.ts` to prevent mismatches
-- **SSE Integration**: Single `useTaskEvents(projectId)` per page/view; calls `queryClient.setQueryData` to merge events
-- **URL-based filters**: Keep filters in URL params (no global store): `?tags=frontend,infra&view=board`
+```bash
+# Headers for API requests
+X-User-Id: 12345      # Numeric user ID
+X-User-Role: manager  # staff | manager | hr
+```
 
-### Backend
+### User Roles and Permissions
 
-- **Docker Deployment**: Backend runs in Docker containers for consistent environments
-- **MongoDB Atlas**: Uses cloud MongoDB Atlas (no local database setup required)
+| Role | Create Project | View Projects | Edit Own Projects | Edit All Projects | Delete Projects |
+|------|---------------|---------------|-------------------|-------------------|----------------|
+| **Staff** | ❌ | Own projects only | ❌ | ❌ | ❌ |
+| **Manager** | ✅ | Own + member projects | ✅ | ❌ | Own projects only |
+| **HR/Admin** | ✅ | All projects | ✅ | ✅ | All projects |
 
-- **Optimistic Concurrency Control (OCC)**: Due to concerns with two people adjusting the same task/project at the same time, we can use OCC to counter these issues. In `tasks_service.py` do `update_one({ _id, version: expectedVersion }, { $set:..., $inc: {version:1}})`. Return 409 if `matched_count==0`
+## 📚 API Endpoints
 
-- **SSE Architecture**:
-  - `sse.py` keeps `projectId -> set[StreamingResponse writers]`
-  - `change_stream.py` watches tasks and broadcasts `{ type, doc, version, updatedAt }` to projectId channel
-- **Database Indexes**: Created at startup in `init_indexes.py` for tasks(projectId, status, order), tasks(assigneeId), etc.
+### Projects Management
+- `POST /api/projects` - Create new project
+- `GET /api/projects` - List projects (with pagination)
+- `GET /api/projects/{id}` - Get single project
+- `PUT /api/projects/{id}` - Update project
+- `PATCH /api/projects/{id}/members` - Manage project members
+- `DELETE /api/projects/{id}` - Soft delete project
+- `POST /api/projects/{id}/restore` - Restore deleted project (HR only)
 
-## Getting Started
+### System
+- `GET /health` - Health check endpoint
 
-1. **Frontend Setup**:
+## 🧪 Testing
 
-   ```bash
-   cd frontend
-   bun install
-   bun dev
-   ```
+### Run Tests
+```bash
+# Run all tests
+docker exec flask-app pytest
 
-2. **Backend Setup (Docker)**:
+# Run with coverage
+docker exec flask-app pytest --cov=.
 
-   ```bash
-   cd backend
-   # Build and run with Docker Compose
-   docker-compose up --build
-   ```
+# Run specific test file
+docker exec flask-app pytest tests/test_projects.py
+```
 
-   **Alternative (Local Development)**:
+### Test Data
+The application includes test fixtures with sample users:
+- **Staff**: User ID 10001
+- **Manager**: User ID 20001
+- **HR/Admin**: User ID 30001
 
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   uvicorn app.main:app --reload
-   ```
+## 🐳 Docker Commands
 
-3. **Environment Configuration**:
-   - Copy `.env.local.example` to `.env.local` in frontend
-   - Copy `.env.example` to `.env` in backend
-   - Configure MongoDB Atlas connection string and Supabase credentials
+### Development
+```bash
+# Start services
+docker-compose up --build
+
+# View logs
+docker-compose logs -f flask-app
+
+# Access container shell
+docker exec -it flask-app bash
+
+# Stop services
+docker-compose down
+```
+
+### Production
+```bash
+# Start production services
+docker-compose -f docker-compose.prod.yml up -d
+
+# View production logs
+docker-compose -f docker-compose logs -f
+
+# Stop production services
+docker-compose -f docker-compose.prod.yml down
+```
+
+### Database Management
+```bash
+# Access MongoDB shell
+docker exec -it mongodb mongosh -u admin -p admin123 --authenticationDatabase admin
+
+# Backup database
+docker exec mongodb mongodump --out /backup --uri="mongodb://admin:admin123@localhost:27017"
+
+# Copy backup to host
+docker cp mongodb:/backup ./mongodb-backup
+```
+
+## 🔧 Configuration
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `FLASK_ENV` | development | Flask environment |
+| `FLASK_DEBUG` | True | Enable debug mode |
+| `MONGODB_URI` | mongodb://... | MongoDB connection string |
+| `MONGODB_DB` | fairprice_db | Database name |
+| `API_PORT` | 5000 | API port |
+| `SECRET_KEY` | dev-secret | Flask secret key |
+| `SOFT_DELETE_RETENTION_DAYS` | 30 | Days to keep deleted projects |
+
+### MongoDB Indexes
+The application automatically creates the following indexes:
+- `projects.project_id` (unique)
+- `projects.owner_id`
+- `projects.members.user_id`
+- `projects.deleted`
+- `projects.permanent_deletion_date`
+- `projects.status`
+
+## 📖 Documentation
+
+- **[API Documentation](backend/docs/API_DOCUMENTATION.md)** - Complete API reference with examples
+- **[Docker Setup Guide](backend/docs/DOCKER_SETUP_GUIDE.md)** - Detailed Docker installation and usage
+- **[Implementation Plan](backend/docs/PROJECTS_IMPLEMENTATION_PLAN.md)** - Technical specifications and design decisions
+
+## 🏥 Health Checks
+
+### Application Health
+```bash
+curl http://localhost:5000/health
+```
+
+Response:
+```json
+{
+  "status": "ok",
+  "service": "projects-api",
+  "time": "2024-01-15T10:00:00Z"
+}
+```
+
+### Database Health
+```bash
+docker exec mongodb mongosh --eval "db.adminCommand('ping')"
+```
+
+## 🔍 Monitoring and Logging
+
+### Application Logs
+```bash
+# View Flask application logs
+docker-compose logs -f flask-app
+
+# View MongoDB logs
+docker-compose logs -f mongodb
+```
+
+### Performance Monitoring
+- Response times are logged for all API endpoints
+- Database query performance can be monitored via MongoDB logs
+- Health checks run every 30 seconds
+
+## 🚀 Deployment
+
+### Development Deployment
+```bash
+docker-compose up --build
+```
+
+### Production Deployment
+1. Set environment variables in `.env` file
+2. Use production Docker Compose file:
+```bash
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+### Scaling
+The production setup includes:
+- Gunicorn with 4 workers
+- Resource limits (1 CPU, 512MB RAM)
+- Health checks for automatic restarts
+- MongoDB with authentication
+
+## 🛠️ Development
+
+### Local Development Setup
+```bash
+# Install dependencies
+pip install -r backend/requirements.txt
+
+# Set environment variables
+export PYTHONPATH=./backend
+export MONGODB_URI="your-mongodb-uri"
+
+# Run development server
+python backend/app.py
+```
+
+### Code Quality
+```bash
+# Run tests
+pytest
+
+# Check code coverage
+pytest --cov=. --cov-report=html
+
+# Format code
+black .
+
+# Lint code
+flake8 .
+```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass
+6. Submit a pull request
+
+## 📄 License
+
+This project is part of the IS212 Software Project Management course at Singapore Management University.
+
+## 🆘 Troubleshooting
+
+### Common Issues
+
+**Port 5000 already in use:**
+```bash
+# Find process using port
+netstat -ano | findstr :5000
+
+# Kill the process
+taskkill /PID <PID> /F
+```
+
+**MongoDB connection failed:**
+- Ensure MongoDB container is running: `docker ps`
+- Check connection string in environment variables
+- Verify network connectivity: `docker network ls`
+
+**Permission denied errors:**
+- Ensure Docker is running as administrator
+- Check file permissions in the project directory
+
+**Container won't start:**
+```bash
+# View detailed logs
+docker-compose logs flask-app
+
+# Rebuild without cache
+docker-compose build --no-cache
+```
+
+### Getting Help
+
+1. Check the [Docker Setup Guide](backend/docs/DOCKER_SETUP_GUIDE.md)
+2. Review [API Documentation](backend/docs/API_DOCUMENTATION.md)
+3. Check container logs: `docker-compose logs`
+4. Verify environment variables in `docker-compose.yml`
+
+## 📞 Support
+
+For questions or issues related to this project, please refer to the course materials or consult with your instructors.
