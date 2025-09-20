@@ -1,0 +1,103 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from pymongo import MongoClient
+from bson.json_util import dumps
+from bson.objectid import ObjectId
+from datetime import date
+import json
+from dotenv import load_dotenv
+import os
+import uuid
+
+
+app = Flask(__name__)
+CORS(app, resources={r"/*": {"origins": "*"}})
+load_dotenv()
+uri = os.getenv("MONGODBURI")
+client = MongoClient(uri)
+db = client['fairprice_db']
+tasks = db['tasks']
+
+#helper function to generate unique task idsss
+def generate_task_id():
+    return f"TSK-{uuid.uuid4().hex[:6].upper()}"
+
+#READ Tasks
+@app.route('/get_tasks/<name>', methods=['GET'])
+def get_tasks(name):
+    if not name:
+        return jsonify({'error': 'Missing name parameter'}), 400
+    user_tasks = list(tasks.find({"task_owner": name}, {"_id": 0})) 
+    if user_tasks==[]:
+        return jsonify({'error': 'no such user'}), 400
+    return jsonify(user_tasks)
+
+#CREATE Task
+@app.route('/add_task', methods=['POST'])
+def add_task():
+    data = request.get_json()
+    required_fields = [
+    'creatorId',
+    'ownerId',
+    'title',
+    'description',
+    'priority',
+    'assigned_users',
+    'tags',
+    'project'
+]
+    missing_fields = [field for field in required_fields if field not in data]
+    
+    if missing_fields:
+        return jsonify({
+            "code": 400,
+            "message": f"Missing required fields: {', '.join(missing_fields)}"
+        }), 400
+ 
+    data['status'] = 'to_do'
+    data['date'] = date.today().isoformat()
+    data['taskId'] = generate_task_id()
+    result = tasks.insert_one(data)
+    return jsonify({
+        "code": 200,
+        "message": "Task Successfully Created",
+        "inserted_id": data["taskId"]
+    })
+
+#UPDATE Task Status
+@app.route('/update_task_status', methods=['PUT'])
+def update_task_status():
+    try:
+        data = request.get_json()
+        if 'status' not in data or 'taskId' not in data:
+            return jsonify({"error": "missing fields"}), 400
+        try:
+                query = {"_id": ObjectId(data["taskId"])}
+        except:
+                query = {"taskId": data["taskId"]} 
+        result = tasks.update_one(
+            query,
+            {"$set": {"status": data['status']}}
+        )
+     
+        if result.matched_count == 0:
+            return jsonify({"error": "Task not found"}), 404
+            
+        return jsonify({"message": "Task status updated successfully"})
+    
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+#DELETE Task
+@app.route('/delete_task/<taskId>', methods=['DELETE'])
+def delete_task(taskId):
+    if not taskId:
+        return jsonify({'error': 'Missing taskId parameter'}), 400
+    result = tasks.delete_one({'taskId': taskId})
+    if result.deleted_count == 0:
+        return jsonify({'error': 'No task found with that taskId'}), 404
+    return jsonify({'message': f'Task {taskId} deleted successfully'}), 200
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5702, debug=True)  
