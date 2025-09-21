@@ -23,13 +23,19 @@ def generate_task_id():
     return f"TSK-{uuid.uuid4().hex[:6].upper()}"
 
 #READ Tasks
-@app.route('/get_tasks/<name>', methods=['GET'])
-def get_tasks(name):
-    if not name:
-        return jsonify({'error': 'Missing name parameter'}), 400
-    user_tasks = list(tasks.find({"ownerId": name}, {"_id": 0})) 
-    if user_tasks==[]:
-        return jsonify({'error': 'no such user'}), 400
+@app.route('/get_tasks/<ownerId>', methods=['GET'])
+def get_tasks(ownerId):
+    if not ownerId:
+        return jsonify({'error': 'Missing ownerId parameter'}), 400
+    query = {
+        "$or": [
+            {"ownerId": ownerId},
+            {"assigned_users": {"$in": [ownerId]}}
+        ]
+    }
+    user_tasks = list(tasks.find(query, {"_id": 0}))
+    if not user_tasks:
+        return jsonify({'error': 'No tasks found for this user'}), 404
     return jsonify(user_tasks)
 
 #CREATE Task
