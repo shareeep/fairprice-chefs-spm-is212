@@ -10,7 +10,7 @@ type Task = {
   taskId: string;
   title: string;
   description: string;
-  assignee: string;
+  assigned_users: Array<string>;
   status: string;
 };
 
@@ -78,7 +78,7 @@ export default function TaskBoard() {
         (t) =>
           t.title.toLowerCase().includes(q) ||
           (t.description ?? "").toLowerCase().includes(q) ||
-          t.assignee.toLowerCase().includes(q)
+          t.assigned_users.some(user => user.toLowerCase().includes(q))
       );
     return {
       todo: filt(board.todo),
