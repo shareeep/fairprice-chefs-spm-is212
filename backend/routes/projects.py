@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from middleware.auth import current_user, require_roles
 from models.project import ProjectCreate, ProjectUpdate, ProjectMemberUpdate
-from services.project_service import project_service
+from services.project_service import ProjectService
 from config import get_settings
 
 projects_bp = Blueprint("projects", __name__)
@@ -26,7 +26,8 @@ def create_project():
         owner_id = user["user_id"]
         owner_name = f"User {owner_id}"  # In real app, fetch from user service
 
-        project = project_service.create_project(project_data, owner_id, owner_name)
+        service = ProjectService()
+        project = service.create_project(project_data, owner_id, owner_name)
 
         return jsonify({
             "success": True,
@@ -36,7 +37,7 @@ def create_project():
 
     except ValueError as e:
         return jsonify({"error": {"code": "VALIDATION_ERROR", "message": str(e)}}), 400
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to create project"}}), 500
 
 
@@ -62,7 +63,8 @@ def list_projects():
         if include_deleted and user["role"] != settings.role_hr:
             include_deleted = False
 
-        result = project_service.get_projects(
+        service = ProjectService()
+        result = service.get_projects(
             user_id=user["user_id"],
             user_role=user["role"],
             status=status,
@@ -79,7 +81,7 @@ def list_projects():
             }
         }), 200
 
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to list projects"}}), 500
 
 
@@ -89,7 +91,8 @@ def get_project(project_id):
     try:
         user = current_user()
 
-        project = project_service.get_project_by_id(
+        service = ProjectService()
+        project = service.get_project_by_id(
             project_id=project_id,
             user_id=user["user_id"],
             user_role=user["role"]
@@ -103,7 +106,7 @@ def get_project(project_id):
             "data": project.dict()
         }), 200
 
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to get project"}}), 500
 
 
@@ -120,7 +123,8 @@ def update_project(project_id):
 
         update_data = ProjectUpdate(**data)
 
-        project = project_service.update_project(
+        service = ProjectService()
+        project = service.update_project(
             project_id=project_id,
             update_data=update_data,
             user_id=user["user_id"],
@@ -138,7 +142,7 @@ def update_project(project_id):
 
     except ValueError as e:
         return jsonify({"error": {"code": "VALIDATION_ERROR", "message": str(e)}}), 400
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to update project"}}), 500
 
 
@@ -155,7 +159,8 @@ def update_project_members(project_id):
 
         member_update = ProjectMemberUpdate(**data)
 
-        project = project_service.update_project_members(
+        service = ProjectService()
+        project = service.update_project_members(
             project_id=project_id,
             member_update=member_update,
             user_id=user["user_id"],
@@ -178,7 +183,7 @@ def update_project_members(project_id):
 
     except ValueError as e:
         return jsonify({"error": {"code": "VALIDATION_ERROR", "message": str(e)}}), 400
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to update project members"}}), 500
 
 
@@ -189,7 +194,8 @@ def delete_project(project_id):
     try:
         user = current_user()
 
-        success = project_service.delete_project(
+        service = ProjectService()
+        success = service.delete_project(
             project_id=project_id,
             user_id=user["user_id"],
             user_role=user["role"]
@@ -207,7 +213,7 @@ def delete_project(project_id):
             }
         }), 200
 
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to delete project"}}), 500
 
 
@@ -218,7 +224,8 @@ def restore_project(project_id):
     try:
         user = current_user()
 
-        project = project_service.restore_project(
+        service = ProjectService()
+        project = service.restore_project(
             project_id=project_id,
             user_id=user["user_id"],
             user_role=user["role"]
@@ -233,5 +240,5 @@ def restore_project(project_id):
             "data": project.dict()
         }), 200
 
-    except Exception as e:
+    except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to restore project"}}), 500
