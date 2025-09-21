@@ -27,7 +27,7 @@ def generate_task_id():
 def get_tasks(name):
     if not name:
         return jsonify({'error': 'Missing name parameter'}), 400
-    user_tasks = list(tasks.find({"task_owner": name}, {"_id": 0})) 
+    user_tasks = list(tasks.find({"ownerId": name}, {"_id": 0})) 
     if user_tasks==[]:
         return jsonify({'error': 'no such user'}), 400
     return jsonify(user_tasks)

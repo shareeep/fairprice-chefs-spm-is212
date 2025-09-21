@@ -1,33 +1,74 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import "../styles/taskboard.css";
 import TaskCard from "../components/taskcard";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 
+type ColumnKey = "todo" | "inprogress" | "done" | "blocked";
+
 type Task = {
-  id: string;
+  id: string; 
+  taskId: string;
   title: string;
-  description?: string;
-  assignee: string; // now required
+  description: string;
+  assignee: string;
+  status: string;
 };
 
-type ColumnKey = "todo" | "inprogress" | "done" | "blocked";
 type BoardState = Record<ColumnKey, Task[]>;
 
-const initialData: BoardState = {
-  todo: [{ id: "t1", title: "Spec API", description: "Write REST endpoints draft", assignee: "Jared" }],
-  inprogress: [
-    { id: "t2", title: "Auth UI", description: "Login + social buttons", assignee: "Amy" },
-    { id: "t3", title: "Board Layout", description: "CSS grid polishing", assignee: "Lee" },
-  ],
-  done: [{ id: "t4", title: "Vite Setup", description: "Bun + TS + Router", assignee: "System" }],
-  blocked: [],
-};
 
 export default function TaskBoard() {
-  const [board, setBoard] = useState<BoardState>(initialData);
+  const [board, setBoard] = useState<BoardState>({
+    todo: [],
+    inprogress: [],
+    done: [],
+    blocked: [],
+  });
+
   const [query, setQuery] = useState("");
   const [openTask, setOpenTask] = useState<Task | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+
+
+  useEffect(() => {
+    fetch("http://localhost:5702/get_tasks/user002")
+      .then((res) => res.json())
+      .then((data: Task[]) => {
+        const newBoard: BoardState = {
+          todo: [],
+          inprogress: [],
+          done: [],
+          blocked: [],
+        };
+
+        data.forEach((task) => {
+          const formattedTask: Task = {
+            ...task,
+            id: task.taskId, 
+          };
+
+          switch (task.status) {
+            case "to_do":
+              newBoard.todo.push(formattedTask);
+              break;
+            case "in_progress":
+              newBoard.inprogress.push(formattedTask);
+              break;
+            case "done":
+              newBoard.done.push(formattedTask);
+              break;
+            case "blocked":
+              newBoard.blocked.push(formattedTask);
+              break;
+            default:
+              break;
+          }
+        });
+
+        setBoard(newBoard);
+      })
+      .catch((err) => console.error("Failed to fetch tasks:", err));
+  }, []);
 
   const filtered = useMemo<BoardState>(() => {
     const q = query.trim().toLowerCase();
@@ -83,6 +124,9 @@ export default function TaskBoard() {
     setBoard((prev) => ({ ...prev, [column]: [newTask, ...prev[column]] }));
     setShowCreate(false);
   }
+
+
+
 
   return (
     <div className="board-root">
