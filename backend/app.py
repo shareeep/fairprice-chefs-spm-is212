@@ -23,7 +23,17 @@ def create_app() -> Flask:
     from middleware.auth import auth_middleware  # type: ignore
     from routes.projects import projects_bp  # type: ignore
 
-    init_db(app)
+    # Allow tests to provide their own mock DB without connecting to real Mongo
+    testing_env = os.getenv("FLASK_TESTING", "false").lower() == "true"
+    use_mock_db = os.getenv("USE_MOCK_DB", "0") == "1"
+    is_testing = app.config.get("TESTING", False) or testing_env or use_mock_db
+
+    if not is_testing:
+        init_db(app)
+    else:
+        # Tests will assign app.mongo_db themselves
+        setattr(app, "mongo_db", None)
+
     auth_middleware(app)
 
     # Blueprints
@@ -39,6 +49,34 @@ def create_app() -> Flask:
                 "time": datetime.utcnow().isoformat() + "Z",
             }
         ), 200
+
+    # Database connectivity health check
+    @app.get("/health/db")
+    def health_db():
+        try:
+            # Import here to avoid circulars at module import time
+            from utils.db import get_db  # type: ignore
+
+            db = get_db()
+            # MongoDB ping command
+            result = db.command("ping")
+            return jsonify(
+                {
+                    "status": "ok",
+                    "db": "connected",
+                    "ping": result.get("ok", 0) == 1,
+                    "time": datetime.utcnow().isoformat() + "Z",
+                }
+            ), 200
+        except Exception as e:
+            return jsonify(
+                {
+                    "status": "error",
+                    "db": "unreachable",
+                    "error": str(e),
+                    "time": datetime.utcnow().isoformat() + "Z",
+                }
+            ), 500
 
     # Error handlers (consistent API error envelope)
     @app.errorhandler(400)

@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field
+from pydantic import field_validator, model_validator
 
 from config import get_settings
 
@@ -9,18 +10,19 @@ from config import get_settings
 class ProjectMember(BaseModel):
     user_id: int
     user_name: str
-    role: str = Field(..., regex=r"^(staff|manager)$")
+    role: str = Field(..., pattern=r"^(staff|manager)$")
     added_date: datetime = Field(default_factory=datetime.utcnow)
 
 
 class ProjectCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     description: str = Field(..., min_length=1, max_length=500)
-    status: str = Field(default="active", regex=r"^(active|completed|on_hold|cancelled)$")
+    status: str = Field(default="active", pattern=r"^(active|completed|on_hold|cancelled)$")
     members: List[ProjectMember] = Field(default_factory=list)
 
-    @validator("members")
-    def validate_members(cls, v):
+    @field_validator("members")
+    @classmethod
+    def validate_members(cls, v: List[ProjectMember]) -> List[ProjectMember]:
         if len(v) > 50:  # Reasonable limit
             raise ValueError("Too many members (max 50)")
         user_ids = [m.user_id for m in v]
@@ -32,22 +34,21 @@ class ProjectCreate(BaseModel):
 class ProjectUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = Field(None, min_length=1, max_length=500)
-    status: Optional[str] = Field(None, regex=r"^(active|completed|on_hold|cancelled)$")
+    status: Optional[str] = Field(None, pattern=r"^(active|completed|on_hold|cancelled)$")
 
 
 class ProjectMemberUpdate(BaseModel):
-    action: str = Field(..., regex=r"^(add|remove)$")
+    action: str = Field(..., pattern=r"^(add|remove)$")
     members: Optional[List[ProjectMember]] = None
     user_ids: Optional[List[int]] = None
 
-    @validator("members", "user_ids", pre=True, always=True)
-    def validate_action_fields(cls, v, values, field):
-        action = values.get("action")
-        if action == "add" and field.name == "members" and not v:
+    @model_validator(mode="after")
+    def validate_action_fields(self):
+        if self.action == "add" and not self.members:
             raise ValueError("members required for add action")
-        if action == "remove" and field.name == "user_ids" and not v:
+        if self.action == "remove" and not self.user_ids:
             raise ValueError("user_ids required for remove action")
-        return v
+        return self
 
 
 class Project(BaseModel):
@@ -66,10 +67,11 @@ class Project(BaseModel):
     created_by: int
     updated_by: int
 
-    class Config:
-        json_encoders = {
-            datetime: lambda v: v.isoformat() + "Z"
-        }
+    model_config = {
+        "ser_json_timedelta": "iso8601",
+        "ser_json_bytes": "base64",
+        "json_encoders": {datetime: lambda v: v.isoformat() + "Z"},
+    }
 
     @property
     def member_count(self) -> int:
