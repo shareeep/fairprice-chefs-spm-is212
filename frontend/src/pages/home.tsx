@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 
 // Mock data based on your project schema
@@ -94,44 +94,31 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Top bar */}
-      <header className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="text-2xl">🙂</div>
-            <h1 className="text-xl font-semibold text-gray-900">main dash v1</h1>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" className="p-2">
-              🔔
-            </Button>
-            <Button variant="ghost" size="sm" className="p-2">
-              ☰
-            </Button>
-          </div>
-        </div>
-      </header>
-
+    <div>
       {/* Main content */}
-      <main className="p-6">
+      <main className="py-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Welcome Back, User 001!</h2>
         
         {/* Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {/* Tasks for Today */}
           <Card>
-            <CardHeader>
-              <CardTitle>Tasks for Today</CardTitle>
-              <CardDescription>Your scheduled tasks</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <div>
+                <CardTitle>Tasks for Today</CardTitle>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 {mockTasks.map((task) => (
                   <div key={task.id} className="p-3 bg-gray-50 rounded-lg">
-                    <h4 className="font-medium text-sm">{task.title}</h4>
-                    <p className="text-xs text-gray-600 mt-1">{task.project}</p>
-                    <p className="text-xs text-blue-600 mt-1">Due: {task.due}</p>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium text-sm">{task.title}</h4>
+                    </div>
+                    <p className="text-xs text-gray-600 mb-2">{task.project}</p>
+                    <div className="flex items-center justify-between text-xs text-gray-500">
+                      <span>Due: {task.due}</span>
+                    </div>
                   </div>
                 ))}
                 {mockTasks.length === 0 && (
@@ -146,20 +133,16 @@ export default function Home() {
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <div>
                 <CardTitle>Your Projects</CardTitle>
-                <CardDescription>Recent project activity</CardDescription>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => navigate('/projects')}
-              >
-                View All
-              </Button>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 {mockProjects.slice(0, 3).map((project) => (
-                  <div key={project.project_id} className="p-3 bg-gray-50 rounded-lg">
+                  <div 
+                    key={project.project_id} 
+                    className="p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors"
+                    onClick={() => navigate(`/projects?selected=${project.project_id}`)}
+                  >
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-medium text-sm">{project.name}</h4>
                       <span className={`px-2 py-1 rounded-full text-xs border ${getStatusColor(project.status)}`}>
@@ -177,22 +160,39 @@ export default function Home() {
                   <p className="text-gray-500 text-sm">No projects found</p>
                 )}
               </div>
+              
+              {/* View All button moved to bottom */}
+              <div className="mt-4 pt-3 border-t border-gray-200">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="w-full"
+                  onClick={() => navigate('/projects')}
+                >
+                  View All Projects
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
           {/* Upcoming Deadlines */}
           <Card>
-            <CardHeader>
-              <CardTitle>Upcoming Deadlines</CardTitle>
-              <CardDescription>Don't miss these!</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <div>
+                <CardTitle>Upcoming Deadlines</CardTitle>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 {mockUpcomingDeadlines.map((deadline, index) => (
                   <div key={index} className="p-3 bg-gray-50 rounded-lg">
-                    <h4 className="font-medium text-sm">{deadline.task}</h4>
-                    <p className="text-xs text-gray-600 mt-1">{deadline.project}</p>
-                    <p className="text-xs text-red-600 mt-1">Due: {deadline.date}</p>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium text-sm">{deadline.task}</h4>
+                    </div>
+                    <p className="text-xs text-gray-600 mb-2">{deadline.project}</p>
+                    <div className="flex items-center justify-between text-xs text-gray-500">
+                      <span>Due: {deadline.date}</span>
+                    </div>
                   </div>
                 ))}
                 {mockUpcomingDeadlines.length === 0 && (
@@ -208,7 +208,6 @@ export default function Home() {
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div>
               <CardTitle>Your Task Board</CardTitle>
-              <CardDescription>Manage your tasks and workflow</CardDescription>
             </div>
             <Button 
               variant="outline"
