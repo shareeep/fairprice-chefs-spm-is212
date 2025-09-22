@@ -21,6 +21,8 @@ For testing purposes, you can pass:
 ### 1. Create Project
 Creates a new project. Only managers and HR/Admin can create projects.
 
+Note: Creation accepts only "name" (required) and "description" (optional). Members are not provided at creation time.
+
 **Endpoint:** `POST /api/projects`
 
 **Headers:**
@@ -34,20 +36,7 @@ X-User-Role: manager
 ```json
 {
   "name": "Q4 Marketing Campaign",
-  "description": "Marketing campaign for Q4 2024 product launch",
-  "status": "active",
-  "members": [
-    {
-      "user_id": 10001,
-      "user_name": "John Doe",
-      "role": "staff"
-    },
-    {
-      "user_id": 10002,
-      "user_name": "Jane Smith",
-      "role": "staff"
-    }
-  ]
+  "description": "Marketing campaign for Q4 2024 product launch"
 }
 ```
 
@@ -55,31 +44,7 @@ X-User-Role: manager
 ```json
 {
   "success": true,
-  "message": "Project created successfully",
-  "data": {
-    "project_id": "PRJ-ABC123",
-    "name": "Q4 Marketing Campaign",
-    "description": "Marketing campaign for Q4 2024 product launch",
-    "status": "active",
-    "owner_id": 20001,
-    "owner_name": "Jane Manager",
-    "members": [
-      {
-        "user_id": 10001,
-        "user_name": "John Doe",
-        "role": "staff",
-        "added_date": "2024-01-15T10:00:00Z"
-      },
-      {
-        "user_id": 10002,
-        "user_name": "Jane Smith",
-        "role": "staff",
-        "added_date": "2024-01-15T10:00:00Z"
-      }
-    ],
-    "created_date": "2024-01-15T10:00:00Z",
-    "updated_date": "2024-01-15T10:00:00Z"
-  }
+  "message": "Project created successfully"
 }
 ```
 
@@ -492,12 +457,7 @@ curl -X POST http://localhost:5000/api/projects \
   -H "X-User-Role: manager" \
   -d '{
     "name": "New Product Launch",
-    "description": "Launch campaign for new product line",
-    "status": "active",
-    "members": [
-      {"user_id": 10001, "user_name": "John Doe", "role": "staff"},
-      {"user_id": 10002, "user_name": "Jane Smith", "role": "staff"}
-    ]
+    "description": "Launch campaign for new product line"
   }'
 ```
 
