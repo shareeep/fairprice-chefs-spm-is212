@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  projects-api:
+    build:
+      context: ./projects
+      dockerfile: Dockerfile
+    env_file:
+      - ./.env
+    ports:
+      - "${API_PORT:-5000}:5000"
+    volumes:
+      - ./projects:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  default:
+    driver: bridge
