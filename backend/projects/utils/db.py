@@ -1,7 +1,9 @@
 import os
+import logging
 from flask import Flask, current_app
 from pymongo import MongoClient, ASCENDING
 from pymongo.database import Database
+from pymongo.errors import PyMongoError
 
 
 def init_db(app: Flask) -> None:
@@ -21,25 +23,50 @@ def init_db(app: Flask) -> None:
     )
     db_name = os.getenv("MONGODB_DB", "fairprice_db")
 
-    client = MongoClient(mongo_uri)
-    db = client[db_name]
+    # Use a short server selection timeout so startup doesn't hang for long
+    connect_timeout_ms = int(os.getenv("MONGODB_CONNECT_TIMEOUT_MS", "5000"))
 
-    # Ensure indexes for performance and integrity
-    projects = db["projects"]
-    projects.create_index([("project_id", ASCENDING)], unique=True)
-    projects.create_index([("owner_id", ASCENDING)])
-    projects.create_index([("members.user_id", ASCENDING)])
-    projects.create_index([("deleted", ASCENDING)])
-    projects.create_index([("permanent_deletion_date", ASCENDING)])
-    projects.create_index([("status", ASCENDING)])
+    client = MongoClient(mongo_uri, serverSelectionTimeoutMS=connect_timeout_ms)
 
-    tasks = db["tasks"]
-    tasks.create_index([("task_id", ASCENDING)], unique=True)
-    tasks.create_index([("project_id", ASCENDING)])
+    db = None
+    try:
+        # Force a quick connection attempt; if this fails, we log and continue startup
+        client.admin.command("ping")
 
-    # Attach to app for global access
-    app.mongo_client = client  # type: ignore[attr-defined]
-    app.mongo_db = db          # type: ignore[attr-defined]
+        db = client[db_name]
+
+        # Ensure indexes for performance and integrity
+        projects = db["projects"]
+        projects.create_index(
+            [("project_id", ASCENDING)],
+            name="project_id_unique_non_null",
+            unique=True,
+            partialFilterExpression={"project_id": {"$type": "string"}},
+        )
+        projects.create_index([("owner_id", ASCENDING)])
+        projects.create_index([("members.user_id", ASCENDING)])
+        projects.create_index([("deleted", ASCENDING)])
+        projects.create_index([("permanent_deletion_date", ASCENDING)])
+        projects.create_index([("status", ASCENDING)])
+
+        tasks = db["tasks"]
+        tasks.create_index(
+            [("task_id", ASCENDING)],
+            name="task_id_unique_non_null",
+            unique=True,
+            partialFilterExpression={"task_id": {"$type": "string"}},
+        )
+        tasks.create_index([("project_id", ASCENDING)])
+
+        # Log success
+        getattr(app, "logger", logging.getLogger(__name__)).info("MongoDB connected and indexes ensured")
+    except PyMongoError as e:
+        # Do not crash the app; expose connectivity via /health/db
+        getattr(app, "logger", logging.getLogger(__name__)).error(f"MongoDB initialization failed: {e}")
+    finally:
+        # Attach to app for global access (db may be None if connection failed)
+        app.mongo_client = client  # type: ignore[attr-defined]
+        app.mongo_db = db          # type: ignore[attr-defined]
 
 
 def get_db() -> Database:
