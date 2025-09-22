@@ -34,7 +34,6 @@ Pydantic models:
 - [python.ProjectCreate](backend/models/project.py:1)
 - [python.ProjectUpdate](backend/models/project.py:1)
 - [python.ProjectMember](backend/models/project.py:1)
-- [python.ProjectMemberUpdate](backend/models/project.py:1)
 - [python.Project](backend/models/project.py:1)
 - ID helper: [python.generate_project_id()](backend/models/project.py:1)
 
@@ -45,7 +44,6 @@ Implemented in [backend/routes/projects.py](backend/routes/projects.py:1):
 - GET /api/projects/ — List (by role visibility) → [python.list_projects()](backend/routes/projects.py:42)
 - GET /api/projects/<project_id> — Get detail → [python.get_project()](backend/routes/projects.py:76)
 - PUT /api/projects/<project_id> — Update (owner/hr) → [python.update_project()](backend/routes/projects.py:98)
-- PATCH /api/projects/<project_id>/members — Manage members (owner/hr) → [python.update_project_members()](backend/routes/projects.py:133)
 - DELETE /api/projects/<project_id> — Soft delete (owner/hr) → [python.delete_project()](backend/routes/projects.py:170)
 - POST /api/projects/<project_id>/restore — Restore (hr) → [python.restore_project()](backend/routes/projects.py:197)
 
@@ -60,7 +58,7 @@ Health:
 - manager
   - Create projects
   - View projects they own
-  - Update/Delete/Manage members for their own projects
+  - Update/Delete for their own projects
 - hr
   - Full override (view/update/delete/restore any project)
 
@@ -86,7 +84,7 @@ Retention cleanup:
   - [backend/routes/projects.py](backend/routes/projects.py:1): REST endpoints
 
 - Business Logic and Models
-  - [backend/services/project_service.py](backend/services/project_service.py:1): CRUD, member management, retention logic
+  - [backend/services/project_service.py](backend/services/project_service.py:1): CRUD, retention logic, add_member_if_not_exists for task integration
   - [backend/services/cleanup_service.py](backend/services/cleanup_service.py:1): permanent delete cleanup
   - [backend/models/project.py](backend/models/project.py:1): Pydantic models and validators
 

@@ -2,7 +2,6 @@ from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
-from pydantic import field_validator, model_validator
 
 from config import get_settings
 
@@ -22,21 +21,8 @@ class ProjectCreate(BaseModel):
 class ProjectUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = Field(None, min_length=1, max_length=500)
-    status: Optional[str] = Field(None, pattern=r"^(active|completed|on_hold|cancelled)$")
 
 
-class ProjectMemberUpdate(BaseModel):
-    action: str = Field(..., pattern=r"^(add|remove)$")
-    members: Optional[List[ProjectMember]] = None
-    user_ids: Optional[List[int]] = None
-
-    @model_validator(mode="after")
-    def validate_action_fields(self):
-        if self.action == "add" and not self.members:
-            raise ValueError("members required for add action")
-        if self.action == "remove" and not self.user_ids:
-            raise ValueError("user_ids required for remove action")
-        return self
 
 
 class Project(BaseModel):

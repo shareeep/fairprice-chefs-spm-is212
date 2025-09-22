@@ -220,8 +220,7 @@ X-User-Role: manager
 ```json
 {
   "name": "Q4 Marketing Campaign - Updated",
-  "description": "Updated description for the marketing campaign",
-  "status": "on_hold"
+  "description": "Updated description for the marketing campaign"
 }
 ```
 
@@ -234,7 +233,6 @@ X-User-Role: manager
     "project_id": "PRJ-ABC123",
     "name": "Q4 Marketing Campaign - Updated",
     "description": "Updated description for the marketing campaign",
-    "status": "on_hold",
     "updated_date": "2024-01-25T11:30:00Z",
     "updated_by": 20001
   }
@@ -253,82 +251,8 @@ X-User-Role: manager
 
 ---
 
-### 5. Manage Project Members
-Add or remove members from a project.
 
-**Endpoint:** `PATCH /api/projects/{project_id}/members`
-
-**Headers:**
-```
-Content-Type: application/json
-X-User-Id: 20001
-X-User-Role: manager
-```
-
-**Request Body (Add Members):**
-```json
-{
-  "action": "add",
-  "members": [
-    {
-      "user_id": 10004,
-      "user_name": "Mike Johnson",
-      "role": "staff"
-    },
-    {
-      "user_id": 10005,
-      "user_name": "Lisa Brown",
-      "role": "staff"
-    }
-  ]
-}
-```
-
-**Request Body (Remove Members):**
-```json
-{
-  "action": "remove",
-  "user_ids": [10001, 10002]
-}
-```
-
-**Success Response (200 OK):**
-```json
-{
-  "success": true,
-  "message": "Members updated successfully",
-  "data": {
-    "project_id": "PRJ-ABC123",
-    "added": [10004, 10005],
-    "removed": [],
-    "current_member_count": 6
-  }
-}
-```
-
-**Error Response (400 Bad Request):**
-```json
-{
-  "error": {
-    "code": "INVALID_ACTION",
-    "message": "Action must be 'add' or 'remove'"
-  }
-}
-```
-
-**Error Response (404 Not Found):**
-```json
-{
-  "error": {
-    "code": "USER_NOT_FOUND",
-    "message": "User with ID 99999 not found"
-  }
-}
-```
-
----
-
-### 6. Delete Project (Soft Delete)
+### 5. Delete Project (Soft Delete)
 Soft deletes a project and all associated tasks. Project will be permanently deleted after 30 days.
 
 **Endpoint:** `DELETE /api/projects/{project_id}`
@@ -375,7 +299,7 @@ X-User-Role: manager
 
 ---
 
-### 7. Restore Project (HR/Admin Only)
+### 6. Restore Project (HR/Admin Only)
 Restores a soft-deleted project within the 30-day retention period.
 
 **Endpoint:** `POST /api/projects/{project_id}/restore`
@@ -433,11 +357,8 @@ X-User-Role: hr
 | `PROJECT_NOT_FOUND` | The requested project doesn't exist |
 | `USER_NOT_FOUND` | The specified user doesn't exist |
 | `PROJECT_NOT_DELETED` | Project is not in deleted state |
-| `INVALID_ACTION` | The specified action is not valid |
 | `DUPLICATE_PROJECT` | A project with this name already exists |
 | `INVALID_STATUS` | The specified status is not valid |
-| `MEMBER_ALREADY_EXISTS` | User is already a member of this project |
-| `CANNOT_REMOVE_OWNER` | Cannot remove the project owner from members |
 
 ## Status Values
 
@@ -476,25 +397,12 @@ curl -X PUT http://localhost:5000/api/projects/PRJ-ABC123 \
   -H "X-User-Role: manager" \
   -d '{
     "name": "Updated Project Name",
-    "status": "completed"
+    "description": "Updated description"
   }'
 ```
 
-### Example 4: Add Members to Project
-```bash
-curl -X PATCH http://localhost:5000/api/projects/PRJ-ABC123/members \
-  -H "Content-Type: application/json" \
-  -H "X-User-Id: 20001" \
-  -H "X-User-Role: manager" \
-  -d '{
-    "action": "add",
-    "members": [
-      {"user_id": 10003, "user_name": "Bob Wilson", "role": "staff"}
-    ]
-  }'
-```
 
-### Example 5: Delete Project (as HR)
+### Example 4: Delete Project (as HR)
 ```bash
 curl -X DELETE http://localhost:5000/api/projects/PRJ-ABC123 \
   -H "X-User-Id: 30001" \
