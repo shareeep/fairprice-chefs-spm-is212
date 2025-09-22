@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+from flask_socketio import SocketIO
 from flask_cors import CORS
 from pymongo import MongoClient
 from bson.json_util import dumps
@@ -12,6 +13,7 @@ import uuid
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
+socketio = SocketIO(app, cors_allowed_origins="*")
 load_dotenv()
 uri = os.getenv("MONGODBURI")
 client = MongoClient(uri)
@@ -65,6 +67,9 @@ def add_task():
     data['datetime_created'] = datetime.now().isoformat()
     data['taskId'] = generate_task_id()
     result = tasks.insert_one(data)
+    emit_data = data.copy()
+    emit_data['_id'] = str(result.inserted_id)
+    socketio.emit("task_created", emit_data)
     return jsonify({
         "code": 200,
         "message": "Task Successfully Created",
@@ -89,7 +94,11 @@ def update_task_status():
      
         if result.matched_count == 0:
             return jsonify({"error": "Task not found"}), 404
-            
+
+        socketio.emit("task_moved", {
+    "taskId": data["taskId"],
+    "status": data["status"]
+})    
         return jsonify({"message": "Task status updated successfully"})
     
     except Exception as e:
@@ -130,4 +139,4 @@ def delete_task(taskId):
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5702, debug=True)  
+    socketio.run(app, host='0.0.0.0', port=5702, debug=True)

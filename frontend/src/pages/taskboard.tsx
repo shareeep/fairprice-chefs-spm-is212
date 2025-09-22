@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-
+import { io } from "socket.io-client";
+const socket = io("http://localhost:5702");
 
 /** Column/status keys expected from backend */
 type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
@@ -54,21 +55,45 @@ export default function TaskBoard() {
   /** FETCH tasks for ownerId=user002 (you said this is already wired). */
   useEffect(() => {
     let ignore = false;
+  
+    const handleTaskCreated = (task: Task) => {
+      setBoard((prev) => ({ ...prev, to_do: [...prev.to_do, task] }));
+    };
+  
+    socket.on("task_created", handleTaskCreated);
+    socket.on("task_moved", (update: { taskId: string, status: ColumnKey }) => {
+      setBoard((prev) => {
+        const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
+        for (const col of Object.keys(prev) as ColumnKey[]) {
+          for (const task of prev[col]) {
+            if (task.taskId === update.taskId) {
+              task.status = update.status;
+              next[update.status].push(task);
+            } else {
+              next[col].push(task);
+            }
+          }
+        }
+        return next;
+      });
+    });
+  
     (async () => {
       try {
-        // Keep YOUR existing fetch here. Example:
         const res = await fetch("http://localhost:5702/get_tasks/user002");
         const tasks: Task[] = await res.json();
         if (!ignore) setBoard(groupByStatus(tasks));
-
-        // If you've already implemented the fetch elsewhere,
-        // just ensure you end with: setBoard(groupByStatus(fetchedTasks));
       } catch (e) {
         console.error("Failed to fetch tasks", e);
       }
     })();
-    return () => { ignore = true; };
+  
+    return () => {
+      ignore = true;
+      socket.off("task_created", handleTaskCreated);
+    };
   }, []);
+  
 
   /** Search across multiple fields */
   const filtered = useMemo<BoardState>(() => {
@@ -149,7 +174,7 @@ export default function TaskBoard() {
       .then((data) => {
         if (data.code === 200) {
           console.log("Task created:", data.inserted_id);
-          // Optional: re-fetch task board or append task with returned taskId
+
         } else {
           console.error("Backend error:", data.message);
         }
