@@ -1,0 +1,201 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { 
+  Home, 
+  FolderOpen, 
+  Kanban, 
+  Bell, 
+  Menu, 
+  User,
+  Settings,
+  ChevronDown,
+  ChartGantt
+} from "lucide-react";
+
+const Navigation = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close profile menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const navigationItems = [
+    {
+      name: "Dashboard",
+      path: "/home",
+      icon: Home,
+      description: "Main dashboard overview"
+    },
+    {
+      name: "Projects",
+      path: "/projects", 
+      icon: FolderOpen,
+      description: "Manage and view projects"
+    },
+    {
+      name: "Task Board",
+      path: "/taskboard",
+      icon: Kanban,
+      description: "Kanban-style task management"
+    }
+  ];
+
+  const isActivePage = (path: string) => {
+    return location.pathname === path || location.pathname.startsWith(path + "/");
+  };
+
+  const handleNavigation = (path: string) => {
+    navigate(path);
+  };
+
+  return (
+    <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          {/* Left side - Logo and main navigation */}
+          <div className="flex items-center">
+            {/* Logo/Brand */}
+            <div className="flex-shrink-0 flex items-center">
+              <button 
+                onClick={() => navigate('/home')}
+                className="flex items-center space-x-2 text-slate-900 hover:text-slate-700 transition-colors"
+              >
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                  <ChartGantt className="w-5 h-5 text-white" />
+                </div>
+                <span className="font-semibold text-lg hidden sm:block">FairPrice SPM</span>
+              </button>
+            </div>
+
+            {/* Main Navigation Links */}
+            <div className="hidden md:ml-8 md:flex md:space-x-1">
+              {navigationItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = isActivePage(item.path);
+                
+                return (
+                  <button
+                    key={item.name}
+                    onClick={() => handleNavigation(item.path)}
+                    className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-blue-50 text-blue-700 border border-blue-200"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                    }`}
+                    title={item.description}
+                  >
+                    <Icon className="w-4 h-4 mr-2" />
+                    {item.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right side - Actions and profile */}
+          <div className="flex items-center space-x-3">
+            {/* Notifications */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+            >
+              <Bell className="w-5 h-5" />
+              {/* Notification badge */}
+              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+            </Button>
+
+            {/* Profile Menu */}
+            <div className="relative" ref={profileMenuRef}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+                className="flex items-center space-x-2 p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+              >
+                <div className="w-6 h-6 bg-slate-200 rounded-full flex items-center justify-center">
+                  <User className="w-4 h-4" />
+                </div>
+                <span className="hidden sm:block text-sm font-medium">User 001</span>
+                <ChevronDown className="w-3 h-3" />
+              </Button>
+
+              {/* Profile Dropdown */}
+              {isProfileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-10">
+                  <button className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                    <User className="w-4 h-4 mr-2" />
+                    Profile
+                  </button>
+                  <button className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Settings
+                  </button>
+                  <hr className="my-1 border-slate-200" />
+                  <button 
+                    onClick={() => navigate('/login')}
+                    className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile menu button */}
+            <div className="md:hidden">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+              >
+                <Menu className="w-5 h-5" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Navigation (hidden by default, would need state management for mobile menu) */}
+      <div className="md:hidden border-t border-slate-200">
+        <div className="px-4 py-3 space-y-1">
+          {navigationItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = isActivePage(item.path);
+            
+            return (
+              <button
+                key={item.name}
+                onClick={() => handleNavigation(item.path)}
+                className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-blue-50 text-blue-700 border border-blue-200"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                <Icon className="w-4 h-4 mr-3" />
+                {item.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+};
+
+export default Navigation;
