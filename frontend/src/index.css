@@ -25,3 +25,9 @@ html, body { margin: 0; }
     @apply border-border outline-ring/50; }
   body {
     @apply bg-background text-foreground; } }
+
+.layout-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+}
