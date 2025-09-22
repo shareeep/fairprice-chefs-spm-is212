@@ -3,7 +3,7 @@ version: '3.8'
 services:
   flask-app:
     build:
-      context: ./backend
+      context: ./backend/projects
       dockerfile: Dockerfile
     ports:
       - "5000:5000"
@@ -16,7 +16,7 @@ services:
       - SECRET_KEY=dev-secret-key-change-in-production
       - SOFT_DELETE_RETENTION_DAYS=30
     volumes:
-      - ./backend:/app
+      - ./backend/projects:/app
       - /app/__pycache__
     depends_on:
       - mongodb
