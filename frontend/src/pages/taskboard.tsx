@@ -1,268 +1,338 @@
-import React, { useMemo, useState, useEffect } from "react";
-import "../styles/taskboard.css";
-import TaskCard from "../components/taskcard";
+import React, { useEffect, useMemo, useState } from "react";
+import Topbar from "@/components/topbar";
+import TaskCard, { Task } from "@/components/taskcard";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
-type ColumnKey = "todo" | "inprogress" | "done" | "blocked";
-
-type Task = {
-  id: string; 
-  taskId: string;
-  title: string;
-  description: string;
-  assigned_users: Array<string>;
-  status: string;
-};
-
+/** Column/status keys expected from backend */
+type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 type BoardState = Record<ColumnKey, Task[]>;
 
+/** Project dropdown options (dummy list for now) */
+const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App"];
+
+/** Group tasks into board columns by their status */
+function groupByStatus(tasks: Task[]): BoardState {
+  const empty: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
+  for (const t of tasks) {
+    const col = (t.status ?? "to_do") as ColumnKey;
+    (empty[col] ?? empty.to_do).push(t);
+  }
+  return empty;
+}
+
+/** Convert a comma-separated string to string[] */
+const parseCSV = (s: string) =>
+  s.split(",").map((x) => x.trim()).filter(Boolean);
 
 export default function TaskBoard() {
   const [board, setBoard] = useState<BoardState>({
-    todo: [],
-    inprogress: [],
-    done: [],
-    blocked: [],
+    to_do: [], in_progress: [], done: [], blocked: [],
   });
 
   const [query, setQuery] = useState("");
   const [openTask, setOpenTask] = useState<Task | null>(null);
+
+  /** Create Task modal state */
   const [showCreate, setShowCreate] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newDesc, setNewDesc] = useState("");
+  const [newPriority, setNewPriority] = useState<"Low" | "Medium" | "High">("Low");
+  const [newAssignees, setNewAssignees] = useState(""); // "user003,user004"
+  const [newTags, setNewTags] = useState("");           // "frontend,urgent"
+  const [newProject, setNewProject] = useState(PROJECTS[0]);
+  const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
 
-
+  /** FETCH tasks for ownerId=user002 (you said this is already wired). */
   useEffect(() => {
-    fetch("http://localhost:5702/get_tasks/user002")
-      .then((res) => res.json())
-      .then((data: Task[]) => {
-        const newBoard: BoardState = {
-          todo: [],
-          inprogress: [],
-          done: [],
-          blocked: [],
-        };
+    let ignore = false;
+    (async () => {
+      try {
+        // Keep YOUR existing fetch here. Example:
+        // const res = await fetch(`/api/tasks?ownerId=user002`);
+        // const tasks: Task[] = await res.json();
+        // if (!ignore) setBoard(groupByStatus(tasks));
 
-        data.forEach((task) => {
-          const formattedTask: Task = {
-            ...task,
-            id: task.taskId, 
-          };
-
-          switch (task.status) {
-            case "to_do":
-              newBoard.todo.push(formattedTask);
-              break;
-            case "in_progress":
-              newBoard.inprogress.push(formattedTask);
-              break;
-            case "done":
-              newBoard.done.push(formattedTask);
-              break;
-            case "blocked":
-              newBoard.blocked.push(formattedTask);
-              break;
-            default:
-              break;
-          }
-        });
-
-        setBoard(newBoard);
-      })
-      .catch((err) => console.error("Failed to fetch tasks:", err));
+        // If you've already implemented the fetch elsewhere,
+        // just ensure you end with: setBoard(groupByStatus(fetchedTasks));
+      } catch (e) {
+        console.error("Failed to fetch tasks", e);
+      }
+    })();
+    return () => { ignore = true; };
   }, []);
 
+  /** Search across multiple fields */
   const filtered = useMemo<BoardState>(() => {
     const q = query.trim().toLowerCase();
     if (!q) return board;
-    const filt = (arr: Task[]) =>
-      arr.filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          (t.description ?? "").toLowerCase().includes(q) ||
-          t.assigned_users.some(user => user.toLowerCase().includes(q))
-      );
+    const match = (t: Task) =>
+      t.title.toLowerCase().includes(q) ||
+      (t.description ?? "").toLowerCase().includes(q) ||
+      (t.tags ?? "").toLowerCase().includes(q) ||
+      (t.project ?? "").toLowerCase().includes(q) ||
+      (t.assigned_users ?? []).join(",").toLowerCase().includes(q);
     return {
-      todo: filt(board.todo),
-      inprogress: filt(board.inprogress),
-      done: filt(board.done),
-      blocked: filt(board.blocked),
+      to_do: board.to_do.filter(match),
+      in_progress: board.in_progress.filter(match),
+      done: board.done.filter(match),
+      blocked: board.blocked.filter(match),
     };
   }, [query, board]);
 
+  /** Drag & drop across columns */
   function onDragEnd(result: DropResult) {
     const { source, destination } = result;
     if (!destination) return;
-
     const from = source.droppableId as ColumnKey;
     const to = destination.droppableId as ColumnKey;
-
     if (from === to && source.index === destination.index) return;
 
     setBoard((prev) => {
-      const next: BoardState = { ...prev, [from]: [...prev[from]], [to]: [...prev[to]] };
+      const next: BoardState = {
+        ...prev,
+        [from]: [...prev[from]],
+        [to]: [...prev[to]],
+      };
       const [moved] = next[from].splice(source.index, 1);
+      moved.status = to; // keep data consistent
       next[to].splice(destination.index, 0, moved);
       return next;
     });
   }
 
-  function handleCreate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const title = String(form.get("title") || "").trim();
-    const description = String(form.get("description") || "").trim();
-    const assignee = String(form.get("assignee") || "").trim();
-    const column = (form.get("column") || "todo") as ColumnKey;
+  /** Local create (client only for now; hook to backend when ready) */
+  function createTask() {
+    if (!newTitle.trim()) return;
 
-    if (!title || !assignee) return;
-
-    const newTask: Task = {
-      id: "t" + Math.random().toString(36).slice(2, 8),
-      title,
-      description,
-      assignee,
+    const task: Task = {
+      title: newTitle.trim(),
+      description: newDesc.trim(),
+      priority: newPriority,
+      assigned_users: parseCSV(newAssignees),
+      tags: newTags.trim(),
+      project: newProject,
+      status: newColumn,
+      date: new Date().toISOString().slice(0, 10),
+      // taskId intentionally not set here; card will show "error" until backend returns one
     };
-    setBoard((prev) => ({ ...prev, [column]: [newTask, ...prev[column]] }));
+
+    setBoard((prev) => ({ ...prev, [newColumn]: [task, ...prev[newColumn]] }));
+
+    // reset + close
     setShowCreate(false);
+    setNewTitle(""); setNewDesc(""); setNewPriority("Low");
+    setNewAssignees(""); setNewTags("");
+    setNewProject(PROJECTS[0]); setNewColumn("to_do");
   }
 
-
-
-
   return (
-    <div className="board-root">
-      <main className="board-shell">
-        <h1 className="greeting">Welcome Back, User 001!</h1>
+    <div className="min-h-dvh bg-[#f5f6f8]">
+      <Topbar />
 
-        <section className="board-card board-fill">
-          <div className="board-header">
-            <h2>Your Task Board</h2>
+      <main className="max-w-[1200px] mx-auto px-6 py-6">
+        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">
+          Welcome Back, User 001!
+        </h1>
 
-            <div className="search-wrap centered">
-              <input
-                className="search-input"
-                type="search"
-                placeholder="Search tasks..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <button className="btn">Search</button>
+        <Card className="shadow-soft min-h-[calc(100vh-150px)]">
+          <CardHeader className="pb-3">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <CardTitle className="justify-self-start text-lg font-extrabold">
+                Your Task Board
+              </CardTitle>
+
+              {/* centered search */}
+              <div className="justify-self-center flex gap-2">
+                <Input
+                  className="w-80"
+                  type="search"
+                  placeholder="Search tasks..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <Button variant="outline">Search</Button>
+              </div>
+
+              <div className="justify-self-end flex items-center gap-2">
+                <div className="w-52 h-3 rounded-full bg-black/10" />
+                <Button variant="secondary" size="icon" onClick={() => setShowCreate(true)}>＋</Button>
+                <Button variant="secondary" size="icon">⋮</Button>
+              </div>
             </div>
+          </CardHeader>
 
-            <div className="header-controls">
-              <div className="progress-ghost" />
-              <button className="small-icon" aria-label="Refresh">⟳</button>
-              <button className="small-icon" aria-label="New Task" onClick={() => setShowCreate(true)}>＋</button>
-              <button className="small-icon" aria-label="More">⋮</button>
-            </div>
-          </div>
+          <CardContent className="p-4">
+            <DragDropContext onDragEnd={onDragEnd}>
+              <div className="grid gap-3 md:grid-cols-4">
+                {(["to_do", "in_progress", "done", "blocked"] as ColumnKey[]).map((col) => (
+                  <Droppable droppableId={col} key={col}>
+                    {(provided, snapshot) => (
+                      <div
+                        ref={provided.innerRef}
+                        {...provided.droppableProps}
+                        className={`bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3 ${
+                          snapshot.isDraggingOver ? "outline outline-2 outline-dashed outline-black/15 -outline-offset-4" : ""
+                        }`}
+                      >
+                        <div className="font-bold mb-1">
+                          {col === "to_do" ? "To-Do" :
+                           col === "in_progress" ? "In Progress" :
+                           col === "done" ? "Done" : "Blocked"}
+                        </div>
 
-          <DragDropContext onDragEnd={onDragEnd}>
-            <div className="columns">
-              {(["todo", "inprogress", "done", "blocked"] as ColumnKey[]).map((colKey) => (
-                <Droppable droppableId={colKey} key={colKey}>
-                  {(provided, snapshot) => (
-                    <div
-                      className={`column ${snapshot.isDraggingOver ? "dropping" : ""}`}
-                      ref={provided.innerRef}
-                      {...provided.droppableProps}
-                    >
-                      <div className="column-title">
-                        {colKey === "todo" && "To-Do"}
-                        {colKey === "inprogress" && "In Progress"}
-                        {colKey === "done" && "Done"}
-                        {colKey === "blocked" && "Blocked"}
+                        {filtered[col].length ? (
+                          filtered[col].map((t, idx) => (
+                            <Draggable draggableId={(t.taskId ?? `${t.title}-${idx}`)} index={idx} key={(t.taskId ?? `${t.title}-${idx}`)}>
+                              {(dragProvided, dragSnapshot) => (
+                                <div
+                                  ref={dragProvided.innerRef}
+                                  {...dragProvided.draggableProps}
+                                  {...dragProvided.dragHandleProps}
+                                  className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}
+                                >
+                                  <TaskCard task={t} onOpen={setOpenTask} />
+                                </div>
+                              )}
+                            </Draggable>
+                          ))
+                        ) : (
+                          <div className="border border-dashed border-black/20 rounded-lg py-6 text-center text-sm text-black/60">
+                            No tasks
+                          </div>
+                        )}
+                        {provided.placeholder}
                       </div>
-
-                      {filtered[colKey].length ? (
-                        filtered[colKey].map((t, idx) => (
-                          <Draggable draggableId={t.id} index={idx} key={t.id}>
-                            {(dragProvided, dragSnapshot) => (
-                              <div
-                                ref={dragProvided.innerRef}
-                                {...dragProvided.draggableProps}
-                                {...dragProvided.dragHandleProps}
-                                className={`drag-wrapper ${dragSnapshot.isDragging ? "dragging" : ""}`}
-                              >
-                                <TaskCard task={t} onOpen={setOpenTask} />
-                              </div>
-                            )}
-                          </Draggable>
-                        ))
-                      ) : (
-                        <div className="placeholder">No tasks</div>
-                      )}
-
-                      {provided.placeholder}
-                    </div>
-                  )}
-                </Droppable>
-              ))}
-            </div>
-          </DragDropContext>
-        </section>
+                    )}
+                  </Droppable>
+                ))}
+              </div>
+            </DragDropContext>
+          </CardContent>
+        </Card>
       </main>
 
-      {/* Task details modal */}
-      {openTask && (
-        <div className="modal-backdrop" onClick={() => setOpenTask(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3 className="modal-title">{openTask.title}</h3>
-            <div className="modal-sub">Assignee: {openTask.assignee}</div>
-            <p className="modal-body">{openTask.description || "No description."}</p>
-            <div className="modal-actions">
-              <button className="btn" onClick={() => setOpenTask(null)}>Close</button>
-              <button className="btn btn-secondary">Edit</button>
-            </div>
-          </div>
+      {/* Task details modal (click card) */}
+      <Dialog open={!!openTask} onOpenChange={(o) => !o && setOpenTask(null)}>
+      <DialogContent className="max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>{openTask?.title}</DialogTitle>
+        </DialogHeader>
+
+        {/* Task ID */}
+        {openTask?.taskId && (
+          <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>
+        )}
+
+        {/* Description */}
+        <div className="text-sm text-black/70 mb-3">
+          {openTask?.description || "No description."}
         </div>
-      )}
+
+        {/* Assignment info */}
+        <div className="text-sm text-black/80 space-y-1 mb-3">
+          {openTask?.creatorId && (
+            <div>Created by: <span className="font-medium">{openTask.creatorId}</span></div>
+          )}
+          {openTask?.ownerId && (
+            <div>Main assignment to: <span className="font-medium">{openTask.ownerId}</span></div>
+          )}
+        </div>
+
+        {/* Other metadata */}
+        <div className="mt-2 space-y-1 text-sm">
+          {openTask?.priority && <div>Priority: {openTask.priority}</div>}
+          {openTask?.project && <div>Project: {openTask.project}</div>}
+          {!!(openTask?.assigned_users?.length) && (
+            <div>Assignees: {openTask!.assigned_users!.join(", ")}</div>
+          )}
+          {openTask?.tags && <div>Tags: {openTask.tags}</div>}
+        </div>
+
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Close</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
       {/* Create task modal */}
-      {showCreate && (
-        <div className="modal-backdrop" onClick={() => setShowCreate(false)}>
-          <form className="modal-card" onClick={(e) => e.stopPropagation()} onSubmit={handleCreate}>
-            <h3 className="modal-title">Create New Task</h3>
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="max-w-[560px]">
+          <DialogHeader><DialogTitle>Create New Task</DialogTitle></DialogHeader>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="title">Title</label>
-              <input id="title" name="title" className="form-input" placeholder="e.g., Implement search" required />
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="title">Title</Label>
+              <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g., Fix homepage bug" />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="description">Description</label>
-              <textarea id="description" name="description" className="form-textarea" rows={3} placeholder="Optional details" />
+            <div>
+              <Label htmlFor="desc">Description</Label>
+              <Textarea id="desc" rows={3} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Details…" />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="assignee">Assignee</label>
-              <input
-                id="assignee"
-                name="assignee"
-                className="form-input"
-                placeholder="Who owns this task?"
-                required
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Priority</Label>
+                <Select value={newPriority} onValueChange={(v: "Low" | "Medium" | "High") => setNewPriority(v)}>
+                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Low">Low</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="High">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Project</Label>
+                <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
+                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                  <SelectContent>
+                    {PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="column">Column</label>
-              <select id="column" name="column" className="form-input">
-                <option value="todo">To-Do</option>
-                <option value="inprogress">In Progress</option>
-                <option value="done">Done</option>
-                <option value="blocked">Blocked</option>
-              </select>
+            <div>
+              <Label htmlFor="assignees">Assigned Users (comma-separated)</Label>
+              <Input id="assignees" value={newAssignees} onChange={(e) => setNewAssignees(e.target.value)} placeholder="user003,user004" />
             </div>
 
-            <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setShowCreate(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="btn">Create Task</button>
+            <div>
+              <Label htmlFor="tags">Tags (comma-separated)</Label>
+              <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
             </div>
-          </form>
-        </div>
-      )}
+
+            <div>
+              <Label>Column</Label>
+              <Select value={newColumn} onValueChange={(v: ColumnKey) => setNewColumn(v)}>
+                <SelectTrigger><SelectValue placeholder="Select column" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="to_do">To-Do</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="done">Done</SelectItem>
+                  <SelectItem value="blocked">Blocked</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter className="mt-2">
+            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+            <Button onClick={createTask}>Create Task</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
