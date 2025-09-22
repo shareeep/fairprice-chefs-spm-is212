@@ -3,7 +3,7 @@ from flask_cors import CORS
 from pymongo import MongoClient
 from bson.json_util import dumps
 from bson.objectid import ObjectId
-from datetime import date
+from datetime import datetime
 import json
 from dotenv import load_dotenv
 import os
@@ -50,7 +50,8 @@ def add_task():
     'priority',
     'assigned_users',
     'tags',
-    'project'
+    'project',
+    'due_date'
 ]
     missing_fields = [field for field in required_fields if field not in data]
     
@@ -61,7 +62,7 @@ def add_task():
         }), 400
  
     data['status'] = 'to_do'
-    data['date'] = date.today().isoformat()
+    data['datetime_created'] = datetime.now().isoformat()
     data['taskId'] = generate_task_id()
     result = tasks.insert_one(data)
     return jsonify({
@@ -101,7 +102,7 @@ def update_task_details():
         data = request.get_json()
         if 'taskId' not in data:
             return jsonify({"error": "Missing taskId"}), 400
-        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project']
+        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date']
         update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
             return jsonify({"error": "No valid fields gievn"}), 400
