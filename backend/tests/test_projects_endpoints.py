@@ -17,7 +17,7 @@ def test_create_project_as_manager(client, sample_project_payload):
     assert resp.status_code == 201, resp.data
     data = resp.get_json()
     assert data["success"] is True
-    assert "project_id" in data["data"]
+    assert data.get("message") == "Project created successfully"
 
 
 def test_create_project_as_staff_forbidden(client, sample_project_payload):
@@ -140,13 +140,19 @@ def test_delete_project_owner_and_hr_override(client, seeded_project):
     }
     payload = {
         "name": "HR Delete Project",
-        "description": "Temp",
-        "status": "active",
-        "members": [],
+        "description": "Temp"
     }
     r_create = client.post("/api/projects/", data=json.dumps(payload), headers=headers_mgr)
     assert r_create.status_code == 201
-    new_id = r_create.get_json()["data"]["project_id"]
+
+    # Fetch projects for the manager and find the one just created by name
+    r_list = client.get("/api/projects/", headers=headers_mgr)
+    assert r_list.status_code == 200
+    projects = r_list.get_json()["data"]["projects"]
+    # pick the most recent matching name
+    matches = [p for p in projects if p.get("name") == "HR Delete Project"]
+    assert len(matches) >= 1, "Created project not found in listing"
+    new_id = matches[-1]["project_id"]
 
     # HR override delete
     hr_headers = {"X-User-Id": "30001", "X-User-Role": "hr"}

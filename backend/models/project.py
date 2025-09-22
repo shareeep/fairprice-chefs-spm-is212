@@ -16,19 +16,7 @@ class ProjectMember(BaseModel):
 
 class ProjectCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
-    description: str = Field(..., min_length=1, max_length=500)
-    status: str = Field(default="active", pattern=r"^(active|completed|on_hold|cancelled)$")
-    members: List[ProjectMember] = Field(default_factory=list)
-
-    @field_validator("members")
-    @classmethod
-    def validate_members(cls, v: List[ProjectMember]) -> List[ProjectMember]:
-        if len(v) > 50:  # Reasonable limit
-            raise ValueError("Too many members (max 50)")
-        user_ids = [m.user_id for m in v]
-        if len(set(user_ids)) != len(user_ids):
-            raise ValueError("Duplicate user IDs in members")
-        return v
+    description: Optional[str] = Field(None, min_length=0, max_length=500)
 
 
 class ProjectUpdate(BaseModel):

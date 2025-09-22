@@ -12,7 +12,7 @@ settings = get_settings()
 @projects_bp.post("/")
 @require_roles({settings.role_manager, settings.role_hr})
 def create_project():
-    """Create a new project"""
+    """Create a new project. Only 'name' is required; 'description' is optional. Members are not accepted here."""
     try:
         user = current_user()
         data = request.get_json()
@@ -20,19 +20,19 @@ def create_project():
         if not data:
             return jsonify({"error": {"code": "INVALID_REQUEST", "message": "Request body required"}}), 400
 
+        # Will validate only name and optional description
         project_data = ProjectCreate(**data)
 
-        # Add creator as owner if not specified
         owner_id = user["user_id"]
         owner_name = f"User {owner_id}"  # In real app, fetch from user service
 
         service = ProjectService()
-        project = service.create_project(project_data, owner_id, owner_name)
+        _ = service.create_project(project_data, owner_id, owner_name)
 
+        # Return only a success message as requested
         return jsonify({
             "success": True,
-            "message": "Project created successfully",
-            "data": project.dict()
+            "message": "Project created successfully"
         }), 201
 
     except ValueError as e:

@@ -62,27 +62,38 @@ def auth_headers(user_id: int, role: str):
 
 @pytest.fixture()
 def sample_project_payload():
+    # Creation now only accepts name and optional description
     return {
         "name": "Sample Project",
-        "description": "Project for testing",
-        "status": "active",
-        "members": [
-            {"user_id": 10001, "user_name": "Staff One", "role": "staff"},
-            {"user_id": 10002, "user_name": "Staff Two", "role": "staff"},
-        ],
+        "description": "Project for testing"
     }
 
 
 @pytest.fixture()
 def seeded_project(app_with_mock_db, sample_project_payload) -> Tuple[str, dict]:
     """
-    Insert a seeded project owned by manager 20001.
+    Insert a seeded project owned by manager 20001 and add members via the members endpoint logic.
     """
     from services.project_service import ProjectService
-    from models.project import ProjectCreate
+    from models.project import ProjectCreate, ProjectMember, ProjectMemberUpdate
 
-    # Ensure a Flask application context is active for get_db()
     with app_with_mock_db.app_context():
         service = ProjectService()
         project = service.create_project(ProjectCreate(**sample_project_payload), 20001, "Manager One")
+
+        # Add members after creation to support tests that rely on membership
+        add_payload = ProjectMemberUpdate(
+            action="add",
+            members=[
+                ProjectMember(user_id=10001, user_name="Staff One", role="staff"),
+                ProjectMember(user_id=10002, user_name="Staff Two", role="staff"),
+            ],
+        )
+        project = service.update_project_members(
+            project_id=project.project_id,
+            member_update=add_payload,
+            user_id=20001,
+            user_role="manager",
+        )
+
         return project.project_id, project.model_dump()

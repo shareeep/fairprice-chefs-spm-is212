@@ -15,9 +15,7 @@ def test_service_create_and_get(app_with_mock_db):
     svc = make_service(app_with_mock_db)
     payload = ProjectCreate(
         name="Svc Create",
-        description="From unit test",
-        status="active",
-        members=[ProjectMember(user_id=10001, user_name="Alpha", role="staff")],
+        description="From unit test"
     )
     proj = svc.create_project(payload, owner_id=20001, owner_name="Mgr One")
     assert proj.project_id.startswith("PRJ-")
@@ -38,9 +36,7 @@ def test_service_update_rules_and_fields(app_with_mock_db):
     proj = svc.create_project(
         ProjectCreate(
             name="To Update",
-            description="Init",
-            status="active",
-            members=[],
+            description="Init"
         ),
         owner_id=20001,
         owner_name="Mgr One",
@@ -81,19 +77,18 @@ def test_member_add_remove_and_duplicates(app_with_mock_db):
     proj = svc.create_project(
         ProjectCreate(
             name="Members",
-            description="Test members",
-            status="active",
-            members=[ProjectMember(user_id=10001, user_name="A", role="staff")],
+            description="Test members"
         ),
         owner_id=20001,
         owner_name="Mgr One",
     )
-    # add a new member and a duplicate (duplicate should be ignored)
+    # add initial member and a duplicate in the same call (duplicate should be ignored)
     after_add = svc.update_project_members(
         proj.project_id,
         ProjectMemberUpdate(
             action="add",
             members=[
+                ProjectMember(user_id=10001, user_name="A", role="staff"),
                 ProjectMember(user_id=10002, user_name="B", role="staff"),
                 ProjectMember(user_id=10001, user_name="A", role="staff"),
             ],
@@ -117,7 +112,7 @@ def test_member_add_remove_and_duplicates(app_with_mock_db):
 def test_delete_and_cleanup_and_restore(app_with_mock_db):
     svc = make_service(app_with_mock_db)
     proj = svc.create_project(
-        ProjectCreate(name="To Delete", description="x", status="active", members=[]),
+        ProjectCreate(name="To Delete", description="x"),
         owner_id=20001,
         owner_name="Mgr One",
     )

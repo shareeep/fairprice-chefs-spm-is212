@@ -181,8 +181,9 @@ curl -X POST http://localhost:5000/api/projects/ ^
   -H "X-User-Id: 20001" ^
   -H "X-User-Role: manager" ^
   -H "Content-Type: application/json" ^
-  -d "{\"name\":\"New Project\",\"description\":\"Test\",\"status\":\"active\",\"members\":[{\"user_id\":10001,\"user_name\":\"Staff One\",\"role\":\"staff\"}]}"
+  -d "{\"name\":\"New Project\",\"description\":\"Test\"}"
 ```
+Note: Only "name" is required; "description" is optional. Members are added later via PATCH /api/projects/{id}/members.
 
 List projects (visible per role):
 ```

@@ -27,17 +27,21 @@ class ProjectService:
         self.settings = get_settings()
 
     def create_project(self, project_data: ProjectCreate, owner_id: int, owner_name: str) -> Project:
+        """
+        Create a project with only name (required) and description (optional).
+        Members are not accepted at creation time. Status defaults to 'active'.
+        """
         project_id = generate_project_id()
         now = datetime.utcnow()
 
         project_doc = {
             "project_id": project_id,
             "name": project_data.name,
-            "description": project_data.description,
-            "status": project_data.status,
+            "description": project_data.description or "",
+            "status": "active",
             "owner_id": owner_id,
             "owner_name": owner_name,
-            "members": [m.dict() for m in project_data.members],
+            "members": [],
             "created_date": now,
             "updated_date": now,
             "deleted": False,
