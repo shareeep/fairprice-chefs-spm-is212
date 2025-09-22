@@ -55,9 +55,9 @@ export default function TaskBoard() {
     (async () => {
       try {
         // Keep YOUR existing fetch here. Example:
-        // const res = await fetch(`/api/tasks?ownerId=user002`);
-        // const tasks: Task[] = await res.json();
-        // if (!ignore) setBoard(groupByStatus(tasks));
+        const res = await fetch("http://localhost:5702/get_tasks/user002");
+        const tasks: Task[] = await res.json();
+        if (!ignore) setBoard(groupByStatus(tasks));
 
         // If you've already implemented the fetch elsewhere,
         // just ensure you end with: setBoard(groupByStatus(fetchedTasks));
@@ -89,24 +89,39 @@ export default function TaskBoard() {
   /** Drag & drop across columns */
   function onDragEnd(result: DropResult) {
     const { source, destination } = result;
-    if (!destination) return;
+    if (!destination) return; 
     const from = source.droppableId as ColumnKey;
     const to = destination.droppableId as ColumnKey;
-    if (from === to && source.index === destination.index) return;
-
+    if (from === to && source.index === destination.index) return; 
     setBoard((prev) => {
       const next: BoardState = {
         ...prev,
         [from]: [...prev[from]],
         [to]: [...prev[to]],
-      };
+      }; 
       const [moved] = next[from].splice(source.index, 1);
-      moved.status = to; // keep data consistent
+      moved.status = to; 
+      // put request to backend
+      fetch('http://localhost:5702/update_task_status', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          taskId: moved.taskId,
+          status: to,
+        }),
+      })
+      .then((res) => {
+        if (!res.ok) {
+          console.error("Failed to update status:", res.status);
+        }
+      })
+      .catch((err) => console.error("Error updating task:", err));
       next[to].splice(destination.index, 0, moved);
       return next;
     });
   }
-
   /** Local create (client only for now; hook to backend when ready) */
   function createTask() {
     if (!newTitle.trim()) return;
