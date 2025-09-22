@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
+
 /** Column/status keys expected from backend */
 type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 type BoardState = Record<ColumnKey, Task[]>;
@@ -47,6 +48,7 @@ export default function TaskBoard() {
   const [newAssignees, setNewAssignees] = useState(""); // "user003,user004"
   const [newTags, setNewTags] = useState("");           // "frontend,urgent"
   const [newProject, setNewProject] = useState(PROJECTS[0]);
+  const [newDueDate, setNewDueDate] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
 
   /** FETCH tasks for ownerId=user002 (you said this is already wired). */
@@ -122,30 +124,51 @@ export default function TaskBoard() {
       return next;
     });
   }
-  /** Local create (client only for now; hook to backend when ready) */
   function createTask() {
     if (!newTitle.trim()) return;
-
-    const task: Task = {
+    const payload = {
+      creatorId: "user002",         // we need to get current user from local storage ##EDIT
+      ownerId: "user002",           //  we need to get current user from local storage ##EDIT
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
       assigned_users: parseCSV(newAssignees),
       tags: newTags.trim(),
       project: newProject,
-      status: newColumn,
-      date: new Date().toISOString().slice(0, 10),
-      // taskId intentionally not set here; card will show "error" until backend returns one
+      due_date: newDueDate,
     };
-
-    setBoard((prev) => ({ ...prev, [newColumn]: [task, ...prev[newColumn]] }));
-
+  
+    fetch("http://localhost:5702/add_task", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.code === 200) {
+          console.log("Task created:", data.inserted_id);
+          // Optional: re-fetch task board or append task with returned taskId
+        } else {
+          console.error("Backend error:", data.message);
+        }
+      })
+      .catch((err) => {
+        console.error("Request failed:", err);
+      });
+  
     // reset + close
     setShowCreate(false);
-    setNewTitle(""); setNewDesc(""); setNewPriority("Low");
-    setNewAssignees(""); setNewTags("");
-    setNewProject(PROJECTS[0]); setNewColumn("to_do");
+    setNewTitle("");
+    setNewDesc("");
+    setNewPriority("Low");
+    setNewAssignees("");
+    setNewTags("");
+    setNewProject(PROJECTS[0]);
+    setNewColumn("to_do");
   }
+  
 
   return (
     <div className="min-h-dvh bg-[#f5f6f8]">
@@ -268,6 +291,7 @@ export default function TaskBoard() {
             <div>Assignees: {openTask!.assigned_users!.join(", ")}</div>
           )}
           {openTask?.tags && <div>Tags: {openTask.tags}</div>}
+          {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
         </div>
 
         <DialogFooter>
@@ -327,19 +351,19 @@ export default function TaskBoard() {
               <Label htmlFor="tags">Tags (comma-separated)</Label>
               <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
             </div>
-
             <div>
-              <Label>Column</Label>
-              <Select value={newColumn} onValueChange={(v: ColumnKey) => setNewColumn(v)}>
-                <SelectTrigger><SelectValue placeholder="Select column" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="to_do">To-Do</SelectItem>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="done">Done</SelectItem>
-                  <SelectItem value="blocked">Blocked</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+  <Label htmlFor="due_date">Due Date</Label>
+  <Input
+    id="due_date"
+    type="date"
+    min={new Date().toISOString().split("T")[0]} 
+    onChange={(e) => {
+      const [yyyy, mm, dd] = e.target.value.split("-");
+      setNewDueDate(`${dd}-${mm}-${yyyy}`);
+    }}
+    placeholder="DD-MM-YYYY"
+  />
+</div>
           </div>
 
           <DialogFooter className="mt-2">
