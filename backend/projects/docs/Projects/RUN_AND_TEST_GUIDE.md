@@ -183,7 +183,7 @@ curl -X POST http://localhost:5000/api/projects/ ^
   -H "Content-Type: application/json" ^
   -d "{\"name\":\"New Project\",\"description\":\"Test\"}"
 ```
-Note: Only "name" is required; "description" is optional. Members are added later via PATCH /api/projects/{id}/members.
+Note: Only "name" is required; "description" is optional. Members are added automatically when tasks are assigned; there is no manual member management endpoint.
 
 List projects (visible per role):
 ```

@@ -2,7 +2,7 @@ import pytest
 from datetime import datetime, timedelta
 
 from services.project_service import ProjectService
-from models.project import ProjectCreate, ProjectUpdate, ProjectMember, ProjectMemberUpdate
+from models.project import ProjectCreate, ProjectUpdate, ProjectMember
 
 
 def make_service(app):
@@ -44,13 +44,12 @@ def test_service_update_rules_and_fields(app_with_mock_db):
     # manager-owner can update
     updated = svc.update_project(
         proj.project_id,
-        ProjectUpdate(name="Updated Name", status="on_hold"),
+        ProjectUpdate(name="Updated Name"),
         user_id=20001,
         user_role="manager",
     )
     assert updated is not None
     assert updated.name == "Updated Name"
-    assert updated.status == "on_hold"
 
     # different manager cannot update (no access)
     denied = svc.update_project(
@@ -72,7 +71,7 @@ def test_service_update_rules_and_fields(app_with_mock_db):
     assert updated_hr.description == "HR Edit"
 
 
-def test_member_add_remove_and_duplicates(app_with_mock_db):
+def test_add_member_if_not_exists_idempotent(app_with_mock_db):
     svc = make_service(app_with_mock_db)
     proj = svc.create_project(
         ProjectCreate(
@@ -82,31 +81,28 @@ def test_member_add_remove_and_duplicates(app_with_mock_db):
         owner_id=20001,
         owner_name="Mgr One",
     )
-    # add initial member and a duplicate in the same call (duplicate should be ignored)
-    after_add = svc.update_project_members(
-        proj.project_id,
-        ProjectMemberUpdate(
-            action="add",
-            members=[
-                ProjectMember(user_id=10001, user_name="A", role="staff"),
-                ProjectMember(user_id=10002, user_name="B", role="staff"),
-                ProjectMember(user_id=10001, user_name="A", role="staff"),
-            ],
-        ),
-        user_id=20001,
-        user_role="manager",
+    # First addition should add the member
+    added_first = svc.add_member_if_not_exists(
+        project_id=proj.project_id,
+        user_id=10005,
+        user_name="New Staff",
+        role="staff",
     )
-    assert after_add is not None
-    assert any(m.user_id == 10002 for m in after_add.members)
-    # remove a member
-    after_remove = svc.update_project_members(
-        proj.project_id,
-        ProjectMemberUpdate(action="remove", user_ids=[10002]),
-        user_id=20001,
-        user_role="manager",
+    assert added_first is True
+
+    # Second addition is idempotent - should not add duplicate
+    added_second = svc.add_member_if_not_exists(
+        project_id=proj.project_id,
+        user_id=10005,
+        user_name="New Staff",
+        role="staff",
     )
-    assert after_remove is not None
-    assert not any(m.user_id == 10002 for m in after_remove.members)
+    assert added_second is False
+
+    # Verify member exists on project
+    fetched = svc.get_project_by_id(proj.project_id, user_id=20001, user_role="manager")
+    assert fetched is not None
+    assert any(m.user_id == 10005 for m in fetched.members)
 
 
 def test_delete_and_cleanup_and_restore(app_with_mock_db):

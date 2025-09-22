@@ -75,25 +75,26 @@ def seeded_project(app_with_mock_db, sample_project_payload) -> Tuple[str, dict]
     Insert a seeded project owned by manager 20001 and add members via the members endpoint logic.
     """
     from services.project_service import ProjectService
-    from models.project import ProjectCreate, ProjectMember, ProjectMemberUpdate
+    from models.project import ProjectCreate
 
     with app_with_mock_db.app_context():
         service = ProjectService()
         project = service.create_project(ProjectCreate(**sample_project_payload), 20001, "Manager One")
 
-        # Add members after creation to support tests that rely on membership
-        add_payload = ProjectMemberUpdate(
-            action="add",
-            members=[
-                ProjectMember(user_id=10001, user_name="Staff One", role="staff"),
-                ProjectMember(user_id=10002, user_name="Staff Two", role="staff"),
-            ],
-        )
-        project = service.update_project_members(
+        # Add members automatically via service hook (simulating task assignment behavior)
+        service.add_member_if_not_exists(
             project_id=project.project_id,
-            member_update=add_payload,
-            user_id=20001,
-            user_role="manager",
+            user_id=10001,
+            user_name="Staff One",
+            role="staff",
+        )
+        service.add_member_if_not_exists(
+            project_id=project.project_id,
+            user_id=10002,
+            user_name="Staff Two",
+            role="staff",
         )
 
-        return project.project_id, project.model_dump()
+        # Re-fetch to ensure members are reflected
+        reloaded = service.get_project_by_id(project.project_id, user_id=20001, user_role="manager")
+        return reloaded.project_id, reloaded.model_dump()

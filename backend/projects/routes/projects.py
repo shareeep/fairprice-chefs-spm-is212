@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 
 from middleware.auth import current_user, require_roles
-from models.project import ProjectCreate, ProjectUpdate, ProjectMemberUpdate
+from models.project import ProjectCreate, ProjectUpdate
 from services.project_service import ProjectService
 from config import get_settings
 
@@ -146,45 +146,6 @@ def update_project(project_id):
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to update project"}}), 500
 
 
-@projects_bp.patch("/<project_id>/members")
-@require_roles({settings.role_manager, settings.role_hr})
-def update_project_members(project_id):
-    """Add or remove project members"""
-    try:
-        user = current_user()
-        data = request.get_json()
-
-        if not data:
-            return jsonify({"error": {"code": "INVALID_REQUEST", "message": "Request body required"}}), 400
-
-        member_update = ProjectMemberUpdate(**data)
-
-        service = ProjectService()
-        project = service.update_project_members(
-            project_id=project_id,
-            member_update=member_update,
-            user_id=user["user_id"],
-            user_role=user["role"]
-        )
-
-        if not project:
-            return jsonify({"error": {"code": "PROJECT_NOT_FOUND", "message": "Project not found or access denied"}}), 404
-
-        return jsonify({
-            "success": True,
-            "message": "Project members updated successfully",
-            "data": {
-                "project_id": project.project_id,
-                "added": len(member_update.members) if member_update.members else 0,
-                "removed": len(member_update.user_ids) if member_update.user_ids else 0,
-                "current_member_count": project.member_count
-            }
-        }), 200
-
-    except ValueError as e:
-        return jsonify({"error": {"code": "VALIDATION_ERROR", "message": str(e)}}), 400
-    except Exception:
-        return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to update project members"}}), 500
 
 
 @projects_bp.delete("/<project_id>")

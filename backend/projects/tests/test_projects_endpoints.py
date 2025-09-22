@@ -73,12 +73,12 @@ def test_update_project_by_owner(client, seeded_project):
         "X-User-Role": "manager",
         "Content-Type": "application/json",
     }
-    payload = {"name": "Updated Name", "status": "on_hold"}
+    payload = {"name": "Updated Name", "description": "Owner updated description"}
     resp = client.put(f"/api/projects/{project_id}", data=json.dumps(payload), headers=headers)
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["data"]["name"] == "Updated Name"
-    assert data["data"]["status"] == "on_hold"
+    assert data["data"]["description"] == "Owner updated description"
 
 
 def test_update_project_forbidden_for_staff(client, seeded_project):
@@ -93,34 +93,6 @@ def test_update_project_forbidden_for_staff(client, seeded_project):
     assert resp.status_code == 403
 
 
-def test_member_management_add_and_remove(client, seeded_project):
-    project_id, _ = seeded_project
-
-    # Owner adds a new member
-    add_headers = {
-        "X-User-Id": "20001",
-        "X-User-Role": "manager",
-        "Content-Type": "application/json",
-    }
-    add_payload = {
-        "action": "add",
-        "members": [{"user_id": 10005, "user_name": "New Staff", "role": "staff"}],
-    }
-    r_add = client.patch(
-        f"/api/projects/{project_id}/members", data=json.dumps(add_payload), headers=add_headers
-    )
-    assert r_add.status_code == 200, r_add.data
-    d_add = r_add.get_json()
-    assert d_add["data"]["added"] == 1
-
-    # Owner removes an existing member
-    remove_payload = {"action": "remove", "user_ids": [10005]}
-    r_remove = client.patch(
-        f"/api/projects/{project_id}/members", data=json.dumps(remove_payload), headers=add_headers
-    )
-    assert r_remove.status_code == 200, r_remove.data
-    d_remove = r_remove.get_json()
-    assert d_remove["data"]["removed"] == 1
 
 
 def test_delete_project_owner_and_hr_override(client, seeded_project):

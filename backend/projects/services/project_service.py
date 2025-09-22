@@ -8,7 +8,6 @@ from models.project import (
     Project,
     ProjectCreate,
     ProjectUpdate,
-    ProjectMemberUpdate,
     generate_project_id,
 )
 from utils.db import get_db
@@ -139,35 +138,57 @@ class ProjectService:
 
         return self.get_project_by_id(project_id, user_id, user_role)
 
-    def update_project_members(
-        self, project_id: str, member_update: ProjectMemberUpdate, user_id: int, user_role: str
-    ) -> Optional[Project]:
-        project = self.get_project_by_id(project_id, user_id, user_role)
-        if not project or not project.can_modify(user_id, user_role):
-            return None
+    def add_member_if_not_exists(
+        self,
+        project_id: str,
+        user_id: int,
+        user_name: str,
+        role: str,
+    ) -> bool:
+        """
+        Add a member to a project if they don't already exist.
+        Intended to be called by the task service upon task assignment.
 
-        if member_update.action == "add":
-            new_members = []
-            for member in member_update.members or []:
-                if any(m.user_id == member.user_id for m in project.members):
-                    continue
-                new_members.append(member.dict())
+        Returns:
+            True if a new member was added, False if the member already existed.
+        Raises:
+            ValueError if the project is not found.
+        """
+        # Find the project first
+        project_doc = self.collection.find_one({"project_id": project_id})
+        if not project_doc:
+            raise ValueError(f"Project {project_id} not found")
 
-            if new_members:
-                self.collection.update_one(
-                    {"project_id": project_id},
-                    {"$push": {"members": {"$each": new_members}}},
-                )
+        # Idempotent check by unique user_id
+        current_members = project_doc.get("members", [])
+        if any(m.get("user_id") == user_id for m in current_members):
+            return False
 
-        elif member_update.action == "remove":
-            user_ids_to_remove = set(member_update.user_ids or [])
-            updated_members = [m for m in project.members if m.user_id not in user_ids_to_remove]
-            self.collection.update_one(
-                {"project_id": project_id},
-                {"$set": {"members": [m.dict() for m in updated_members]}},
-            )
+        # Validate role minimalistically to align with ProjectMember pattern
+        if role not in {"staff", "manager"}:
+            raise ValueError("role must be 'staff' or 'manager'")
 
-        return self.get_project_by_id(project_id, user_id, user_role)
+        new_member = {
+            "user_id": user_id,
+            "user_name": user_name,
+            "role": role,
+            "added_date": datetime.utcnow(),
+        }
+
+        # Push new member and update audit fields
+        self.collection.update_one(
+            {"project_id": project_id},
+            {
+                "$push": {"members": new_member},
+                "$set": {
+                    "updated_date": datetime.utcnow(),
+                    # updated_by is set to the user being added; alternatively could be a system user id
+                    "updated_by": user_id,
+                },
+            },
+        )
+
+        return True
 
     def delete_project(self, project_id: str, user_id: int, user_role: str) -> bool:
         project = self.get_project_by_id(project_id, user_id, user_role)

@@ -43,7 +43,7 @@ docker exec flask-app python test_basic.py
 - ✅ **Full CRUD Operations** for Projects
 - ✅ **Role-Based Access Control** (Staff, Manager, HR/Admin)
 - ✅ **Soft Delete** with 30-day retention period
-- ✅ **Project Members Management**
+- ✅ **Automatic member inclusion on task assignment**
 - ✅ **Project Status Tracking** (active, completed, on_hold, cancelled)
 - ✅ **Pagination Support**
 - ✅ **Comprehensive Error Handling**
@@ -110,7 +110,6 @@ X-User-Role: manager  # staff | manager | hr
 - `GET /api/projects` - List projects (with pagination)
 - `GET /api/projects/{id}` - Get single project
 - `PUT /api/projects/{id}` - Update project
-- `PATCH /api/projects/{id}/members` - Manage project members
 - `DELETE /api/projects/{id}` - Soft delete project
 - `POST /api/projects/{id}/restore` - Restore deleted project (HR only)
 
