@@ -12,7 +12,8 @@ export type Task = {
   tags?: string;                   // "frontend,urgent"
   project?: string;                // e.g., "PRJ-123"
   status?: "to_do" | "in_progress" | "done" | "blocked";
-  date?: string;
+  due_date?: string;
+  date_created: string;
 };
 
 type Props = { task: Task; onOpen?: (t: Task) => void };
@@ -61,6 +62,10 @@ export default function TaskCard({ task, onOpen }: Props) {
 
       {task.tags && (
         <div className="text-[11px] text-black/60 mt-1 italic">#{task.tags}</div>
+      )}
+
+      {task.due_date && (
+        <div className="text-[11px] text-black/60 mt-1 italic">Due: {task.due_date}</div>
       )}
     </Card>
   );
