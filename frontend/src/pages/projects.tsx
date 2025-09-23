@@ -132,15 +132,6 @@ const initialProjects: Project[] = [
     created_date: "2025-09-05T00:00:00Z",
     updated_date: "2025-09-20T00:00:00Z",
     tasks: [
-      {
-        task_id: "TSK-006",
-        title: "Database schema analysis",
-        description: "Analyze legacy database structure and plan migration strategy",
-        status: "blocked",
-        priority: "urgent",
-        assignee: "John Doe",
-        created_date: "2025-09-05T00:00:00Z"
-      }
     ]
   },
   {
