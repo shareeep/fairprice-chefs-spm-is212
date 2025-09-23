@@ -9,59 +9,62 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogC
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
+
+import { X } from "lucide-react";
 import { io } from "socket.io-client";
+import { cn } from "@/lib/utils";
+
 const socket = io("http://localhost:5702");
 
-/** Column/status keys expected from backend */
 type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 type BoardState = Record<ColumnKey, Task[]>;
 
-/** Project dropdown options (dummy list for now) */
 const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App"];
+const USERS = ["user001", "user002", "user003", "user004", "user005"];
 
-/** Group tasks into board columns by their status */
 function groupByStatus(tasks: Task[]): BoardState {
   const empty: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
-  for (const t of tasks) {
-    const col = (t.status ?? "to_do") as ColumnKey;
-    (empty[col] ?? empty.to_do).push(t);
-  }
+  for (const t of tasks) (empty[(t.status ?? "to_do") as ColumnKey] ?? empty.to_do).push(t);
   return empty;
 }
 
-/** Convert a comma-separated string to string[] */
-const parseCSV = (s: string) =>
-  s.split(",").map((x) => x.trim()).filter(Boolean);
-
 export default function TaskBoard() {
-  const [board, setBoard] = useState<BoardState>({
-    to_do: [], in_progress: [], done: [], blocked: [],
-  });
+  const [board, setBoard] = useState<BoardState>({ to_do: [], in_progress: [], done: [], blocked: [] });
 
   const [query, setQuery] = useState("");
   const [openTask, setOpenTask] = useState<Task | null>(null);
 
-  /** Create Task modal state */
+  // Create
   const [showCreate, setShowCreate] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newPriority, setNewPriority] = useState<"Low" | "Medium" | "High">("Low");
-  const [newAssignees, setNewAssignees] = useState(""); // "user003,user004"
-  const [newTags, setNewTags] = useState("");           // "frontend,urgent"
+  const [newAssignees, setNewAssignees] = useState<string[]>([]);
+  const [newTags, setNewTags] = useState("");
   const [newProject, setNewProject] = useState(PROJECTS[0]);
   const [newDueDate, setNewDueDate] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
+  const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim();
 
-  /** FETCH tasks for ownerId=user002 (you said this is already wired). */
+  // Edit
+  const [showEdit, setShowEdit] = useState(false);
+  const [editDraft, setEditDraft] = useState<Task | null>(null);
+  const [editDueDate, setEditDueDate] = useState("");
+  const [editAssignees, setEditAssignees] = useState<string[]>([]);
+  const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
+
+  // Fetch tasks
   useEffect(() => {
     let ignore = false;
-  
+
     const handleTaskCreated = (task: Task) => {
-      setBoard((prev) => ({ ...prev, to_do: [...prev.to_do, task] }));
+      setBoard((prev) => ({ ...prev, to_do: [task, ...prev.to_do] }));
     };
-  
+
     socket.on("task_created", handleTaskCreated);
-    socket.on("task_moved", (update: { taskId: string, status: ColumnKey }) => {
+    socket.on("task_moved", (update: { taskId: string; status: ColumnKey }) => {
       setBoard((prev) => {
         const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
         for (const col of Object.keys(prev) as ColumnKey[]) {
@@ -77,25 +80,25 @@ export default function TaskBoard() {
         return next;
       });
     });
-  
+
     (async () => {
       try {
         const res = await fetch("http://localhost:5702/get_tasks/user002");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const tasks: Task[] = await res.json();
         if (!ignore) setBoard(groupByStatus(tasks));
       } catch (e) {
         console.error("Failed to fetch tasks", e);
       }
     })();
-  
+
     return () => {
       ignore = true;
       socket.off("task_created", handleTaskCreated);
+      socket.off("task_moved");
     };
   }, []);
-  
 
-  /** Search across multiple fields */
   const filtered = useMemo<BoardState>(() => {
     const q = query.trim().toLowerCase();
     if (!q) return board;
@@ -113,113 +116,129 @@ export default function TaskBoard() {
     };
   }, [query, board]);
 
-  /** Drag & drop across columns */
   function onDragEnd(result: DropResult) {
     const { source, destination } = result;
-    if (!destination) return; 
+    if (!destination) return;
     const from = source.droppableId as ColumnKey;
     const to = destination.droppableId as ColumnKey;
-    if (from === to && source.index === destination.index) return; 
+    if (from === to && source.index === destination.index) return;
+
     setBoard((prev) => {
-      const next: BoardState = {
-        ...prev,
-        [from]: [...prev[from]],
-        [to]: [...prev[to]],
-      }; 
+      const next: BoardState = { ...prev, [from]: [...prev[from]], [to]: [...prev[to]] };
       const [moved] = next[from].splice(source.index, 1);
-      moved.status = to; 
-      // put request to backend
-      fetch('http://localhost:5702/update_task_status', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          taskId: moved.taskId,
-          status: to,
-        }),
-      })
-      .then((res) => {
-        if (!res.ok) {
-          console.error("Failed to update status:", res.status);
-        }
-      })
-      .catch((err) => console.error("Error updating task:", err));
+      moved.status = to;
+
+      fetch("http://localhost:5702/update_task_status", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId: moved.taskId, status: to }),
+      }).catch((err) => console.error("Error updating task:", err));
+
       next[to].splice(destination.index, 0, moved);
       return next;
     });
   }
+
   function createTask() {
-    if (!newTitle.trim()) return;
+    if (isCreateDisabled) return;
     const payload = {
-      creatorId: "user002",         // we need to get current user from local storage ##EDIT
-      ownerId: "user002",           //  we need to get current user from local storage ##EDIT
+      creatorId: "user002",
+      ownerId: "user002",
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
-      assigned_users: parseCSV(newAssignees),
+      assigned_users: newAssignees,
       tags: newTags.trim(),
       project: newProject,
       due_date: newDueDate,
+      status: newColumn,
     };
-  
+
     fetch("http://localhost:5702/add_task", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.code === 200) {
-          console.log("Task created:", data.inserted_id);
-
-        } else {
-          console.error("Backend error:", data.message);
-        }
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(JSON.stringify(json));
       })
-      .catch((err) => {
-        console.error("Request failed:", err);
+      .catch((err) => console.error("Create failed:", err))
+      .finally(() => {
+        setShowCreate(false);
+        setNewTitle(""); setNewDesc(""); setNewPriority("Low");
+        setNewAssignees([]); setNewTags(""); setNewProject(PROJECTS[0]);
+        setNewColumn("to_do"); setNewDueDate("");
       });
-  
-    // reset + close
-    setShowCreate(false);
-    setNewTitle("");
-    setNewDesc("");
-    setNewPriority("Low");
-    setNewAssignees("");
-    setNewTags("");
-    setNewProject(PROJECTS[0]);
-    setNewColumn("to_do");
   }
-  
+
+  function openEdit(t: Task) {
+    setEditDraft({ ...t });
+    setEditAssignees([...(t.assigned_users ?? [])]);
+    setEditDueDate(t.due_date ?? "");
+    setShowEdit(true);
+  }
+
+  function saveEdit() {
+    if (!editDraft || isEditDisabled) return;
+    const payload = {
+      taskId: editDraft.taskId,
+      title: editDraft.title?.trim(),
+      description: editDraft.description?.trim(),
+      priority: editDraft.priority,
+      assigned_users: editAssignees,
+      tags: editDraft.tags?.trim(),
+      project: editDraft.project,
+      due_date: editDueDate,
+      status: editDraft.status,
+    };
+
+    fetch("http://localhost:5702/update_task", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(JSON.stringify(json));
+
+        setBoard((prev) => {
+          const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
+          for (const col of Object.keys(prev) as ColumnKey[]) {
+            for (const t of prev[col]) {
+              if (t.taskId === editDraft.taskId) {
+                next[editDraft.status ?? col].push({ ...t, ...payload } as Task);
+              } else {
+                next[col].push(t);
+              }
+            }
+          }
+          return next;
+        });
+        setShowEdit(false);
+        setOpenTask((o) => (o?.taskId === editDraft.taskId ? ({ ...o, ...payload } as Task) : o));
+      })
+      .catch((err) => console.error("Failed to update:", err));
+  }
+
+  function onDelete(taskId?: string) {
+    console.log("Delete clicked for:", taskId);
+  }
 
   return (
     <div className="min-h-dvh bg-[#f5f6f8]">
       <Topbar />
 
       <main className="max-w-[1200px] mx-auto px-6 py-6">
-        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">
-          Welcome Back, User 001!
-        </h1>
+        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Welcome Back, User 001!</h1>
 
         <Card className="shadow-soft min-h-[calc(100vh-150px)]">
           <CardHeader className="pb-3">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <CardTitle className="justify-self-start text-lg font-extrabold">
-                Your Task Board
-              </CardTitle>
+              <CardTitle className="justify-self-start text-lg font-extrabold">Your Task Board</CardTitle>
 
-              {/* centered search */}
               <div className="justify-self-center flex gap-2">
-                <Input
-                  className="w-80"
-                  type="search"
-                  placeholder="Search tasks..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
+                <Input className="w-80" type="search" placeholder="Search tasks..." value={query} onChange={(e) => setQuery(e.target.value)} />
                 <Button variant="outline">Search</Button>
               </div>
 
@@ -234,41 +253,32 @@ export default function TaskBoard() {
           <CardContent className="p-4">
             <DragDropContext onDragEnd={onDragEnd}>
               <div className="grid gap-3 md:grid-cols-4">
-                {(["to_do", "in_progress", "done", "blocked"] as ColumnKey[]).map((col) => (
+                {(["to_do","in_progress","done","blocked"] as ColumnKey[]).map((col) => (
                   <Droppable droppableId={col} key={col}>
                     {(provided, snapshot) => (
                       <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}
-                        className={`bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3 ${
-                          snapshot.isDraggingOver ? "outline outline-2 outline-dashed outline-black/15 -outline-offset-4" : ""
-                        }`}
+                        className={cn("bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3",
+                          snapshot.isDraggingOver && "outline outline-2 outline-dashed outline-black/15 -outline-offset-4")}
                       >
                         <div className="font-bold mb-1">
-                          {col === "to_do" ? "To-Do" :
-                           col === "in_progress" ? "In Progress" :
-                           col === "done" ? "Done" : "Blocked"}
+                          {col === "to_do" ? "To-Do" : col === "in_progress" ? "In Progress" : col === "done" ? "Done" : "Blocked"}
                         </div>
 
                         {filtered[col].length ? (
                           filtered[col].map((t, idx) => (
-                            <Draggable draggableId={(t.taskId ?? `${t.title}-${idx}`)} index={idx} key={(t.taskId ?? `${t.title}-${idx}`)}>
+                            <Draggable draggableId={t.taskId ?? `${t.title}-${idx}`} index={idx} key={t.taskId ?? `${t.title}-${idx}`}>
                               {(dragProvided, dragSnapshot) => (
-                                <div
-                                  ref={dragProvided.innerRef}
-                                  {...dragProvided.draggableProps}
-                                  {...dragProvided.dragHandleProps}
-                                  className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}
-                                >
-                                  <TaskCard task={t} onOpen={setOpenTask} />
+                                <div ref={dragProvided.innerRef} {...dragProvided.draggableProps} {...dragProvided.dragHandleProps}
+                                     className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}>
+                                  <TaskCard task={t} onOpen={setOpenTask} onDeleteClick={() => onDelete(t.taskId)} />
                                 </div>
                               )}
                             </Draggable>
                           ))
                         ) : (
-                          <div className="border border-dashed border-black/20 rounded-lg py-6 text-center text-sm text-black/60">
-                            No tasks
-                          </div>
+                          <div className="border border-dashed border-black/20 rounded-lg py-6 text-center text-sm text-black/60">No tasks</div>
                         )}
                         {provided.placeholder}
                       </div>
@@ -281,72 +291,51 @@ export default function TaskBoard() {
         </Card>
       </main>
 
-      {/* Task details modal (click card) */}
       <Dialog open={!!openTask} onOpenChange={(o) => !o && setOpenTask(null)}>
-      <DialogContent className="max-w-[560px]">
-        <DialogHeader>
-          <DialogTitle>{openTask?.title}</DialogTitle>
-        </DialogHeader>
+        <DialogContent className="max-w-[560px]">
+          <DialogHeader><DialogTitle>{openTask?.title}</DialogTitle></DialogHeader>
 
-        {/* Task ID */}
-        {openTask?.taskId && (
-          <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>
-        )}
+          {openTask?.taskId && <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>}
+          <div className="text-sm text-black/70 mb-3">{openTask?.description || "No description."}</div>
 
-        {/* Description */}
-        <div className="text-sm text-black/70 mb-3">
-          {openTask?.description || "No description."}
-        </div>
+          <div className="text-sm text-black/80 space-y-1 mb-3">
+            {openTask?.creatorId && <div>Created by: <span className="font-medium">{openTask.creatorId}</span></div>}
+            {openTask?.ownerId && <div>Main assignment to: <span className="font-medium">{openTask.ownerId}</span></div>}
+          </div>
 
-        {/* Assignment info */}
-        <div className="text-sm text-black/80 space-y-1 mb-3">
-          {openTask?.creatorId && (
-            <div>Created by: <span className="font-medium">{openTask.creatorId}</span></div>
-          )}
-          {openTask?.ownerId && (
-            <div>Main assignment to: <span className="font-medium">{openTask.ownerId}</span></div>
-          )}
-        </div>
+          <div className="mt-2 space-y-1 text-sm">
+            {openTask?.priority && <div>Priority: {openTask.priority}</div>}
+            {openTask?.project && <div>Project: {openTask.project}</div>}
+            {!!openTask?.assigned_users?.length && <div>Assignees: {openTask.assigned_users!.join(", ")}</div>}
+            {openTask?.tags && <div>Tags: {openTask.tags}</div>}
+            {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
+          </div>
 
-        {/* Other metadata */}
-        <div className="mt-2 space-y-1 text-sm">
-          {openTask?.priority && <div>Priority: {openTask.priority}</div>}
-          {openTask?.project && <div>Project: {openTask.project}</div>}
-          {!!(openTask?.assigned_users?.length) && (
-            <div>Assignees: {openTask!.assigned_users!.join(", ")}</div>
-          )}
-          {openTask?.tags && <div>Tags: {openTask.tags}</div>}
-          {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
-        </div>
+          <DialogFooter className="gap-2">
+            <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
+            {openTask && <Button onClick={() => openEdit(openTask)}>Edit</Button>}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">Close</Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
-      {/* Create task modal */}
+      {/* Create task */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-[560px]">
           <DialogHeader><DialogTitle>Create New Task</DialogTitle></DialogHeader>
 
           <div className="space-y-3">
-            <div>
-              <Label htmlFor="title">Title</Label>
+            <div><Label htmlFor="title">Title</Label>
               <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g., Fix homepage bug" />
             </div>
 
-            <div>
-              <Label htmlFor="desc">Description</Label>
+            <div><Label htmlFor="desc">Description</Label>
               <Textarea id="desc" rows={3} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Details…" />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Priority</Label>
-                <Select value={newPriority} onValueChange={(v: "Low" | "Medium" | "High") => setNewPriority(v)}>
+                <Select value={newPriority} onValueChange={(v: "Low"|"Medium"|"High") => setNewPriority(v)}>
                   <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Low">Low</SelectItem>
@@ -355,48 +344,143 @@ export default function TaskBoard() {
                   </SelectContent>
                 </Select>
               </div>
-
               <div>
                 <Label>Project</Label>
                 <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
                   <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>
-                    {PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                  </SelectContent>
+                  <SelectContent>{PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
 
             <div>
-              <Label htmlFor="assignees">Assigned Users (comma-separated)</Label>
-              <Input id="assignees" value={newAssignees} onChange={(e) => setNewAssignees(e.target.value)} placeholder="user003,user004" />
+              <Label>Assigned Users</Label>
+              <UserMultiSelect value={newAssignees} onChange={setNewAssignees} options={USERS} placeholder="Search users…" />
+            </div>
+
+            <div><Label htmlFor="tags">Tags (comma-separated)</Label>
+              <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
             </div>
 
             <div>
-              <Label htmlFor="tags">Tags (comma-separated)</Label>
-              <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
+              <Label htmlFor="due_date">Due Date</Label>
+              <Input id="due_date" type="date" min={new Date().toISOString().split("T")[0]}
+                onChange={(e) => { const [yyyy,mm,dd] = e.target.value.split("-"); setNewDueDate(`${dd}-${mm}-${yyyy}`); }}
+                placeholder="DD-MM-YYYY" />
             </div>
-            <div>
-  <Label htmlFor="due_date">Due Date</Label>
-  <Input
-    id="due_date"
-    type="date"
-    min={new Date().toISOString().split("T")[0]} 
-    onChange={(e) => {
-      const [yyyy, mm, dd] = e.target.value.split("-");
-      setNewDueDate(`${dd}-${mm}-${yyyy}`);
-    }}
-    placeholder="DD-MM-YYYY"
-  />
-</div>
           </div>
 
           <DialogFooter className="mt-2">
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button onClick={createTask}>Create Task</Button>
+            <Button onClick={createTask} disabled={isCreateDisabled}>Create Task</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={showEdit} onOpenChange={setShowEdit}>
+        <DialogContent className="max-w-[560px]">
+          <DialogHeader><DialogTitle>Edit Task</DialogTitle></DialogHeader>
+
+          <div className="space-y-3">
+            <div><Label htmlFor="e_title">Title</Label>
+              <Input id="e_title" value={editDraft?.title ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))} />
+            </div>
+
+            <div><Label htmlFor="e_desc">Description</Label>
+              <Textarea id="e_desc" rows={3} value={editDraft?.description ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, description: e.target.value } : d))} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Priority</Label>
+                <Select value={editDraft?.priority ?? "Low"} onValueChange={(v: "Low"|"Medium"|"High") => setEditDraft((d) => (d ? { ...d, priority: v } : d))}>
+                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Low">Low</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="High">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Project</Label>
+                <Select value={editDraft?.project ?? PROJECTS[0]} onValueChange={(v) => setEditDraft((d) => (d ? { ...d, project: v } : d))}>
+                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                  <SelectContent>{PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label>Assigned Users</Label>
+              <UserMultiSelect value={editAssignees} onChange={setEditAssignees} options={USERS} placeholder="Search users…" />
+            </div>
+
+            <div><Label htmlFor="e_tags">Tags (comma-separated)</Label>
+              <Input id="e_tags" value={editDraft?.tags ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))} />
+            </div>
+
+            <div>
+              <Label htmlFor="e_due">Due Date</Label>
+              <Input id="e_due" type="date" onChange={(e) => { const [yyyy,mm,dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }}
+                     placeholder="DD-MM-YYYY" />
+              {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {editDraft.due_date}</div>}
+            </div>
+          </div>
+
+          <DialogFooter className="mt-2">
+            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+            <Button onClick={saveEdit} disabled={isEditDisabled}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function UserMultiSelect({
+  value, onChange, options, placeholder,
+}: { value: string[]; onChange: (v: string[]) => void; options: string[]; placeholder?: string; }) {
+  const [open, setOpen] = useState(false);
+  function toggleUser(u: string) { onChange(value.includes(u) ? value.filter((x) => x !== u) : [...value, u]); }
+
+  return (
+    <div>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="outline" role="combobox" className="w-full justify-between">
+            {value.length ? `${value.length} selected` : "Select users"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[320px] p-0">
+          <Command>
+            <CommandInput placeholder={placeholder ?? "Search…"} />
+            <CommandEmpty>No users found.</CommandEmpty>
+            <CommandList>
+              <CommandGroup>
+                {options.map((u) => (
+                  <CommandItem key={u} onSelect={() => toggleUser(u)}>
+                    <div className={cn("mr-2 h-3 w-3 rounded border", value.includes(u) ? "bg-black" : "bg-transparent")} />
+                    {u}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {!!value.length && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {value.map((u) => (
+            <span key={u} className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2 py-0.5 text-xs">
+              {u}
+              <button className="text-black/60 hover:text-black" onClick={() => onChange(value.filter((x) => x !== u))} aria-label={`remove ${u}`}>
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
