@@ -1,6 +1,6 @@
-# fairprice-chefs-spm-is212
+# FairPrice Chefs - Project Management System
 
-A comprehensive Project Management system built with React + Vite frontend and FastAPI + MongoDB backend.
+A clean, simplified authentication system with Supabase + Flask + React.
 
 ## Tech Stack
 
