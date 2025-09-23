@@ -15,7 +15,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Home />} />
         <Route path="/projects" element={<Projects />} />
-        <Route path="/taskboard" element={<TaskBoard />} />
+        <Route path="/board" element={<TaskBoard />} />
         <Route path="/" element={<Navigate to="/home" replace />} />
       </Routes>
     </Layout>
