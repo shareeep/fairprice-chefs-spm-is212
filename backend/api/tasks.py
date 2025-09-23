@@ -114,7 +114,7 @@ def update_task_details():
         allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date']
         update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
-            return jsonify({"error": "No valid fields gievn"}), 400
+            return jsonify({"error": "No valid fields given"}), 400
         try:
             query = {"_id": ObjectId(data["taskId"])}
         except:
@@ -122,6 +122,8 @@ def update_task_details():
         result = tasks.update_one(query, {"$set": update_fields})
         if result.matched_count == 0:
             return jsonify({"error": "Task not found"}), 404
+        emit_data = {"taskId": data["taskId"], **update_fields}
+        socketio.emit("task_updated", emit_data)
         return jsonify({"message": "Task details updated successfully"})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -135,6 +137,7 @@ def delete_task(taskId):
     result = tasks.delete_one({'taskId': taskId})
     if result.deleted_count == 0:
         return jsonify({'error': 'No task found with that taskId'}), 404
+    socketio.emit("task_deleted", {"taskId": taskId})
     return jsonify({'message': f'Task {taskId} deleted successfully'}), 200
 
 

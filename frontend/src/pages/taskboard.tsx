@@ -64,6 +64,8 @@ export default function TaskBoard() {
     };
 
     socket.on("task_created", handleTaskCreated);
+
+    //socket for updating task status on board movement
     socket.on("task_moved", (update: { taskId: string; status: ColumnKey }) => {
       setBoard((prev) => {
         const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
@@ -81,6 +83,40 @@ export default function TaskBoard() {
       });
     });
 
+    //socket for task deletion
+    socket.on("task_deleted", (data: { taskId: string }) => {
+      console.log("Task deleted event:", data);
+      setBoard((prev) => {
+        const next: BoardState = {
+          to_do: prev.to_do.filter(t => t.taskId !== data.taskId),
+          in_progress: prev.in_progress.filter(t => t.taskId !== data.taskId),
+          done: prev.done.filter(t => t.taskId !== data.taskId),
+          blocked: prev.blocked.filter(t => t.taskId !== data.taskId),
+        };
+        return next;
+      });
+    });
+    //socket listener for edit to task details
+    socket.on("task_updated", (update: any) => {
+      console.log("Task updated event:", update);
+      setBoard((prev) => {
+        const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
+        for (const col of Object.keys(prev) as ColumnKey[]) {
+          for (const task of prev[col]) {
+            if (task.taskId === update.taskId) {
+              // merge updated fields
+              const merged = { ...task, ...update };
+              next[(merged.status ?? task.status) as ColumnKey].push(merged);
+            } else {
+              next[col].push(task);
+            }
+          }
+        }
+        return next;
+      });
+    });
+
+
     (async () => {
       try {
         const res = await fetch("http://localhost:5702/get_tasks/user002");
@@ -96,6 +132,8 @@ export default function TaskBoard() {
       ignore = true;
       socket.off("task_created", handleTaskCreated);
       socket.off("task_moved");
+      socket.off("task_deleted");
+      socket.off("task_updated");
     };
   }, []);
 
@@ -142,8 +180,8 @@ export default function TaskBoard() {
   function createTask() {
     if (isCreateDisabled) return;
     const payload = {
-      creatorId: "user002",
-      ownerId: "user002",
+      creatorId: "user002", // ##EDIT NEED TO CHANGE TO WHOEVER CEREATE
+      ownerId: "user002", //##EDIT NEED TO CHANGE TO WHOEVER OWNS
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
@@ -181,49 +219,59 @@ export default function TaskBoard() {
 
   function saveEdit() {
     if (!editDraft || isEditDisabled) return;
-    const payload = {
+  
+    const currentUserId = "user002"; // ##EDIT NEED TO CHANGE TO WHATEVER CURRENT USERID IS
+  
+    const basePayload: any = {
       taskId: editDraft.taskId,
       title: editDraft.title?.trim(),
       description: editDraft.description?.trim(),
       priority: editDraft.priority,
-      assigned_users: editAssignees,
       tags: editDraft.tags?.trim(),
       project: editDraft.project,
       due_date: editDueDate,
-      status: editDraft.status,
     };
-
-    fetch("http://localhost:5702/update_task", {
-      method: "PUT",
+  
+    if (editDraft.creatorId === currentUserId) {
+      basePayload.assigned_users = editAssignees;
+    }
+  
+    fetch("http://localhost:5702/update_task_details", {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(basePayload),
     })
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(JSON.stringify(json));
-
-        setBoard((prev) => {
-          const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
-          for (const col of Object.keys(prev) as ColumnKey[]) {
-            for (const t of prev[col]) {
-              if (t.taskId === editDraft.taskId) {
-                next[editDraft.status ?? col].push({ ...t, ...payload } as Task);
-              } else {
-                next[col].push(t);
-              }
-            }
-          }
-          return next;
-        });
         setShowEdit(false);
-        setOpenTask((o) => (o?.taskId === editDraft.taskId ? ({ ...o, ...payload } as Task) : o));
+        setOpenTask(null);
       })
       .catch((err) => console.error("Failed to update:", err));
   }
 
-  function onDelete(taskId?: string) {
-    console.log("Delete clicked for:", taskId);
+  function onDelete(taskId?: string) { 
+    fetch(`http://localhost:5702/delete_task/${taskId}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.error || "Failed to delete task");
+        }
+        return res.json();
+      })
+      .then((data) => {
+        console.log("Task deleted:", data);
+      })
+      .catch((err) => {
+        console.error("Error deleting task:", err);
+      });
   }
+  
 
   return (
     <div className="min-h-dvh bg-[#f5f6f8]">
@@ -352,10 +400,11 @@ export default function TaskBoard() {
                 </Select>
               </div>
             </div>
-
+      
             <div>
+              
               <Label>Assigned Users</Label>
-              <UserMultiSelect value={newAssignees} onChange={setNewAssignees} options={USERS} placeholder="Search users…" />
+              <UserMultiSelect value={newAssignees} onChange={setNewAssignees} options={USERS} placeholder="Search users…" /> 
             </div>
 
             <div><Label htmlFor="tags">Tags (comma-separated)</Label>
@@ -411,10 +460,17 @@ export default function TaskBoard() {
               </div>
             </div>
 
-            <div>
-              <Label>Assigned Users</Label>
-              <UserMultiSelect value={editAssignees} onChange={setEditAssignees} options={USERS} placeholder="Search users…" />
-            </div>
+            {editDraft?.creatorId === "user002" && ( //##EDIT Need to change user002 to whatever the current userId is
+  <div>
+    <Label>Assigned Users</Label>
+    <UserMultiSelect
+      value={editAssignees}
+      onChange={setEditAssignees}
+      options={USERS}
+      placeholder="Search users…"
+    />
+  </div>
+)}
 
             <div><Label htmlFor="e_tags">Tags (comma-separated)</Label>
               <Input id="e_tags" value={editDraft?.tags ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))} />
@@ -439,8 +495,8 @@ export default function TaskBoard() {
 }
 
 function UserMultiSelect({
-  value, onChange, options, placeholder,
-}: { value: string[]; onChange: (v: string[]) => void; options: string[]; placeholder?: string; }) {
+  value, onChange, options, placeholder
+}: { value: string[]; onChange: (v: string[]) => void; options: string[]; placeholder?: string;}) {
   const [open, setOpen] = useState(false);
   function toggleUser(u: string) { onChange(value.includes(u) ? value.filter((x) => x !== u) : [...value, u]); }
 
