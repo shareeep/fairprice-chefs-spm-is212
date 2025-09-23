@@ -7,15 +7,15 @@ Date: 2025-09-21
 ## Major Changes
 
 - Switched backend implementation to Flask with structured modules and blueprints
-  - App factory and wiring: [backend/app.py](backend/app.py:1) with [python.create_app()](backend/app.py:1)
-  - Project routes blueprint: [backend/routes/projects.py](backend/routes/projects.py:1)
-  - Service layer: [backend/services/project_service.py](backend/services/project_service.py:1) with [python.ProjectService](backend/services/project_service.py:1)
+  - App factory and wiring: [projects/app.py](projects/app.py:1) with [python.create_app()](projects/app.py:1)
+  - Project routes blueprint: [routes/projects.py](routes/projects.py:1)
+  - Service layer: [services/project_service.py](services/project_service.py:1) with [python.ProjectService](services/project_service.py:1)
 
 - RBAC middleware (header-based dev shim)
-  - [backend/middleware/auth.py](backend/middleware/auth.py:1) with [python.auth_middleware()](backend/middleware/auth.py:1), [python.require_roles()](backend/middleware/auth.py:1), [python.current_user()](backend/middleware/auth.py:1)
+  - [middleware/auth.py](middleware/auth.py:1) with [python.auth_middleware()](middleware/auth.py:1), [python.require_roles()](middleware/auth.py:1), [python.current_user()](middleware/auth.py:1)
 
 - MongoDB integration and indexes
-  - [backend/utils/db.py](backend/utils/db.py:1) with [python.init_db()](backend/utils/db.py:1), [python.get_db()](backend/utils/db.py:1)
+  - [utils/db.py](utils/db.py:1) with [python.init_db()](utils/db.py:1), [python.get_db()](utils/db.py:1)
   - Auto-indexing for projects and tasks collections upon init_db()
 
 - Data models and validation (Pydantic v2)
@@ -38,7 +38,7 @@ Date: 2025-09-21
 - Health endpoints
   - Health: GET /health
   - DB ping: GET /health/db (new)
-    - Implemented in [backend/app.py](backend/app.py:1) via [python.health_db()](backend/app.py:1)
+    - Implemented in [projects/app.py](projects/app.py:1) via [python.health_db()](projects/app.py:1)
 
 - Test suite (unit + endpoint integration) with mongomock
   - [backend/tests/conftest.py](backend/tests/conftest.py:1) – Flask app with in-memory DB, fixtures
