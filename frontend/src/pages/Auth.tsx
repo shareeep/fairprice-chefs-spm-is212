@@ -4,12 +4,13 @@ import { useAuth } from '../hooks/useAuth'
 import { useApi } from '../hooks/useApi'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import { Button } from '../components/ui/button'
+import { authRoutes } from '../services/apiRoutes'
 
 interface ApiData {
   profile?: Record<string, unknown>
 }
 
-const Home = () => {
+const Auth = () => {
   const { user, userRole, loading, logout } = useAuth()
   const { get, loading: apiLoading, error: apiError } = useApi()
   const navigate = useNavigate()
@@ -29,7 +30,7 @@ const Home = () => {
 
   // API demonstration functions
   const testProfileAPI = async () => {
-    const result = await get('/api/profile')
+    const result = await get(authRoutes.profile)
     if (result.data) {
       setApiData(prev => ({ ...prev, profile: result.data as Record<string, unknown> }))
     }
@@ -58,8 +59,8 @@ const Home = () => {
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-            <p className="text-gray-600">Welcome back, {user.email}</p>
+            <h1 className="text-3xl font-bold text-gray-900">Authentication Testing</h1>
+            <p className="text-gray-600">Test authentication and API functionality</p>
           </div>
           <Button variant="outline" onClick={handleLogout}>
             Sign Out
@@ -67,16 +68,16 @@ const Home = () => {
         </div>
 
         {/* User Info Card */}
-        <div className="flex justify-center">
+        <div className="flex justify-center mb-8">
           <Card className="w-full max-w-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
                   {user.email[0].toUpperCase()}
                 </div>
-                Profile
+                User Profile
               </CardTitle>
-              <CardDescription>Your account information</CardDescription>
+              <CardDescription>Current authenticated user information</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
@@ -158,4 +159,4 @@ const Home = () => {
   )
 }
 
-export default Home
+export default Auth

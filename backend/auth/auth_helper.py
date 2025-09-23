@@ -6,7 +6,7 @@ add authentication to their routes and scripts.
 """
 
 from flask import request, jsonify
-from .supabase_auth import get_user_from_token
+from supabase_auth import get_user_from_token
 
 
 def get_authenticated_user():

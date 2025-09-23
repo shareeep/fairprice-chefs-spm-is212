@@ -1,7 +1,8 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import os
 from config import Config
-from auth.auth_helper import get_authenticated_user, require_role, require_any_role
+from auth_helper import get_authenticated_user, require_role, require_any_role
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -39,4 +40,6 @@ if __name__ == '__main__':
         print("Please check your .env file and ensure all required variables are set")
         exit(1)
     
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Use port 5001 for auth service to avoid conflicts
+    port = int(os.environ.get('AUTH_PORT', 5001))
+    app.run(host='0.0.0.0', port=port, debug=True)
