@@ -12,10 +12,10 @@ Comprehensive overview of the Flask backend for Projects CRUD, including archite
 - Tests: Unit + Endpoint with mongomock
 
 High-level request flow:
-1) HTTP request enters Flask app factory [backend/app.py](backend/app.py:1) → CORS → Auth middleware [python.auth_middleware()](backend/middleware/auth.py:1)
-2) Routed to blueprint [backend/routes/projects.py](backend/routes/projects.py:1)
-3) Business logic executed via [python.ProjectService](backend/services/project_service.py:1)
-4) DB accessed through [python.get_db()](backend/utils/db.py:1)
+1) HTTP request enters Flask app factory [projects/app.py](projects/app.py:1) → CORS → Auth middleware [python.auth_middleware()](middleware/auth.py:1)
+2) Routed to blueprint [routes/projects.py](routes/projects.py:1)
+3) Business logic executed via [python.ProjectService](services/project_service.py:1)
+4) DB accessed through [python.get_db()](utils/db.py:1)
 
 ## Data model (Projects)
 
@@ -48,8 +48,8 @@ Implemented in [backend/routes/projects.py](backend/routes/projects.py:1):
 - POST /api/projects/<project_id>/restore — Restore (hr) → [python.restore_project()](backend/routes/projects.py:197)
 
 Health:
-- GET /health — App health → [python.health()](backend/app.py:1)
-- GET /health/db — DB connectivity ping → [python.health_db()](backend/app.py:1)
+- GET /health — App health → [python.health()](projects/app.py:1)
+- GET /health/db — DB connectivity ping → [python.health_db()](projects/app.py:1)
 
 ## RBAC rules
 
@@ -80,12 +80,12 @@ Retention cleanup:
 ## File-by-file summary
 
 - App and Blueprints
-  - [backend/app.py](backend/app.py:1): App factory, CORS, middleware wiring, blueprint registration, health endpoints
-  - [backend/routes/projects.py](backend/routes/projects.py:1): REST endpoints
+  - [projects/app.py](projects/app.py:1): App factory, CORS, middleware wiring, blueprint registration, health endpoints
+  - [routes/projects.py](routes/projects.py:1): REST endpoints
 
 - Business Logic and Models
-  - [backend/services/project_service.py](backend/services/project_service.py:1): CRUD, retention logic, add_member_if_not_exists for task integration
-  - [backend/services/cleanup_service.py](backend/services/cleanup_service.py:1): permanent delete cleanup
+  - [services/project_service.py](services/project_service.py:1): CRUD, retention logic, add_member_if_not_exists for task integration
+  - [services/cleanup_service.py](services/cleanup_service.py:1): permanent delete cleanup
   - [backend/models/project.py](backend/models/project.py:1): Pydantic models and validators
 
 - Middleware and Config

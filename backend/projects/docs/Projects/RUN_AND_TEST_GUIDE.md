@@ -63,10 +63,10 @@ Can also try set PYTHONPATH=%CD%\backend && set FLASK_TESTING=true && set USE_MO
 
 3. Start the app:
    ```
-   set PYTHONPATH=%CD%\backend
-   backend\.venv\Scripts\python backend\app.py
+   cd backend\projects
+   ..\\.venv\Scripts\python app.py
    ```
-   - App entry: [backend/app.py](backend/app.py:1) with [python.create_app()](backend/app.py:1)
+   - App entry: [projects/app.py](projects/app.py:1) with [python.create_app()](projects/app.py:1)
    - Server: http://localhost:5000
 
 4. Quick health checks:
@@ -94,7 +94,7 @@ Can also try set PYTHONPATH=%CD%\backend && set FLASK_TESTING=true && set USE_MO
 
 2. Health checks:
    - App: http://localhost:5000/health
-   - DB: http://localhost:5000/health/db (pings Mongo via [python.health_db()](backend/app.py:1))
+   - DB: http://localhost:5000/health/db (pings Mongo via [python.health_db()](projects/app.py:1))
 
 3. Logs:
    ```
@@ -225,14 +225,14 @@ See more examples in [backend/docs/API_DOCUMENTATION.md](backend/docs/API_DOCUME
 
 ## 10) File Entry Points Cheat Sheet
 
-- Start app (local Python): [backend/app.py](backend/app.py:1)
+- Start app (local Python): [projects/app.py](projects/app.py:1)
 - Start stack (Docker): [docker-compose.yml](docker-compose.yml:1)
-- Verify DB: [backend/scripts/verify_db.py](backend/scripts/verify_db.py:1)
-- Seed data: [backend/scripts/seed.py](backend/scripts/seed.py:1)
-- API routes: [backend/routes/projects.py](backend/routes/projects.py:1)
-- Service layer: [backend/services/project_service.py](backend/services/project_service.py:1)
-- RBAC middleware: [backend/middleware/auth.py](backend/middleware/auth.py:1)
-- DB utils: [backend/utils/db.py](backend/utils/db.py:1)
+- Verify DB: [scripts/verify_db.py](scripts/verify_db.py:1)
+- Seed data: [scripts/seed.py](scripts/seed.py:1)
+- API routes: [routes/projects.py](routes/projects.py:1)
+- Service layer: [services/project_service.py](services/project_service.py:1)
+- RBAC middleware: [middleware/auth.py](middleware/auth.py:1)
+- DB utils: [utils/db.py](utils/db.py:1)
 - Tests: [backend/tests](backend/tests:1)
 
 Done.
