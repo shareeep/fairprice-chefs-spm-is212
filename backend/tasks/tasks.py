@@ -1,44 +1,78 @@
 from flask import Flask, request, jsonify
 from flask_socketio import SocketIO
 from flask_cors import CORS
-from pymongo import MongoClient
 from bson.json_util import dumps
 from bson.objectid import ObjectId
 from datetime import datetime
 import json
-from dotenv import load_dotenv
-import os
 import uuid
+import sys
+from connection import get_mongodb_connection
 
+print("🚀 Starting tasks service...", flush=True)
 
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": "*"}})
+print("⚡ Flask app created", flush=True)
+
+CORS(app, resources={
+    r"/*": {
+        "origins": ["http://localhost:5173", "http://localhost:3000", "*"],
+        "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        "allow_headers": ["Content-Type", "Authorization"]
+    }
+})
+print("🌐 CORS configured", flush=True)
+
 socketio = SocketIO(app, cors_allowed_origins="*")
-load_dotenv()
-uri = os.getenv("MONGODBURI")
-client = MongoClient(uri)
-db = client['fairprice_db']
-tasks = db['tasks']
+print("🔌 SocketIO initialized", flush=True)
+
+# Initialize MongoDB connection at startup
+client, db, tasks = get_mongodb_connection()
 
 #helper function to generate unique task idsss
 def generate_task_id():
     return f"TSK-{uuid.uuid4().hex[:6].upper()}"
 
+# Health check endpoint
+@app.route('/health', methods=['GET'])
+def health_check():
+    print("🩺 Health check requested", flush=True)
+    return jsonify({'status': 'healthy', 'service': 'tasks-api'}), 200
+
 #READ Tasks
 @app.route('/get_tasks/<ownerId>', methods=['GET'])
 def get_tasks(ownerId):
-    if not ownerId:
-        return jsonify({'error': 'Missing ownerId parameter'}), 400
-    query = {
-        "$or": [
-            {"ownerId": ownerId},
-            {"assigned_users": {"$in": [ownerId]}}
-        ]
-    }
-    user_tasks = list(tasks.find(query, {"_id": 0}))
-    if not user_tasks:
-        return jsonify({'error': 'No tasks found for this user'}), 404
-    return jsonify(user_tasks)
+    try:
+        print(f"📥 GET request received for ownerId: {ownerId}", flush=True)
+        
+        if not ownerId:
+            print("❌ Missing ownerId parameter", flush=True)
+            return jsonify({'error': 'Missing ownerId parameter'}), 400
+        
+        print(f"🔍 Fetching tasks for ownerId: {ownerId}", flush=True)
+        
+        query = {
+            "$or": [
+                {"ownerId": ownerId},
+                {"assigned_users": {"$in": [ownerId]}}
+            ]
+        }
+        print(f"🔎 Executing query: {query}", flush=True)
+        
+        user_tasks = list(tasks.find(query, {"_id": 0}))
+        
+        print(f"📊 Found {len(user_tasks)} tasks", flush=True)
+        
+        if not user_tasks:
+            print("📭 No tasks found, returning empty array", flush=True)
+            return jsonify([]), 200  # Return empty array instead of error
+        return jsonify(user_tasks)
+    
+    except Exception as e:
+        print(f"💥 Error in get_tasks: {str(e)}", flush=True)
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': f'Internal server error: {str(e)}'}), 500
 
 #CREATE Task
 @app.route('/add_task', methods=['POST'])
@@ -62,7 +96,7 @@ def add_task():
             "code": 400,
             "message": f"Missing required fields: {', '.join(missing_fields)}"
         }), 400
- 
+        
     data['status'] = 'to_do'
     data['datetime_created'] = datetime.now().isoformat()
     data['taskId'] = generate_task_id()
@@ -83,6 +117,7 @@ def update_task_status():
         data = request.get_json()
         if 'status' not in data or 'taskId' not in data:
             return jsonify({"error": "missing fields"}), 400
+            
         try:
                 query = {"_id": ObjectId(data["taskId"])}
         except:
@@ -111,6 +146,7 @@ def update_task_details():
         data = request.get_json()
         if 'taskId' not in data:
             return jsonify({"error": "Missing taskId"}), 400
+            
         allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date']
         update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
@@ -134,6 +170,7 @@ def update_task_details():
 def delete_task(taskId):
     if not taskId:
         return jsonify({'error': 'Missing taskId parameter'}), 400
+        
     result = tasks.delete_one({'taskId': taskId})
     if result.deleted_count == 0:
         return jsonify({'error': 'No task found with that taskId'}), 404
@@ -142,4 +179,10 @@ def delete_task(taskId):
 
 
 if __name__ == '__main__':
-    socketio.run(app, host='0.0.0.0', port=5702, debug=True)
+    # For development only
+    print("🔧 Running in development mode", flush=True)
+    socketio.run(app, host='0.0.0.0', port=5702, debug=True, allow_unsafe_werkzeug=True)
+else:
+    # For production with Gunicorn
+    print("🚀 Running in production mode with Gunicorn", flush=True)
+    print("✨ Tasks service is ready!", flush=True)
