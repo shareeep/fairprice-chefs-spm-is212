@@ -11,11 +11,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    "baseUrl": ".",
+    "baseUrl": "./src",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["*"]
     },
-
     "types": ["vite/client"]
   },
   "include": ["src"]
