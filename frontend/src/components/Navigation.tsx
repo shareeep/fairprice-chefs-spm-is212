@@ -48,7 +48,7 @@ const Navigation = () => {
     },
     {
       name: "Task Board",
-      path: "/taskboard",
+      path: "/board",
       icon: Kanban,
       description: "Kanban-style task management"
     }

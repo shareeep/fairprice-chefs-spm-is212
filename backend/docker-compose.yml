@@ -20,6 +20,25 @@ services:
       retries: 3
       start_period: 40s
 
+  tasks-api:
+    build:
+      context: ./tasks
+      dockerfile: Dockerfile
+    env_file:
+      - ./.env
+    ports:
+      - "${TASKS_API_PORT:-5702}:5702"
+    volumes:
+      - ./tasks:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5702/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
 networks:
   default:
     driver: bridge
