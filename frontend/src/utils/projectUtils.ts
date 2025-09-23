@@ -1,0 +1,83 @@
+/**
+ * Get CSS classes for status display based on project status
+ */
+export const getStatusColor = (status: string): string => {
+  switch (status) {
+    case "active": 
+      return "text-emerald-700 bg-emerald-50 border-emerald-200 ring-emerald-600/20";
+    case "completed": 
+      return "text-blue-700 bg-blue-50 border-blue-200 ring-blue-600/20";
+    case "on_hold": 
+      return "text-amber-700 bg-amber-50 border-amber-200 ring-amber-600/20";
+    case "cancelled": 
+      return "text-red-700 bg-red-50 border-red-200 ring-red-600/20";
+    default: 
+      return "text-slate-700 bg-slate-50 border-slate-200 ring-slate-600/20";
+  }
+};
+
+/**
+ * Format status string for display
+ */
+export const formatStatus = (status: string): string => {
+  switch (status) {
+    case "on_hold": 
+      return "On Hold";
+    case "active": 
+      return "Active";
+    case "completed": 
+      return "Completed";
+    case "cancelled": 
+      return "Cancelled";
+    default: 
+      return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+};
+
+/**
+ * Get CSS classes for task status display
+ */
+export const getTaskStatusColor = (status: string): string => {
+  switch (status) {
+    case "todo": 
+      return "text-slate-600 bg-slate-100";
+    case "in_progress": 
+      return "text-blue-600 bg-blue-100";
+    case "done": 
+      return "text-green-600 bg-green-100";
+    default: 
+      return "text-red-600 bg-red-100";
+  }
+};
+
+/**
+ * Format task status for display
+ */
+export const formatTaskStatus = (status: string): string => {
+  switch (status) {
+    case "in_progress": 
+      return "In Progress";
+    case "todo": 
+      return "To Do";
+    default: 
+      return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+};
+
+/**
+ * Get CSS classes for task priority display
+ */
+export const getTaskPriorityColor = (priority: string): string => {
+  switch (priority) {
+    case "urgent": 
+      return "text-red-600 border-red-200 bg-red-50";
+    case "high": 
+      return "text-orange-600 border-orange-200 bg-orange-50";
+    case "medium": 
+      return "text-yellow-600 border-yellow-200 bg-yellow-50";
+    case "low": 
+      return "text-green-600 border-green-200 bg-green-50";
+    default: 
+      return "text-slate-600 border-slate-200 bg-slate-50";
+  }
+};

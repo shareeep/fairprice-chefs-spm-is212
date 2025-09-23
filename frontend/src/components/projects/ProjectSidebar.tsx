@@ -1,0 +1,71 @@
+import React from 'react';
+import type { Project } from '@/types/project';
+import { getStatusColor, formatStatus } from '@/utils/projectUtils';
+
+interface ProjectSidebarProps {
+  projects: Project[];
+  selectedProject: Project | null;
+  onProjectSelect: (project: Project) => void;
+  onNewProject: () => void;
+}
+
+export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
+  projects,
+  selectedProject,
+  onProjectSelect,
+  onNewProject,
+}) => {
+  return (
+    <div className="w-80 bg-white border-r border-slate-200 flex flex-col">
+      <div className="p-4 border-b border-slate-200">
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="font-semibold text-slate-900">All Projects</h2>
+          <button 
+            onClick={onNewProject}
+            className="text-xs px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            + New
+          </button>
+        </div>
+        <p className="text-sm text-slate-600">Select a project to view details</p>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-3 space-y-2">
+          {projects.map((project) => (
+            <div
+              key={project.project_id}
+              onClick={() => onProjectSelect(project)}
+              className={`group p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
+                selectedProject && selectedProject.project_id === project.project_id
+                  ? "bg-blue-50 border-blue-200 ring-1 ring-blue-200"
+                  : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+              }`}
+            >
+              <div className="flex items-start justify-between mb-3">
+                <h3 className="font-medium text-slate-900 text-sm leading-tight pr-2">
+                  {project.name}
+                </h3>
+              </div>
+              
+              <div className="flex items-center gap-2 mb-3">
+                <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border ring-1 ${getStatusColor(project.status)}`}>
+                  {formatStatus(project.status)}
+                </span>
+              </div>
+              
+              <p className="text-xs text-slate-600 line-clamp-2 mb-3">
+                {project.description}
+              </p>
+              
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>{project.tasks?.length || 0} tasks</span>
+                <span>{project.members.length} members</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
