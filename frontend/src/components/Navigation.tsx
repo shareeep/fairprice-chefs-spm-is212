@@ -10,7 +10,8 @@ import {
   User,
   Settings,
   ChevronDown,
-  ChartGantt
+  ChartGantt,
+  Shield
 } from "lucide-react";
 
 const Navigation = () => {
@@ -51,6 +52,12 @@ const Navigation = () => {
       path: "/board",
       icon: Kanban,
       description: "Kanban-style task management"
+    },
+    {
+      name: "Auth",
+      path: "/auth",
+      icon: Shield,
+      description: "Authentication testing and user profile"
     }
   ];
 
