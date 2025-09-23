@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 interface ProjectMember {
   user_id: number;
   user_name: string;
-  role: "staff" | "manager";
+  role: "staff" | "manager" | "admin" | "hr";
   added_date: string;
 }
 
@@ -61,10 +61,11 @@ const mockProjects: Project[] = [
     status: "on_hold",
     owner_id: 1,
     owner_name: "John Doe",
-    members: [],
+    members: [{user_id: 1, user_name: "John Doe", role: "admin", added_date: "2025-09-10T00:00:00Z" }
+    ],
     created_date: "2025-09-05T00:00:00Z",
     updated_date: "2025-09-20T00:00:00Z",
-    tasks: ["TSK-006"]
+    tasks: []
   }
 ];
 
