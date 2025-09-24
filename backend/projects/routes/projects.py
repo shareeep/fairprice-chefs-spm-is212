@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 
-from middleware.auth import current_user, require_roles
+from auth_helper import require_any_role, require_role
 from models.project import ProjectCreate, ProjectUpdate
 from services.project_service import ProjectService
 from config import get_settings
@@ -10,11 +10,11 @@ settings = get_settings()
 
 
 @projects_bp.post("/")
-@require_roles({settings.role_manager, settings.role_hr})
-def create_project():
+@require_any_role(['manager', 'hr'])
+def create_project(user_data):
     """Create a new project. Only 'name' is required; 'description' is optional. Members are not accepted here."""
     try:
-        user = current_user()
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
         data = request.get_json()
 
         if not data:
@@ -42,10 +42,11 @@ def create_project():
 
 
 @projects_bp.get("/")
-def list_projects():
+@require_any_role(['hr', 'manager', 'staff'])
+def list_projects(user_data):
     """List projects accessible to user"""
     try:
-        user = current_user()
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
 
         # Query parameters
         status = request.args.get("status")
@@ -76,20 +77,26 @@ def list_projects():
         return jsonify({
             "success": True,
             "data": {
-                "projects": [p.dict() for p in result["projects"]],
+                "projects": [p.model_dump(mode="json") for p in result["projects"]],
                 "pagination": result["pagination"]
             }
         }), 200
 
-    except Exception:
-        return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to list projects"}}), 500
+    except Exception as e:
+        return jsonify({
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": f"Failed to list projects: {str(e)}"
+            }
+        }), 500
 
 
 @projects_bp.get("/<project_id>")
-def get_project(project_id):
+@require_any_role(['hr', 'manager', 'staff'])
+def get_project(user_data, project_id):
     """Get single project by ID"""
     try:
-        user = current_user()
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
 
         service = ProjectService()
         project = service.get_project_by_id(
@@ -103,7 +110,7 @@ def get_project(project_id):
 
         return jsonify({
             "success": True,
-            "data": project.dict()
+            "data": project.model_dump(mode="json")
         }), 200
 
     except Exception:
@@ -111,11 +118,11 @@ def get_project(project_id):
 
 
 @projects_bp.put("/<project_id>")
-@require_roles({settings.role_manager, settings.role_hr})
-def update_project(project_id):
+@require_any_role(['manager', 'hr'])
+def update_project(user_data, project_id):
     """Update project details"""
     try:
-        user = current_user()
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
         data = request.get_json()
 
         if not data:
@@ -137,7 +144,7 @@ def update_project(project_id):
         return jsonify({
             "success": True,
             "message": "Project updated successfully",
-            "data": project.dict()
+            "data": project.model_dump(mode="json")
         }), 200
 
     except ValueError as e:
@@ -149,11 +156,11 @@ def update_project(project_id):
 
 
 @projects_bp.delete("/<project_id>")
-@require_roles({settings.role_manager, settings.role_hr})
-def delete_project(project_id):
+@require_any_role(['manager', 'hr'])
+def delete_project(user_data, project_id):
     """Soft delete project"""
     try:
-        user = current_user()
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
 
         service = ProjectService()
         success = service.delete_project(
@@ -179,11 +186,11 @@ def delete_project(project_id):
 
 
 @projects_bp.post("/<project_id>/restore")
-@require_roles({settings.role_hr})
-def restore_project(project_id):
+@require_role('hr')
+def restore_project(user_data, project_id):
     """Restore soft-deleted project (HR only)"""
     try:
-        user = current_user()
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
 
         service = ProjectService()
         project = service.restore_project(
@@ -198,7 +205,7 @@ def restore_project(project_id):
         return jsonify({
             "success": True,
             "message": "Project restored successfully",
-            "data": project.dict()
+            "data": project.model_dump(mode="json")
         }), 200
 
     except Exception:

@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 from pymongo.errors import DuplicateKeyError
+from pydantic import ValidationError  # tolerate legacy/partial docs
 
 from config import get_settings
 from models.project import (
@@ -25,7 +26,7 @@ class ProjectService:
         self.tasks_collection = db["tasks"]
         self.settings = get_settings()
 
-    def create_project(self, project_data: ProjectCreate, owner_id: int, owner_name: str) -> Project:
+    def create_project(self, project_data: ProjectCreate, owner_id: str, owner_name: str) -> Project:
         """
         Create a project with only name (required) and description (optional).
         Members are not accepted at creation time. Status defaults to 'active'.
@@ -58,7 +59,7 @@ class ProjectService:
 
     def get_projects(
         self,
-        user_id: int,
+        user_id: str,
         user_role: str,
         status: Optional[str] = None,
         include_deleted: bool = False,
@@ -87,7 +88,11 @@ class ProjectService:
 
         projects = []
         for doc in cursor:
-            project = Project(**doc)
+            try:
+                project = Project(**doc)
+            except ValidationError:
+                # Skip legacy or malformed documents that don't match the current schema
+                continue
             if project.can_access(user_id, user_role):
                 projects.append(project)
 
@@ -103,7 +108,7 @@ class ProjectService:
             },
         }
 
-    def get_project_by_id(self, project_id: str, user_id: int, user_role: str) -> Optional[Project]:
+    def get_project_by_id(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:
         doc = self.collection.find_one({"project_id": project_id})
         if not doc:
             return None
@@ -118,14 +123,18 @@ class ProjectService:
         if is_marked_deleted and user_role != self.settings.role_hr:
             return None
 
-        project = Project(**doc)
+        try:
+            project = Project(**doc)
+        except ValidationError:
+            # Document exists but is malformed for current schema; treat as not found to avoid 500s
+            return None
         if not project.can_access(user_id, user_role):
             return None
 
         return project
 
     def update_project(
-        self, project_id: str, update_data: ProjectUpdate, user_id: int, user_role: str
+        self, project_id: str, update_data: ProjectUpdate, user_id: str, user_role: str
     ) -> Optional[Project]:
         project = self.get_project_by_id(project_id, user_id, user_role)
         if not project or not project.can_modify(user_id, user_role):
@@ -141,7 +150,7 @@ class ProjectService:
     def add_member_if_not_exists(
         self,
         project_id: str,
-        user_id: int,
+        user_id: str,
         user_name: str,
         role: str,
     ) -> bool:
@@ -190,7 +199,7 @@ class ProjectService:
 
         return True
 
-    def delete_project(self, project_id: str, user_id: int, user_role: str) -> bool:
+    def delete_project(self, project_id: str, user_id: str, user_role: str) -> bool:
         project = self.get_project_by_id(project_id, user_id, user_role)
         if not project or not project.can_modify(user_id, user_role):
             return False
@@ -214,7 +223,7 @@ class ProjectService:
         self.tasks_collection.delete_many({"project_id": project_id})
         return True
 
-    def restore_project(self, project_id: str, user_id: int, user_role: str) -> Optional[Project]:
+    def restore_project(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:
         if user_role != self.settings.role_hr:
             return None
 
