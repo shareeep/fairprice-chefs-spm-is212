@@ -38,7 +38,10 @@ def get_user_from_token(token: str) -> dict:
         return {
             "id": payload.get('sub'),
             "email": payload.get('email'),
-            "role": payload.get('user_role')
+            "role": payload.get('user_role'),
+            "username": payload.get('username'),
+            "team": payload.get('team'),
+            "department": payload.get('department')
         }
         
     except jwt.ExpiredSignatureError:

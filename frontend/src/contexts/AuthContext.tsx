@@ -8,6 +8,9 @@ interface JWTPayload {
   sub: string
   email: string
   user_role?: UserRole
+  username?: string
+  team?: string
+  department?: string
 }
 
 function decodeJWT(token: string): JWTPayload | null {
@@ -33,7 +36,6 @@ interface AuthProviderProps {
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null)
-  const [userRole, setUserRole] = useState<UserRole | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -48,9 +50,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             setUser({
               id: payload.sub,
               email: payload.email,
-              role: payload.user_role
+              role: payload.user_role,
+              username: payload.username,
+              team: payload.team,
+              department: payload.department
             })
-            setUserRole(payload.user_role || null)
           }
         }
       } catch (error) {
@@ -71,13 +75,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             setUser({
               id: payload.sub,
               email: payload.email,
-              role: payload.user_role
+              role: payload.user_role,
+              username: payload.username,
+              team: payload.team,
+              department: payload.department
             })
-            setUserRole(payload.user_role || null)
           }
         } else if (event === 'SIGNED_OUT') {
           setUser(null)
-          setUserRole(null)
         }
         setLoading(false)
       }
@@ -107,9 +112,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setUser({
             id: payload.sub,
             email: payload.email,
-            role: payload.user_role
+            role: payload.user_role,
+            username: payload.username,
+            team: payload.team,
+            department: payload.department
           })
-          setUserRole(payload.user_role || null)
         }
       }
 
@@ -126,7 +133,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setLoading(true)
       await supabase.auth.signOut()
       setUser(null)
-      setUserRole(null)
     } catch {
       console.error('Logout error')
     } finally {
@@ -146,7 +152,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const value: AuthContextType = {
     user,
-    userRole,
     login,
     logout,
     loading,
