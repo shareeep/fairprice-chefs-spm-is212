@@ -36,6 +36,8 @@ class Project(BaseModel):
     status: str
     owner_id: str
     owner_name: str
+    # project type: "regular" or "personal" (default: "regular")
+    type: str = Field(default="regular", pattern=r"^(regular|personal)$")
     members: List[ProjectMember] = Field(default_factory=list)
     created_date: datetime
     updated_date: datetime
@@ -63,6 +65,10 @@ class Project(BaseModel):
     def is_deleted(self) -> bool:
         return self.deleted
 
+    @property
+    def is_personal(self) -> bool:
+        return (self.type or "").lower() == "personal"
+
     def can_access(self, user_id: str, user_role: str) -> bool:
         """Check if user can access this project"""
         settings = get_settings()
@@ -70,6 +76,10 @@ class Project(BaseModel):
         # HR/Admin can access everything
         if user_role == settings.role_hr:
             return True
+
+        # Personal projects: only owner (and HR above) can access
+        if self.is_personal:
+            return self.owner_id == user_id
 
         # Managers can access their own projects
         if user_role == settings.role_manager and self.owner_id == user_id:
@@ -87,6 +97,11 @@ class Project(BaseModel):
 
         # HR/Admin can modify everything
         if user_role == settings.role_hr:
+            return True
+
+        # Personal projects: owners can modify their own personal project
+        # (Deletion restrictions handled in service layer)
+        if self.is_personal and self.owner_id == user_id:
             return True
 
         # Managers can modify their own projects
