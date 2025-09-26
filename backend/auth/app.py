@@ -2,7 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 import os
 from config import Config
-from auth_helper import get_authenticated_user, require_role, require_any_role
+from auth_helper import get_authenticated_user, require_role
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -18,7 +18,7 @@ def health():
 # Example protected API endpoints using the auth helpers
 
 @app.route('/api/profile', methods=['GET'])
-@require_any_role(['HR', 'Manager', 'Staff'])
+@require_role(['HR', 'Manager', 'Staff'])
 def get_user_profile(user_data):
     """Get current user's profile - accessible to all authenticated users"""
     return jsonify({

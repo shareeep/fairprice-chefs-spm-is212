@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   Home, 
   FolderOpen, 
@@ -11,13 +12,15 @@ import {
   Settings,
   ChevronDown,
   ChartGantt,
-  Shield
+  LogOut
 } from "lucide-react";
 
 const Navigation = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, logout, loading } = useAuth();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Close profile menu when clicking outside
@@ -52,12 +55,6 @@ const Navigation = () => {
       path: "/board",
       icon: Kanban,
       description: "Kanban-style task management"
-    },
-    {
-      name: "Auth",
-      path: "/auth",
-      icon: Shield,
-      description: "Authentication testing and user profile"
     }
   ];
 
@@ -67,6 +64,27 @@ const Navigation = () => {
 
   const handleNavigation = (path: string) => {
     navigate(path);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      setIsLoggingOut(true);
+      setIsProfileMenuOpen(false);
+      await logout();
+      // Navigation to login will be handled automatically by ProtectedRoute
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  // Get display name for user
+  const getUserDisplayName = () => {
+    if (!user) return 'Guest';
+    if (user.username) return user.username;
+    if (user.email) return user.email.split('@')[0];
+    return 'User';
   };
 
   return (
@@ -133,17 +151,33 @@ const Navigation = () => {
                 size="sm"
                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
                 className="flex items-center space-x-2 p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                disabled={loading || isLoggingOut}
               >
                 <div className="w-6 h-6 bg-slate-200 rounded-full flex items-center justify-center">
                   <User className="w-4 h-4" />
                 </div>
-                <span className="hidden sm:block text-sm font-medium">User 001</span>
+                <span className="hidden sm:block text-sm font-medium">
+                  {loading ? 'Loading...' : getUserDisplayName()}
+                </span>
                 <ChevronDown className="w-3 h-3" />
               </Button>
 
               {/* Profile Dropdown */}
               {isProfileMenuOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-10">
+                  {/* User Info Section */}
+                  {user && (
+                    <>
+                      <div className="px-4 py-2 text-xs text-slate-500 border-b border-slate-200">
+                        <div className="font-medium text-slate-700">{getUserDisplayName()}</div>
+                        <div className="truncate">{user.email}</div>
+                        {user.role && (
+                          <div className="text-blue-600 capitalize">{user.role}</div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  
                   <button className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
                     <User className="w-4 h-4 mr-2" />
                     Profile
@@ -154,10 +188,12 @@ const Navigation = () => {
                   </button>
                   <hr className="my-1 border-slate-200" />
                   <button 
-                    onClick={() => navigate('/login')}
-                    className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    onClick={handleSignOut}
+                    disabled={isLoggingOut}
+                    className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Sign out
+                    <LogOut className="w-4 h-4 mr-2" />
+                    {isLoggingOut ? 'Signing out...' : 'Sign out'}
                   </button>
                 </div>
               )}

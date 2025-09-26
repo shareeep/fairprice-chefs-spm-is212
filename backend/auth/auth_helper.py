@@ -53,48 +53,23 @@ def get_authenticated_user():
     return user_data, None
 
 
-def require_role(required_role):
+def require_role(allowed_roles):
     """
-    Decorator to require specific user role for route access.
+    Decorator to require specific user role(s) for route access.
     
     Args:
-        required_role (str): Required role ('admin', 'hr', 'manager', 'employee')
+        allowed_roles (list): List of allowed roles ['HR', 'Manager', 'Staff']
     
     Usage:
         @app.route('/admin/users')
-        @require_role('admin')
-        def admin_users():
-            # This route only accessible to admin users
+        @require_role(['HR'])
+        def admin_users(user_data):
+            # This route only accessible to HR users
             return {'users': [...]}
-    """
-    def decorator(f):
-        def decorated_function(*args, **kwargs):
-            user_data, error = get_authenticated_user()
-            if error:
-                return error
-            
-            if user_data.get('role') != required_role:
-                return jsonify({'error': f'Access denied. Required role: {required_role}'}), 403
-            
-            # Pass user_data to the route function
-            return f(user_data, *args, **kwargs)
         
-        decorated_function.__name__ = f.__name__
-        return decorated_function
-    return decorator
-
-
-def require_any_role(allowed_roles):
-    """
-    Decorator to require any of the specified roles for route access.
-    
-    Args:
-        allowed_roles (list): List of allowed roles ['admin', 'hr', 'manager']
-    
-    Usage:
         @app.route('/management/reports')
-        @require_any_role(['admin', 'hr', 'manager'])
-        def management_reports():
+        @require_role(['HR', 'Manager'])
+        def management_reports(user_data):
             return {'reports': [...]}
     """
     def decorator(f):

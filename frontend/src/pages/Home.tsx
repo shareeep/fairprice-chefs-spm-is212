@@ -134,7 +134,8 @@ const mockUpcomingDeadlines = [
 export default function Home() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-
+  const userRole = user?.role;        // 'HR' | 'Manager' | 'Staff'
+  const userName = user?.username;    // 'john_doe'
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!user && !loading) {
@@ -177,7 +178,7 @@ export default function Home() {
       {/* Main content */}
       <main className="py-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">
-          Welcome Back, User 001!
+          Welcome Back, {userName} ({userRole})!
         </h2>
 
         {/* Dashboard Grid */}
