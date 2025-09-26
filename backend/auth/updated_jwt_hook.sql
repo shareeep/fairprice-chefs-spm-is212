@@ -15,10 +15,10 @@ DECLARE
   user_team text;
   user_department text;
 BEGIN
-  -- Fetch user profile data from user_profile table (renamed from user_roles)
+  -- Fetch user profile data from user_profiles table (renamed from user_roles)
   SELECT role, username, team, department 
   INTO user_role, user_username, user_team, user_department 
-  FROM public.user_profile 
+  FROM public.user_profiles
   WHERE user_id = (event->>'user_id')::uuid;
 
   claims := event->'claims';
@@ -61,13 +61,13 @@ $$;
 -- Grant necessary permissions
 GRANT USAGE ON SCHEMA public TO supabase_auth_admin;
 GRANT EXECUTE ON FUNCTION public.custom_access_token_hook TO supabase_auth_admin;
-GRANT ALL ON TABLE public.user_profile TO supabase_auth_admin;
+GRANT ALL ON TABLE public.user_profiles TO supabase_auth_admin;
 
 -- Revoke public access
-REVOKE ALL ON TABLE public.user_profile FROM authenticated, anon, public;
+REVOKE ALL ON TABLE public.user_profiles FROM authenticated, anon, public;
 
 -- Create policy for auth admin to read user profiles
-CREATE POLICY "Allow auth admin to read user profiles" ON public.user_profile
+CREATE POLICY "Allow auth admin to read user profiles" ON public.user_profiles
   AS PERMISSIVE FOR SELECT
   TO supabase_auth_admin
   USING (true);

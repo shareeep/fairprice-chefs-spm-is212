@@ -9,6 +9,7 @@ import Home from "./pages/home";
 import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";
+import Users from "./pages/users"
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -26,6 +27,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="/home" element={<Home />} />
                 <Route path="/projects" element={<Projects />} />
                 <Route path="/board" element={<TaskBoard />} />
+                <Route path="/users" element={<Users />} />
                 <Route path="/" element={<Navigate to="/home" replace />} />
               </Routes>
             </Layout>

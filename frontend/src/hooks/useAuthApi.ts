@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react'
-import { API_BASE_URL } from '../lib/supabase'
 import { useAuth } from './useAuth'
+
+// Hardcoded auth service URL
+const AUTH_API_BASE_URL = 'http://localhost:5001'
 
 interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -14,12 +16,12 @@ interface ApiResponse<T = unknown> {
   loading: boolean
 }
 
-export const useApi = () => {
+export const useAuthApi = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { getToken } = useAuth()
 
-  // Generic API call function
+  // Generic API call function for auth service
   const callApi = useCallback(async <T = unknown>(
     endpoint: string, 
     options: ApiOptions = {}
@@ -50,8 +52,8 @@ export const useApi = () => {
         requestOptions.body = JSON.stringify(body)
       }
 
-      // Make the API request
-      const response = await fetch(`${API_BASE_URL}${endpoint}`, requestOptions)
+      // Make the API request to auth service
+      const response = await fetch(`${AUTH_API_BASE_URL}${endpoint}`, requestOptions)
       
       // Parse response
       const responseData = await response.json()
