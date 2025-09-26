@@ -14,6 +14,7 @@ class Config:
     # Supabase Configuration
     SUPABASE_URL = os.environ.get('SUPABASE_URL')
     SUPABASE_ANON_KEY = os.environ.get('SUPABASE_ANON_KEY')
+    SUPABASE_SERVICE_KEY = os.environ.get('SUPABASE_SERVICE_KEY')  # Add service key
     SUPABASE_JWT_SECRET = os.environ.get('SUPABASE_JWT_SECRET')
     
     # CORS Configuration
@@ -25,6 +26,7 @@ class Config:
         required_vars = [
             'SUPABASE_URL',
             'SUPABASE_ANON_KEY', 
+            'SUPABASE_SERVICE_KEY',  # Add service key to required vars
             'SUPABASE_JWT_SECRET'
         ]
         
