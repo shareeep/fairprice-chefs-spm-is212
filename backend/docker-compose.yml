@@ -1,6 +1,17 @@
 version: '3.8'
 
 services:
+
+  users-service:
+    build:
+      context: ./users            # directory where Dockerfile is
+      dockerfile: Dockerfile
+    container_name: users-service
+    ports:
+      - "5710:5710"
+    env_file:
+      - .env
+    restart: unless-stopped
   auth-api:
     build:
       context: ./auth

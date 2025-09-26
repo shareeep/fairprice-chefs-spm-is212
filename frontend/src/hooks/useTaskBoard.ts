@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import { Task } from "@/components/taskcard";
-
+import { useAuth } from "./useAuth";
 export type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 export type BoardState = Record<ColumnKey, Task[]>;
 
@@ -18,8 +18,11 @@ export function useTaskBoard(currentUserId: string) {
   const [board, setBoard] = useState<BoardState>({ to_do: [], in_progress: [], done: [], blocked: [] });
   const [query, setQuery] = useState("");
 
+  const { user } = useAuth();
   useEffect(() => {
     let ignore = false;
+    console.log(user);
+
 
     const handleTaskCreated = (task: Task) => {
       setBoard((prev) => ({ ...prev, to_do: [task, ...prev.to_do] }));
@@ -75,7 +78,7 @@ export function useTaskBoard(currentUserId: string) {
 
     (async () => {
       try {
-        const res = await fetch(`http://localhost:5702/get_tasks/${currentUserId}`);
+        const res = await fetch(`http://localhost:5702/get_tasks/${user.id}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const tasks: Task[] = await res.json();
         if (!ignore) setBoard(groupByStatus(tasks));

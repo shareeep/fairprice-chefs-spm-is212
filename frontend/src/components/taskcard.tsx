@@ -32,9 +32,27 @@ type Props = {
   onDeleteClick?: (t: Task) => void;
   /** NEW: parent handles updates; TaskCard stays stateless */
   onStatusChange?: (t: Task, status: ColumnKey) => void;
+  canDelete?: boolean;
+  userMap?: Record<string, { username: string }>;
 };
 
-export default function TaskCard({ task, onOpen, onDeleteClick, onStatusChange }: Props) {
+async function fetchUserMeta(userId: string) {
+  const res = await fetch(`http://localhost:5710/get_user/${userId}`);
+  if (!res.ok) return null;
+  return await res.json();
+}
+
+export default function TaskCard({ task, onOpen, onDeleteClick, onStatusChange, canDelete = true }: Props) {
+  const [ownerName, setOwnerName] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (task.ownerId) {
+      fetchUserMeta(task.ownerId).then((data) => {
+        if (data) setOwnerName(data.username); // or data.name
+      });
+    }
+  }, [task.ownerId]);
+
   const status = (task.status ?? "to_do") as ColumnKey;
   const meta = STATUS[status];
 
@@ -44,7 +62,7 @@ export default function TaskCard({ task, onOpen, onDeleteClick, onStatusChange }
       onClick={() => onOpen?.(task)}
       className="group cursor-pointer rounded-xl border border-black/10 shadow-sm transition hover:shadow-md"
     >
-      <CardHeader className="pb-2 pt-3">
+          <CardHeader className="pb-2 pt-3">
         <div className="flex items-start gap-2">
           {/* Status dropdown styled like your badge; click doesn't open the card */}
           <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -81,18 +99,31 @@ export default function TaskCard({ task, onOpen, onDeleteClick, onStatusChange }
         {task.description && <p className="text-[13px] text-black/70">{task.description}</p>}
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-black/60">
-          {task.ownerId && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Owner: {task.ownerId}</span>}
+          {task.ownerId && (
+            <span className="rounded-md bg-black/[0.06] px-2 py-0.5">
+              Main Assignee: {ownerName ?? "loading…"}
+            </span>
+          )}
           {task.priority && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Priority: {task.priority}</span>}
           {task.project && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">{task.project}</span>}
           {task.due_date && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Due: {task.due_date}</span>}
         </div>
 
+        {/* Delete button */}
         <div className="flex items-center justify-end gap-1 pt-1" onClick={(e) => e.stopPropagation()}>
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onDeleteClick?.(task)}>
-            Delete
-          </Button>
+          {canDelete && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              onClick={() => onDeleteClick?.(task)}
+            >
+              Delete
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>
   );
 }
+
