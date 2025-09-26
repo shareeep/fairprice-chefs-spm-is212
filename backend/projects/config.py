@@ -30,6 +30,10 @@ class Settings:
     default_limit: int = 20
     max_limit: int = 100
 
+    # Service-to-service auth (Projects <-> Tasks)
+    # Configure via environment: SERVICE_API_KEY=some-long-random-string
+    service_api_key: str = os.getenv("SERVICE_API_KEY", "")
+
     @property
     def retention_delta(self) -> timedelta:
         return timedelta(days=self.soft_delete_retention_days)
