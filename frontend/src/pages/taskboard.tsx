@@ -13,17 +13,28 @@ import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, Command
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskboard";
+import { useAuth } from "@/hooks/useAuth";
+import { useUserMap } from "@/hooks/useUsers";
 
 const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App"];
 const USERS = ["user001", "user002", "user003", "user004", "user005"];
 
-
 export default function TaskBoard() {
-  const currentUserId = "user002"; 
-  const { board, filtered, query, setQuery, onDragEnd, onDelete } =
+  const { user } = useAuth();
+  const currentUserId = user.id; 
+
+  const { filtered, query, setQuery, onDragEnd, onDelete } =
     useTaskBoard(currentUserId);
   const [openTask, setOpenTask] = useState<Task | null>(null);
-
+  const allUserIds = [
+    ...new Set(
+      Object.values(filtered)
+        .flat()
+        .flatMap(t => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
+        .filter(Boolean) as string[]
+    )
+  ];
+  const userMap = useUserMap(allUserIds);
 
   // Create
   const [showCreate, setShowCreate] = useState(false);
@@ -47,8 +58,8 @@ export default function TaskBoard() {
   function createTask() {
     if (isCreateDisabled) return;
     const payload = {
-      creatorId: "user002", // ##EDIT NEED TO CHANGE TO WHOEVER CEREATE
-      ownerId: "user002", //##EDIT NEED TO CHANGE TO WHOEVER OWNS
+      creatorId: currentUserId, 
+      ownerId: currentUserId, //##EDIT NEED TO account for manager assign to someone else
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
@@ -87,7 +98,7 @@ export default function TaskBoard() {
   function saveEdit() {
     if (!editDraft || isEditDisabled) return;
   
-    const currentUserId = "user002"; // ##EDIT NEED TO CHANGE TO WHATEVER CURRENT USERID IS
+    const currentUserId = user.id; 
   
     const basePayload: any = {
       taskId: editDraft.taskId,
@@ -122,7 +133,7 @@ export default function TaskBoard() {
     <div className="min-h-dvh">
 
       <main className="max-w-[1200px] mx-auto px-6 py-6">
-        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Welcome Back, User 001!</h1>
+        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Welcome Back, {user.username}!</h1>
 
         <Card className="shadow-soft min-h-[calc(100vh-150px)]">
           <CardHeader className="pb-3">
@@ -164,7 +175,12 @@ export default function TaskBoard() {
                               {(dragProvided, dragSnapshot) => (
                                 <div ref={dragProvided.innerRef} {...dragProvided.draggableProps} {...dragProvided.dragHandleProps}
                                      className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}>
-                                  <TaskCard task={t} onOpen={setOpenTask} onDeleteClick={() => onDelete(t.taskId)} />
+                                  <TaskCard
+  task={t}
+  onOpen={setOpenTask}
+  onDeleteClick={() => onDelete(t.taskId)}
+  canDelete={currentUserId === t.creatorId}
+/>
                                 </div>
                               )}
                             </Draggable>
@@ -184,31 +200,65 @@ export default function TaskBoard() {
       </main>
 
       <Dialog open={!!openTask} onOpenChange={(o) => !o && setOpenTask(null)}>
-        <DialogContent className="max-w-[560px]">
-          <DialogHeader><DialogTitle>{openTask?.title}</DialogTitle></DialogHeader>
+  <DialogContent className="max-w-[560px]">
+    <DialogHeader>
+      <DialogTitle>{openTask?.title}</DialogTitle>
+    </DialogHeader>
 
-          {openTask?.taskId && <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>}
-          <div className="text-sm text-black/70 mb-3">{openTask?.description || "No description."}</div>
+    {openTask?.taskId && (
+      <div className="text-xs text-black/60 mb-2">
+        ID: {openTask.taskId}
+      </div>
+    )}
 
-          <div className="text-sm text-black/80 space-y-1 mb-3">
-            {openTask?.creatorId && <div>Created by: <span className="font-medium">{openTask.creatorId}</span></div>}
-            {openTask?.ownerId && <div>Main assignment to: <span className="font-medium">{openTask.ownerId}</span></div>}
-          </div>
+    <div className="text-sm text-black/70 mb-3">
+      {openTask?.description || "No description."}
+    </div>
 
-          <div className="mt-2 space-y-1 text-sm">
-            {openTask?.priority && <div>Priority: {openTask.priority}</div>}
-            {openTask?.project && <div>Project: {openTask.project}</div>}
-            {!!openTask?.assigned_users?.length && <div>Assignees: {openTask.assigned_users!.join(", ")}</div>}
-            {openTask?.tags && <div>Tags: {openTask.tags}</div>}
-            {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
-          </div>
+    <div className="text-sm text-black/80 space-y-1 mb-3">
+      {openTask?.creatorId && (
+        <div>
+          Created by:{" "}
+          <span className="font-medium">
+            {userMap[openTask.creatorId]?.username ?? openTask.creatorId}
+          </span>
+        </div>
+      )}
+      {openTask?.ownerId && (
+        <div>
+          Main assignment to:{" "}
+          <span className="font-medium">
+            {userMap[openTask.ownerId]?.username ?? openTask.ownerId}
+          </span>
+        </div>
+      )}
+    </div>
 
-          <DialogFooter className="gap-2">
-            <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
-            {openTask && <Button onClick={() => openEdit(openTask)}>Edit</Button>}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+    <div className="mt-2 space-y-1 text-sm">
+      {openTask?.priority && <div>Priority: {openTask.priority}</div>}
+      {openTask?.project && <div>Project: {openTask.project}</div>}
+      {!!openTask?.assigned_users?.length && (
+        <div>
+          Assignees:{" "}
+          {openTask.assigned_users
+            .map((id) => userMap[id]?.username ?? id)
+            .join(", ")}
+        </div>
+      )}
+      {openTask?.tags && <div>Tags: {openTask.tags}</div>}
+      {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
+    </div>
+
+    <DialogFooter className="gap-2">
+      <DialogClose asChild>
+        <Button variant="outline">Close</Button>
+      </DialogClose>
+      {openTask && (
+        <Button onClick={() => openEdit(openTask)}>Edit</Button>
+      )}
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
 
       {/* Create task */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
@@ -304,7 +354,7 @@ export default function TaskBoard() {
               </div>
             </div>
 
-            {editDraft?.creatorId === "user002" && ( //##EDIT Need to change user002 to whatever the current userId is
+            {editDraft?.creatorId === currentUserId && (
   <div>
     <Label>Assigned Users</Label>
     <UserMultiSelect
