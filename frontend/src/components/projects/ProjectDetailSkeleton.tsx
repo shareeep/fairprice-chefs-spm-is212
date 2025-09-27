@@ -7,9 +7,9 @@ interface ProjectDetailSkeletonProps {
 
 export const ProjectDetailSkeleton: React.FC<ProjectDetailSkeletonProps> = ({ className = '' }) => {
   return (
-    <div className="flex flex-col h-full">
-      {/* Project Header - Fixed at top */}
-      <div className={`flex-shrink-0 p-4 md:p-6 border-b border-slate-200 bg-white animate-pulse ${className}`}>
+    <ScrollArea className={`w-full h-full bg-slate-50 ${className}`}>
+      {/* Project Header Skeleton - Scrolls with content */}
+      <div className="bg-white p-4 md:p-6 border-b border-slate-200 animate-pulse">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-4">
           <div className="flex-1">
             {/* Title skeleton */}
@@ -40,57 +40,55 @@ export const ProjectDetailSkeleton: React.FC<ProjectDetailSkeletonProps> = ({ cl
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="bg-slate-100 p-3 md:p-4 rounded-lg border min-w-0">
               <div className="h-5 md:h-6 bg-slate-200 rounded w-8 mb-2"></div>
-              <div className="h-3 md:h-4 bg-slate-200 rounded w-12"></div>
+              <div className="h-3 md:h-4 bg-slate-200 rounded w-12 truncate"></div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Scrollable content area skeleton */}
-      <ScrollArea className="flex-1 bg-slate-50">
-        <div className="p-4 md:p-6 animate-pulse">
-          {/* Tasks Section Skeleton */}
-          <div className="mb-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-              <div className="h-5 md:h-6 bg-slate-200 rounded w-16"></div>
-              <div className="h-10 bg-slate-200 rounded w-20 md:w-24"></div>
-            </div>
+      {/* Tasks content skeleton - scrolls naturally with project details */}
+      <div className="p-4 md:p-6 animate-pulse">
+        {/* Tasks Section Skeleton */}
+        <div className="mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div className="h-5 md:h-6 bg-slate-200 rounded w-16"></div>
+            <div className="h-10 bg-slate-200 rounded w-20 md:w-24"></div>
+          </div>
 
-            {/* Task cards skeleton */}
-            <div className="space-y-3 pb-6">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="bg-white p-4 rounded-lg border">
-                  <div className="flex flex-col">
-                    <div className="flex-1">
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
-                        <div className="h-5 bg-slate-200 rounded w-48 flex-1"></div>
-                        <div className="flex items-center gap-2">
-                          <div className="h-5 bg-slate-200 rounded-full w-16"></div>
-                          <div className="h-5 bg-slate-200 rounded w-14"></div>
-                        </div>
+          {/* Task cards skeleton */}
+          <div className="space-y-3 pb-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-white p-4 rounded-lg border">
+                <div className="flex flex-col">
+                  <div className="flex-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+                      <div className="h-5 bg-slate-200 rounded w-48 flex-1"></div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className="h-5 bg-slate-200 rounded-full w-16"></div>
+                        <div className="h-5 bg-slate-200 rounded w-14"></div>
                       </div>
-                      <div className="h-4 bg-slate-200 rounded w-5/6 mb-3"></div>
-                      <div className="flex flex-col sm:flex-row gap-1 sm:gap-4">
-                        <div className="h-3 bg-slate-200 rounded w-24"></div>
-                        <div className="h-3 bg-slate-200 rounded w-20"></div>
-                        <div className="h-3 bg-slate-200 rounded w-28"></div>
-                      </div>
+                    </div>
+                    <div className="h-4 bg-slate-200 rounded w-5/6 mb-3"></div>
+                    <div className="flex flex-col sm:flex-row gap-1 sm:gap-4">
+                      <div className="h-3 bg-slate-200 rounded w-24 truncate"></div>
+                      <div className="h-3 bg-slate-200 rounded w-20"></div>
+                      <div className="h-3 bg-slate-200 rounded w-28"></div>
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
-      </ScrollArea>
-    </div>
+      </div>
+    </ScrollArea>
   );
 };
 
 // Sidebar skeleton for loading state
 export const ProjectSidebarSkeleton: React.FC = () => {
   return (
-    <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col animate-pulse md:h-full">
+    <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col animate-pulse h-[70vh] md:h-full">
       <div className="p-4 border-b border-slate-200">
         <div className="flex items-center justify-between mb-2">
           <div className="h-5 md:h-6 bg-slate-200 rounded w-24"></div>
@@ -99,18 +97,18 @@ export const ProjectSidebarSkeleton: React.FC = () => {
         <div className="h-3 md:h-4 bg-slate-200 rounded w-32 md:w-40"></div>
       </div>
       
-      <ScrollArea className="flex-1 max-h-[60vh] md:max-h-none">
+      <ScrollArea className="flex-1 min-h-0">
         <div className="p-3 space-y-2">
           {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="p-3 md:p-4 rounded-lg border bg-slate-50">
-              <div className="h-4 md:h-5 bg-slate-200 rounded w-3/4 mb-3"></div>
+            <div key={i} className="p-3 md:p-4 rounded-lg border bg-slate-50 hover:bg-slate-100 transition-colors">
+              <div className="h-4 md:h-5 bg-slate-200 rounded w-3/4 mb-3 truncate"></div>
               <div className="h-3 md:h-4 bg-slate-200 rounded-full w-16 mb-3"></div>
               <div className="space-y-2 mb-3">
                 <div className="h-3 bg-slate-200 rounded w-full"></div>
                 <div className="h-3 bg-slate-200 rounded w-4/5"></div>
               </div>
-              <div className="flex items-center justify-between">
-                <div className="h-3 bg-slate-200 rounded w-10 md:w-12"></div>
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <div className="h-3 bg-slate-200 rounded w-10 md:w-12 truncate"></div>
                 <div className="h-3 bg-slate-200 rounded w-14 md:w-16"></div>
               </div>
             </div>
