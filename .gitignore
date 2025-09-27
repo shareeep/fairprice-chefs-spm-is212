@@ -249,3 +249,8 @@ backend/.env.*
 **/ENV/
 **/env.bak/
 **/venv.bak/
+
+# Backend project test files (ignored)
+backend/projects/tests/conftest.py
+backend/projects/tests/helpers.py
+backend/projects/tests/test_tasks_endpoint.py
