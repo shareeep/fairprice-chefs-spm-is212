@@ -1,15 +1,15 @@
 import React from 'react';
-import { ReadyState } from 'react-use-websocket';
+// import { ReadyState } from 'react-use-websocket'; // WebSocket removed for now
 import type { Task } from '@/types/project';
 import { getTaskStatusColor, formatTaskStatus, getTaskPriorityColor } from '@/utils/projectUtils';
 
 interface TaskListProps {
   tasks?: Task[];
   onCreateTask: () => void;
-  readyState: ReadyState;
+  // readyState: ReadyState; // WebSocket removed for now
 }
 
-export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask, readyState }) => {
+export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
   if (!tasks || tasks.length === 0) {
     return (
       <div className="mb-6">
@@ -18,10 +18,11 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask, readySt
           <button 
             onClick={onCreateTask}
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
-            disabled={readyState !== ReadyState.OPEN}
+            // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
           >
             <span className="mr-1">+</span>
-            Add Task {readyState !== ReadyState.OPEN && "(WebSocket Disconnected)"}
+            Add Task
+            {/* {readyState !== ReadyState.OPEN && "(WebSocket Disconnected)"} */}
           </button>
         </div>
 
@@ -32,7 +33,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask, readySt
           <button 
             onClick={onCreateTask}
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
-            disabled={readyState !== ReadyState.OPEN}
+            // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
           >
             <span className="mr-1">+</span>
             Add First Task
@@ -49,10 +50,11 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask, readySt
         <button 
           onClick={onCreateTask}
           className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
-          disabled={readyState !== ReadyState.OPEN}
+          // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
         >
           <span className="mr-1">+</span>
-          Add Task {readyState !== ReadyState.OPEN && "(WebSocket Disconnected)"}
+          Add Task
+          {/* {readyState !== ReadyState.OPEN && "(WebSocket Disconnected)"} */}
         </button>
       </div>
 

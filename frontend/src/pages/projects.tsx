@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ReadyState } from 'react-use-websocket';
+// import { ReadyState } from 'react-use-websocket'; // WebSocket removed for now
 import type { Project } from '@/types/project';
 import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { useProjects } from '@/hooks/useProjects';
-import { useProjectWebSocket } from '@/hooks/useProjectWebSocket';
+// import { useProjectWebSocket } from '@/hooks/useProjectWebSocket'; // WebSocket removed for now
 import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { ProjectSidebar } from '@/components/projects/ProjectSidebar';
 import { ProjectStats } from '@/components/projects/ProjectStats';
 import { TaskList } from '@/components/projects/TaskList';
-import { ConnectionStatus } from '@/components/projects/ConnectionStatus';
+import { ProjectsHeader } from '@/components/projects/ProjectsHeader';
 
 export default function Projects() {
   const [searchParams] = useSearchParams();
@@ -23,7 +23,7 @@ export default function Projects() {
   // Use custom hooks
   const {
     projects,
-    setProjects,
+    // setProjects, // Not needed in mock mode
     selectedProject,
     setSelectedProject,
     loading,
@@ -33,11 +33,12 @@ export default function Projects() {
     updateProject,
   } = useProjects();
 
-  const { sendJsonMessage, readyState, connectionStatus } = useProjectWebSocket(
-    selectedProject,
-    setSelectedProject,
-    setProjects
-  );
+  // WebSocket functionality removed for now - focusing on frontend with mock data
+  // const { sendJsonMessage, readyState, connectionStatus } = useProjectWebSocket(
+  //   selectedProject,
+  //   setSelectedProject,
+  //   setProjects
+  // );
 
   // Load projects on mount
   useEffect(() => {
@@ -55,24 +56,35 @@ export default function Projects() {
     }
   }, [searchParams, projects, setSelectedProject]);
 
-  // Create task via WebSocket
-  const createTaskViaWebSocket = (taskData: {
-    title: string;
-    description: string;
-    priority: 'low' | 'medium' | 'high' | 'urgent';
-    assignee?: string;
-    due_date?: string;
-  }) => {
-    if (readyState === ReadyState.OPEN && selectedProject) {
-      sendJsonMessage({
-        type: 'create_task',
-        data: {
-          project_id: selectedProject.project_id,
-          ...taskData,
-        },
-        timestamp: new Date().toISOString(),
-      });
-    }
+  // // Create task via WebSocket - REMOVED for now
+  // const createTaskViaWebSocket = (taskData: {
+  //   title: string;
+  //   description: string;
+  //   priority: 'low' | 'medium' | 'high' | 'urgent';
+  //   assignee?: string;
+  //   due_date?: string;
+  // }) => {
+  //   if (readyState === ReadyState.OPEN && selectedProject) {
+  //     sendJsonMessage({
+  //       type: 'create_task',
+  //       data: {
+  //         project_id: selectedProject.project_id,
+  //         ...taskData,
+  //       },
+  //       timestamp: new Date().toISOString(),
+  //     });
+  //   }
+  // };
+
+  // Mock task creation for frontend development
+  const createDemoTask = () => {
+    console.log('🔧 Demo Task Creation - This will be implemented with proper API integration');
+    console.log('Selected Project:', selectedProject?.name);
+    console.log('Task would be added to project:', selectedProject?.project_id);
+    
+    // In a real implementation, this would open a task creation modal
+    // For now, just show in console that the feature is working
+    alert(`Demo: Would create a new task in "${selectedProject?.name}" project`);
   };
 
   // Project CRUD handlers
@@ -80,6 +92,7 @@ export default function Projects() {
     if (!newProjectName.trim()) return;
     
     try {
+      console.log('🚀 Creating project:', newProjectName);
       await createProject(newProjectName, newProjectDescription);
       
       // Reset form
@@ -87,8 +100,10 @@ export default function Projects() {
       setNewProjectDescription('');
       setNewProjectStatus('active');
       setShowNewProjectDialog(false);
+      
+      console.log('✅ Project created successfully in mock mode');
     } catch (err) {
-      console.error('Failed to create project:', err);
+      console.error('❌ Failed to create project:', err);
     }
   };
 
@@ -104,6 +119,7 @@ export default function Projects() {
     if (!editingProject || !newProjectName.trim()) return;
     
     try {
+      console.log('📝 Updating project:', editingProject.name, '->', newProjectName);
       await updateProject(
         editingProject.project_id,
         newProjectName,
@@ -117,19 +133,21 @@ export default function Projects() {
       setNewProjectStatus('active');
       setShowEditProjectDialog(false);
       setEditingProject(null);
+      
+      console.log('✅ Project updated successfully in mock mode');
     } catch (err) {
-      console.error('Failed to update project:', err);
+      console.error('❌ Failed to update project:', err);
     }
   };
 
-  const createDemoTask = () => {
-    createTaskViaWebSocket({
-      title: `New Task ${Date.now()}`,
-      description: "Task created via WebSocket",
-      priority: "medium",
-      assignee: "Demo User"
-    });
-  };
+  // const createDemoTask = () => {
+  //   createTaskViaWebSocket({
+  //     title: `New Task ${Date.now()}`,
+  //     description: "Task created via WebSocket",
+  //     priority: "medium",
+  //     assignee: "Demo User"
+  //   });
+  // };
 
   if (loading) {
     return (
@@ -162,7 +180,8 @@ export default function Projects() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <ConnectionStatus readyState={readyState} connectionStatus={connectionStatus} />
+      {/* Header with mock mode indicator */}
+      <ProjectsHeader />
 
       {/* Main Layout */}
       <div className="flex h-[calc(100vh-120px)]">
@@ -216,7 +235,6 @@ export default function Projects() {
               <TaskList
                 tasks={selectedProject.tasks}
                 onCreateTask={createDemoTask}
-                readyState={readyState}
               />
             </div>
           ) : (

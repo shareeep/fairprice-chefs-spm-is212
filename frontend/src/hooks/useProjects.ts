@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import projectsApi from '@/services/projectsApi';
+// import projectsApi from '@/services/projectsApi'; // API removed for frontend development
 import type { Project } from '@/types/project';
 import { initialProjects } from '@/data/mockProjects';
 
@@ -25,20 +25,22 @@ export const useProjects = (): UseProjectsReturn => {
     try {
       setLoading(true);
       setError(null);
-      const response = await projectsApi.getProjects();
-      setProjects(response.projects);
       
-      if (!selectedProject && response.projects.length > 0) {
-        setSelectedProject(response.projects[0]);
-      }
-    } catch (err) {
-      console.error('Failed to load projects:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load projects');
-      // Fall back to mock data on error
+      // Simulate API loading delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Use mock data instead of API call
       setProjects(initialProjects);
+      
       if (!selectedProject && initialProjects.length > 0) {
         setSelectedProject(initialProjects[0]);
       }
+      
+      console.log('✅ Mock projects loaded successfully');
+    } catch (err) {
+      console.error('Failed to load projects:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load projects');
+      setProjects([]);
     } finally {
       setLoading(false);
     }
@@ -48,18 +50,31 @@ export const useProjects = (): UseProjectsReturn => {
     if (!name.trim()) return;
     
     try {
-      await projectsApi.createProject({
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Create new project with mock data
+      const newProject: Project = {
+        project_id: `PRJ-${Date.now()}`, // Simple ID generation
         name: name.trim(),
         description: description.trim(),
-      });
+        status: 'active',
+        owner_id: 1, // Mock user ID
+        owner_name: 'Current User', // Mock user name
+        members: [],
+        created_date: new Date().toISOString(),
+        updated_date: new Date().toISOString(),
+        tasks: []
+      };
       
-      // Reload projects
-      await loadProjects();
+      setProjects(prev => [...prev, newProject]);
+      console.log('✅ Mock project created:', newProject.name);
+      
     } catch (err) {
       console.error('Failed to create project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to create project');
     }
-  }, [loadProjects]);
+  }, []);
 
   const updateProject = useCallback(async (
     projectId: string, 
@@ -70,19 +85,41 @@ export const useProjects = (): UseProjectsReturn => {
     if (!name.trim()) return;
     
     try {
-      await projectsApi.updateProject(projectId, {
-        name: name.trim(),
-        description: description.trim(),
-        status,
-      });
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 300));
       
-      // Reload projects
-      await loadProjects();
+      const validStatus = status as Project['status']; // Type cast to ensure valid status
+      
+      setProjects(prev => prev.map(project => 
+        project.project_id === projectId 
+          ? {
+              ...project,
+              name: name.trim(),
+              description: description.trim(),
+              status: validStatus,
+              updated_date: new Date().toISOString()
+            }
+          : project
+      ));
+      
+      // Update selected project if it's the one being updated
+      if (selectedProject?.project_id === projectId) {
+        setSelectedProject(prev => prev ? {
+          ...prev,
+          name: name.trim(),
+          description: description.trim(),
+          status: validStatus,
+          updated_date: new Date().toISOString()
+        } : null);
+      }
+      
+      console.log('✅ Mock project updated:', name);
+      
     } catch (err) {
       console.error('Failed to update project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to update project');
     }
-  }, [loadProjects]);
+  }, [selectedProject]);
 
   return {
     projects,
