@@ -10,15 +10,17 @@ import { ProjectSidebar } from '@/components/projects/ProjectSidebar';
 import { ProjectStats } from '@/components/projects/ProjectStats';
 import { TaskList } from '@/components/projects/TaskList';
 import { ProjectsHeader } from '@/components/projects/ProjectsHeader';
+import { ProjectDetailSkeleton, ProjectSidebarSkeleton } from '@/components/projects/ProjectDetailSkeleton';
 
 export default function Projects() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showNewProjectDialog, setShowNewProjectDialog] = useState(false);
   const [showEditProjectDialog, setShowEditProjectDialog] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectDescription, setNewProjectDescription] = useState('');
   const [newProjectStatus, setNewProjectStatus] = useState('active');
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [showMobileProjectsList, setShowMobileProjectsList] = useState(false);
 
   // Use custom hooks
   const {
@@ -40,6 +42,23 @@ export default function Projects() {
   //   setProjects
   // );
 
+  // Custom project selection handler that updates URL without page refresh
+  const handleProjectSelect = (project: Project) => {
+    console.log('🎯 Switching to project:', project.name, '(INSTANT - NO LOADING)');
+    console.log('📊 Project stats:', {
+      tasks: project.tasks?.length || 0,
+      members: project.members.length,
+      status: project.status
+    });
+    
+    // Instant state update - no loading, no delays
+    setSelectedProject(project);
+    // Update URL without causing page refresh
+    setSearchParams({ selected: project.project_id }, { replace: true });
+    // Hide mobile projects list after selection
+    setShowMobileProjectsList(false);
+  };
+
   // Load projects on mount
   useEffect(() => {
     loadProjects();
@@ -50,11 +69,17 @@ export default function Projects() {
     const selectedProjectId = searchParams.get('selected');
     if (selectedProjectId && projects.length > 0) {
       const project = projects.find(p => p.project_id === selectedProjectId);
-      if (project) {
+      if (project && (!selectedProject || selectedProject.project_id !== project.project_id)) {
+        console.log('🔗 Loading project from URL:', project.name);
         setSelectedProject(project);
       }
+    } else if (projects.length > 0 && !selectedProject) {
+      // Auto-select first project if none selected and no URL param
+      console.log('🎯 Auto-selecting first project:', projects[0].name);
+      setSelectedProject(projects[0]);
+      setSearchParams({ selected: projects[0].project_id }, { replace: true });
     }
-  }, [searchParams, projects, setSelectedProject]);
+  }, [searchParams, projects, selectedProject, setSelectedProject, setSearchParams]);
 
   // // Create task via WebSocket - REMOVED for now
   // const createTaskViaWebSocket = (taskData: {
@@ -149,17 +174,7 @@ export default function Projects() {
   //   });
   // };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-slate-600">Loading projects...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // Show error screen only for actual errors
   if (error) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -179,65 +194,101 @@ export default function Projects() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div>
       {/* Header with mock mode indicator */}
       <ProjectsHeader />
 
-      {/* Main Layout */}
-      <div className="flex h-[calc(100vh-120px)]">
-        <ProjectSidebar
-          projects={projects}
-          selectedProject={selectedProject}
-          onProjectSelect={setSelectedProject}
-          onNewProject={() => setShowNewProjectDialog(true)}
-        />
+      {/* Mobile Projects Toggle Button - Only visible on mobile */}
+      <div className="md:hidden border-b border-slate-200 bg-white px-4 py-3">
+        <button
+          onClick={() => setShowMobileProjectsList(!showMobileProjectsList)}
+          className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          {selectedProject && !showMobileProjectsList && (
+            <span className="text-slate-600 truncate">{selectedProject.name}</span>
+          )}
+        </button>
+      </div>
 
-        {/* Main Content - Selected Project Details */}
-        <div className="flex-1 overflow-y-auto">
-          {selectedProject ? (
-            <div className="p-6">
-              {/* Project Header */}
-              <div className="mb-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h1 className="text-2xl font-bold text-slate-900 mb-2">
+      {/* Main Layout - Responsive */}
+      <div className="md:flex md:h-[80vh]">
+        {/* Projects Sidebar - Hidden on mobile unless toggled */}
+        <div className={`${
+          showMobileProjectsList ? 'block' : 'hidden'
+        } md:block md:flex-shrink-0`}>
+          {loading ? (
+            <ProjectSidebarSkeleton />
+          ) : (
+            <ProjectSidebar
+              projects={projects}
+              selectedProject={selectedProject}
+              onProjectSelect={handleProjectSelect}
+              onNewProject={() => setShowNewProjectDialog(true)}
+            />
+          )}
+        </div>
+
+        {/* Main Content - Always visible, full width on mobile */}
+        <div className={`${
+          showMobileProjectsList ? 'hidden md:flex' : 'flex'
+        } flex-1 h-[80vh] md:h-auto`}>
+          {loading ? (
+            // Show skeleton while loading initial data
+            <ProjectDetailSkeleton />
+          ) : selectedProject ? (
+            <div className="w-full h-full overflow-y-auto bg-slate-50">
+              {/* Project Header - Scrolls with content */}
+              <div className="bg-white p-4 md:p-6 border-b border-slate-200">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-4">
+                  <div className="flex-1">
+                    <h1 className="text-xl md:text-2xl font-bold text-slate-900 mb-2">
                       {selectedProject.name}
                     </h1>
-                    <p className="text-slate-600 mb-3">
+                    <p className="text-slate-600 mb-3 text-sm md:text-base">
                       {selectedProject.description}
                     </p>
-                    <div className="flex items-center gap-4">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ring-1 ${getStatusColor(selectedProject.status)}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ring-1 w-fit ${getStatusColor(selectedProject.status)}`}>
                         {formatStatus(selectedProject.status)}
                       </span>
-                      <span className="text-sm text-slate-600">
-                        Owner: <span className="font-medium">{selectedProject.owner_name}</span>
-                      </span>
-                      <span className="text-sm text-slate-600">
-                        Created: {new Date(selectedProject.created_date).toLocaleDateString()}
-                      </span>
+                      <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs md:text-sm text-slate-600">
+                        <span>
+                          Owner: <span className="font-medium">{selectedProject.owner_name}</span>
+                        </span>
+                        <span>
+                          Created: {new Date(selectedProject.created_date).toLocaleDateString()}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <button
                     onClick={() => openEditProject(selectedProject)}
-                    className="px-4 py-2 text-slate-600 border border-slate-300 rounded-md hover:bg-slate-50 flex items-center gap-2"
+                    className="px-3 py-2 md:px-4 text-slate-600 border border-slate-300 rounded-md hover:bg-slate-50 flex items-center gap-2 text-sm w-fit"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
-                    Edit Project
+                    <span className="hidden sm:inline">Edit Project</span>
+                    <span className="sm:hidden">Edit</span>
                   </button>
                 </div>
 
                 <ProjectStats project={selectedProject} />
               </div>
 
-              <TaskList
-                tasks={selectedProject.tasks}
-                onCreateTask={createDemoTask}
-              />
+              {/* Tasks content - scrolls naturally with project details */}
+              <div className="p-4 md:p-6">
+                <TaskList
+                  tasks={selectedProject.tasks}
+                  onCreateTask={createDemoTask}
+                />
+              </div>
             </div>
           ) : (
+            // No project selected state
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
                 <div className="text-slate-400 text-4xl mb-4">📁</div>

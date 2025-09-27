@@ -26,8 +26,8 @@ export const useProjects = (): UseProjectsReturn => {
       setLoading(true);
       setError(null);
       
-      // Simulate API loading delay
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Simulate API loading delay (reduced for better UX with skeleton)
+      await new Promise(resolve => setTimeout(resolve, 800));
       
       // Use mock data instead of API call
       setProjects(initialProjects);

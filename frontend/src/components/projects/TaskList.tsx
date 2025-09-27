@@ -10,14 +10,17 @@ interface TaskListProps {
 }
 
 export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
+  // Debug logging
+  console.log('TaskList render:', { taskCount: tasks?.length || 0, tasks: tasks?.slice(0, 2) });
+  
   if (!tasks || tasks.length === 0) {
     return (
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-4">
+      <div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
           <button 
             onClick={onCreateTask}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
             // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
           >
             <span className="mr-1">+</span>
@@ -26,8 +29,8 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
           </button>
         </div>
 
-        <div className="bg-white p-8 rounded-lg border border-slate-200 text-center">
-          <div className="text-slate-400 mb-2">📋</div>
+        <div className="bg-white p-6 md:p-8 rounded-lg border border-slate-200 text-center">
+          <div className="text-slate-400 mb-2 text-3xl md:text-4xl">📋</div>
           <h3 className="font-medium text-slate-900 mb-1">No tasks yet</h3>
           <p className="text-sm text-slate-600 mb-4">Start by adding your first task to this project</p>
           <button 
@@ -44,12 +47,12 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
   }
 
   return (
-    <div className="mb-6">
-      <div className="flex items-center justify-between mb-4">
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
         <button 
           onClick={onCreateTask}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
+          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
           // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
         >
           <span className="mr-1">+</span>
@@ -58,24 +61,28 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 pb-6">
         {tasks.map((task) => (
           <div key={task.task_id} className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between">
+            <div className="flex flex-col">
               <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
-                  <h3 className="font-medium text-slate-900">{task.title}</h3>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTaskStatusColor(task.status)}`}>
-                    {formatTaskStatus(task.status)}
-                  </span>
-                  <span className={`px-2 py-1 rounded border text-xs font-medium ${getTaskPriorityColor(task.priority)}`}>
-                    {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
-                  </span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+                  <h3 className="font-medium text-slate-900 flex-1">{task.title}</h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTaskStatusColor(task.status)}`}>
+                      {formatTaskStatus(task.status)}
+                    </span>
+                    <span className={`px-2 py-1 rounded border text-xs font-medium ${getTaskPriorityColor(task.priority)}`}>
+                      {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-sm text-slate-600 mb-2">{task.description}</p>
-                <div className="flex items-center gap-4 text-xs text-slate-500">
+                <p className="text-sm text-slate-600 mb-3">{task.description}</p>
+                <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs text-slate-500">
                   {task.assignee && (
-                    <span>Assigned to: <span className="font-medium">{task.assignee}</span></span>
+                    <span className="truncate">
+                      Assigned to: <span className="font-medium">{task.assignee}</span>
+                    </span>
                   )}
                   {task.due_date && (
                     <span>Due: {new Date(task.due_date).toLocaleDateString()}</span>
