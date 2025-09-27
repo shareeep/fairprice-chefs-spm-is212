@@ -5,6 +5,7 @@ python-dotenv==1.0.1
 pydantic==2.8.2
 gunicorn==21.2.0
 requests==2.32.3
+PyJWT==2.8.0
 setuptools==75.6.0
 
 # Testing

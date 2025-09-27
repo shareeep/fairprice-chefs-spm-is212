@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 from pymongo.errors import DuplicateKeyError
+from pydantic import ValidationError  # tolerate legacy/partial docs
 
 from config import get_settings
 from models.project import (
@@ -25,7 +26,7 @@ class ProjectService:
         self.tasks_collection = db["tasks"]
         self.settings = get_settings()
 
-    def create_project(self, project_data: ProjectCreate, owner_id: int, owner_name: str) -> Project:
+    def create_project(self, project_data: ProjectCreate, owner_id: str, owner_name: str) -> Project:
         """
         Create a project with only name (required) and description (optional).
         Members are not accepted at creation time. Status defaults to 'active'.
@@ -56,9 +57,58 @@ class ProjectService:
         except DuplicateKeyError:
             raise ValueError("Project ID collision, please try again")
 
+    def get_or_create_personal_project(self, owner_id: str, owner_name: Optional[str] = None) -> Project:
+        """
+        Get the personal project for a user, or create it if it doesn't exist.
+
+        Rules:
+        - project_id format: PERSONAL-{user_id}
+        - type: 'personal'
+        - no members list; only owner and HR can access
+        """
+        project_id = f"PERSONAL-{owner_id}"
+
+        # Return existing if found
+        doc = self.collection.find_one({"project_id": project_id})
+        if doc:
+            try:
+                return Project(**doc)
+            except ValidationError:
+                # Malformed legacy doc; fall through to recreate
+                pass
+
+        now = datetime.utcnow()
+        project_doc = {
+            "project_id": project_id,
+            "name": "Personal Tasks",
+            "description": "",
+            "status": "active",
+            "owner_id": owner_id,
+            "owner_name": owner_name or f"User {owner_id}",
+            "type": "personal",
+            "members": [],
+            "created_date": now,
+            "updated_date": now,
+            "deleted": False,
+            "deletion_date": None,
+            "permanent_deletion_date": None,
+            "created_by": owner_id,
+            "updated_by": owner_id,
+        }
+
+        try:
+            self.collection.insert_one(project_doc)
+            return Project(**project_doc)
+        except DuplicateKeyError:
+            # Race: created concurrently; fetch and return
+            existing = self.collection.find_one({"project_id": project_id})
+            if not existing:
+                raise
+            return Project(**existing)
+
     def get_projects(
         self,
-        user_id: int,
+        user_id: str,
         user_role: str,
         status: Optional[str] = None,
         include_deleted: bool = False,
@@ -76,9 +126,18 @@ class ProjectService:
         if user_role == self.settings.role_hr:
             pass
         elif user_role == self.settings.role_manager:
-            query["owner_id"] = user_id
+            # Managers should see projects they own, ones they are members of, and their personal project
+            query["$or"] = [
+                {"owner_id": user_id},
+                {"members.user_id": user_id},
+                {"owner_id": user_id, "type": "personal"},
+            ]
         else:
-            query["members.user_id"] = user_id
+            # Staff should see projects they are members of OR their own personal project
+            query["$or"] = [
+                {"members.user_id": user_id},
+                {"owner_id": user_id, "type": "personal"},
+            ]
 
         total = self.collection.count_documents(query)
 
@@ -87,7 +146,11 @@ class ProjectService:
 
         projects = []
         for doc in cursor:
-            project = Project(**doc)
+            try:
+                project = Project(**doc)
+            except ValidationError:
+                # Skip legacy or malformed documents that don't match the current schema
+                continue
             if project.can_access(user_id, user_role):
                 projects.append(project)
 
@@ -103,7 +166,7 @@ class ProjectService:
             },
         }
 
-    def get_project_by_id(self, project_id: str, user_id: int, user_role: str) -> Optional[Project]:
+    def get_project_by_id(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:
         doc = self.collection.find_one({"project_id": project_id})
         if not doc:
             return None
@@ -118,14 +181,18 @@ class ProjectService:
         if is_marked_deleted and user_role != self.settings.role_hr:
             return None
 
-        project = Project(**doc)
+        try:
+            project = Project(**doc)
+        except ValidationError:
+            # Document exists but is malformed for current schema; treat as not found to avoid 500s
+            return None
         if not project.can_access(user_id, user_role):
             return None
 
         return project
 
     def update_project(
-        self, project_id: str, update_data: ProjectUpdate, user_id: int, user_role: str
+        self, project_id: str, update_data: ProjectUpdate, user_id: str, user_role: str
     ) -> Optional[Project]:
         project = self.get_project_by_id(project_id, user_id, user_role)
         if not project or not project.can_modify(user_id, user_role):
@@ -141,7 +208,7 @@ class ProjectService:
     def add_member_if_not_exists(
         self,
         project_id: str,
-        user_id: int,
+        user_id: str,
         user_name: str,
         role: str,
     ) -> bool:
@@ -158,6 +225,10 @@ class ProjectService:
         project_doc = self.collection.find_one({"project_id": project_id})
         if not project_doc:
             raise ValueError(f"Project {project_id} not found")
+
+        # Disallow adding members to personal projects
+        if project_doc.get("type") == "personal":
+            raise ValueError("Cannot add members to a personal project")
 
         # Idempotent check by unique user_id
         current_members = project_doc.get("members", [])
@@ -190,9 +261,13 @@ class ProjectService:
 
         return True
 
-    def delete_project(self, project_id: str, user_id: int, user_role: str) -> bool:
+    def delete_project(self, project_id: str, user_id: str, user_role: str) -> bool:
         project = self.get_project_by_id(project_id, user_id, user_role)
         if not project or not project.can_modify(user_id, user_role):
+            return False
+
+        # Personal projects cannot be deleted by non-HR users
+        if project.is_personal and user_role != self.settings.role_hr:
             return False
 
         now = datetime.utcnow()
@@ -214,7 +289,7 @@ class ProjectService:
         self.tasks_collection.delete_many({"project_id": project_id})
         return True
 
-    def restore_project(self, project_id: str, user_id: int, user_role: str) -> Optional[Project]:
+    def restore_project(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:
         if user_role != self.settings.role_hr:
             return None
 
