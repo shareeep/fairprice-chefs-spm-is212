@@ -1,16 +1,20 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from config import get_settings
 
 
 class ProjectMember(BaseModel):
-    user_id: int
+    user_id: str
     user_name: str
     role: str = Field(..., pattern=r"^(staff|manager)$")
     added_date: datetime = Field(default_factory=datetime.utcnow)
+
+    @field_validator("user_id", mode="before")
+    def _user_id_to_str(cls, v):
+        return str(v) if v is not None else v
 
 
 class ProjectCreate(BaseModel):
@@ -30,22 +34,28 @@ class Project(BaseModel):
     name: str
     description: str
     status: str
-    owner_id: int
+    owner_id: str
     owner_name: str
+    # project type: "regular" or "personal" (default: "regular")
+    type: str = Field(default="regular", pattern=r"^(regular|personal)$")
     members: List[ProjectMember] = Field(default_factory=list)
     created_date: datetime
     updated_date: datetime
     deleted: bool = False
     deletion_date: Optional[datetime] = None
     permanent_deletion_date: Optional[datetime] = None
-    created_by: int
-    updated_by: int
+    created_by: str
+    updated_by: str
 
     model_config = {
         "ser_json_timedelta": "iso8601",
         "ser_json_bytes": "base64",
         "json_encoders": {datetime: lambda v: v.isoformat() + "Z"},
     }
+
+    @field_validator("owner_id", "created_by", "updated_by", mode="before")
+    def _ids_to_str(cls, v):
+        return str(v) if v is not None else v
 
     @property
     def member_count(self) -> int:
@@ -55,13 +65,21 @@ class Project(BaseModel):
     def is_deleted(self) -> bool:
         return self.deleted
 
-    def can_access(self, user_id: int, user_role: str) -> bool:
+    @property
+    def is_personal(self) -> bool:
+        return (self.type or "").lower() == "personal"
+
+    def can_access(self, user_id: str, user_role: str) -> bool:
         """Check if user can access this project"""
         settings = get_settings()
 
         # HR/Admin can access everything
         if user_role == settings.role_hr:
             return True
+
+        # Personal projects: only owner (and HR above) can access
+        if self.is_personal:
+            return self.owner_id == user_id
 
         # Managers can access their own projects
         if user_role == settings.role_manager and self.owner_id == user_id:
@@ -73,12 +91,17 @@ class Project(BaseModel):
 
         return False
 
-    def can_modify(self, user_id: int, user_role: str) -> bool:
+    def can_modify(self, user_id: str, user_role: str) -> bool:
         """Check if user can modify this project"""
         settings = get_settings()
 
         # HR/Admin can modify everything
         if user_role == settings.role_hr:
+            return True
+
+        # Personal projects: owners can modify their own personal project
+        # (Deletion restrictions handled in service layer)
+        if self.is_personal and self.owner_id == user_id:
             return True
 
         # Managers can modify their own projects

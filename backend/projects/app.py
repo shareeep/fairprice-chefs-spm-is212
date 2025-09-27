@@ -20,7 +20,6 @@ def create_app() -> Flask:
     # Init DB and Auth middleware
     # (modules are created in subsequent steps)
     from utils.db import init_db  # type: ignore
-    from middleware.auth import auth_middleware  # type: ignore
     from routes.projects import projects_bp  # type: ignore
 
     # Allow tests to provide their own mock DB without connecting to real Mongo
@@ -34,7 +33,7 @@ def create_app() -> Flask:
         # Tests will assign app.mongo_db themselves
         setattr(app, "mongo_db", None)
 
-    auth_middleware(app)
+    # Note: JWT auth is enforced per-route via decorators in auth_helper.py
 
     # Blueprints
     app.register_blueprint(projects_bp, url_prefix="/api/projects")
