@@ -134,6 +134,106 @@ export const initialProjects: Project[] = [
     ]
   },
   {
+    project_id: "PRJ-LONG-TASKS",
+    name: "E-commerce Platform Overhaul",
+    description: "Complete redesign and rebuild of the e-commerce platform with modern architecture, improved performance, and enhanced user experience. This is a large-scale project with multiple phases and extensive task list.",
+    status: "active",
+    owner_id: 12,
+    owner_name: "Jennifer Martinez",
+    members: [
+      { user_id: 13, user_name: "Alex Thompson", role: "staff", added_date: "2025-09-01T00:00:00Z" },
+      { user_id: 14, user_name: "Maria Rodriguez", role: "staff", added_date: "2025-09-02T00:00:00Z" },
+      { user_id: 15, user_name: "David Kim", role: "manager", added_date: "2025-09-01T00:00:00Z" },
+      { user_id: 16, user_name: "Sarah Wilson", role: "staff", added_date: "2025-09-03T00:00:00Z" }
+    ],
+    created_date: "2025-09-01T00:00:00Z",
+    updated_date: "2025-09-26T00:00:00Z",
+    task_count: 8,
+    member_count: 4,
+    tasks: [
+      {
+        task_id: "TSK-LONG-001",
+        title: "Requirements gathering and analysis",
+        description: "Conduct comprehensive requirements analysis with stakeholders, document business rules, and create detailed functional specifications for the new platform.",
+        status: "done",
+        priority: "high",
+        assignee: "Jennifer Martinez",
+        due_date: "2025-09-10T00:00:00Z",
+        created_date: "2025-09-01T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-002",
+        title: "Database schema design and migration planning",
+        description: "Design optimized database schema for improved performance, plan data migration strategy from legacy system, and create backup procedures.",
+        status: "done",
+        priority: "urgent",
+        assignee: "David Kim",
+        due_date: "2025-09-15T00:00:00Z",
+        created_date: "2025-09-02T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-003",
+        title: "UI/UX design system and wireframes",
+        description: "Create comprehensive design system with components library, design responsive wireframes for all user journeys, and conduct usability testing sessions.",
+        status: "in_progress",
+        priority: "high",
+        assignee: "Sarah Wilson",
+        due_date: "2025-09-30T00:00:00Z",
+        created_date: "2025-09-05T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-004",
+        title: "Backend API development and documentation",
+        description: "Develop RESTful APIs for all business logic, implement authentication and authorization, create comprehensive API documentation with examples.",
+        status: "in_progress",
+        priority: "high",
+        assignee: "Alex Thompson",
+        due_date: "2025-10-15T00:00:00Z",
+        created_date: "2025-09-08T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-005",
+        title: "Frontend React components and state management",
+        description: "Build reusable React components following design system, implement state management with Redux Toolkit, and ensure responsive design across all devices.",
+        status: "in_progress",
+        priority: "medium",
+        assignee: "Maria Rodriguez",
+        due_date: "2025-10-20T00:00:00Z",
+        created_date: "2025-09-12T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-006",
+        title: "Payment gateway integration and security audit",
+        description: "Integrate multiple payment providers (Stripe, PayPal, Apple Pay), implement fraud detection, and conduct comprehensive security audit of payment flows.",
+        status: "todo",
+        priority: "urgent",
+        assignee: "David Kim",
+        due_date: "2025-10-25T00:00:00Z",
+        created_date: "2025-09-15T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-007",
+        title: "Performance optimization and caching strategy",
+        description: "Implement Redis caching, optimize database queries, set up CDN for static assets, and conduct load testing to ensure platform can handle peak traffic.",
+        status: "todo",
+        priority: "medium",
+        assignee: "Alex Thompson",
+        due_date: "2025-11-01T00:00:00Z",
+        created_date: "2025-09-18T00:00:00Z"
+      },
+      {
+        task_id: "TSK-LONG-008",
+        title: "Testing, deployment, and monitoring setup",
+        description: "Write comprehensive test suites (unit, integration, e2e), set up CI/CD pipelines, configure monitoring and alerting, and prepare production deployment strategy.",
+        status: "todo",
+        priority: "medium",
+        assignee: "Sarah Wilson",
+        due_date: "2025-11-10T00:00:00Z",
+        created_date: "2025-09-20T00:00:00Z"
+      }
+    ]
+  },
+  {
     project_id: "PRJ-J1K2L3",
     name: "Database Migration",
     description: "Migrate from legacy database to modern cloud-based solution with improved performance",
