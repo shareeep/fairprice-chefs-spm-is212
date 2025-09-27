@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 // import projectsApi from '@/services/projectsApi'; // API removed for frontend development
 import type { Project } from '@/types/project';
-import { initialProjects } from '@/data/mockProjects';
+import { initialProjects, filterProjectsByRole, canCreateProject, canEditProject, canDeleteProject } from '@/data/mockProjects';
+import { useAuth } from '@/hooks/useAuth';
 
 export interface UseProjectsReturn {
   projects: Project[];
@@ -13,6 +14,10 @@ export interface UseProjectsReturn {
   loadProjects: () => Promise<void>;
   createProject: (name: string, description: string) => Promise<void>;
   updateProject: (projectId: string, name: string, description: string, status: string) => Promise<void>;
+  // RBAC helper functions
+  canUserCreateProjects: boolean;
+  canUserEditProject: (project: Project) => boolean;
+  canUserDeleteProject: (project: Project) => boolean;
 }
 
 export const useProjects = (): UseProjectsReturn => {
@@ -20,6 +25,9 @@ export const useProjects = (): UseProjectsReturn => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Get current authenticated user for RBAC
+  const { user } = useAuth();
 
   const loadProjects = useCallback(async () => {
     try {
@@ -29,14 +37,32 @@ export const useProjects = (): UseProjectsReturn => {
       // Simulate API loading delay (reduced for better UX with skeleton)
       await new Promise(resolve => setTimeout(resolve, 800));
       
-      // Use mock data instead of API call
-      setProjects(initialProjects);
+      // Apply RBAC filtering based on current user (frontend layer)
+      console.log('🔍 User Debug from useProjects:', {
+        user: user,
+        userId: user?.id,
+        userRole: user?.role,
+        userType: typeof user,
+        hasId: !!user?.id,
+        hasRole: !!user?.role
+      });
       
-      if (!selectedProject && initialProjects.length > 0) {
-        setSelectedProject(initialProjects[0]);
+      let filteredProjects = initialProjects;
+      if (user?.id && user?.role) {
+        filteredProjects = filterProjectsByRole(initialProjects, { id: user.id, role: user.role });
+        console.log(`🔐 RBAC: ${user.role} user can see ${filteredProjects.length}/${initialProjects.length} projects`);
+      } else {
+        console.log('⚠️ No authenticated user with valid role - showing no projects');
+        filteredProjects = [];
       }
       
-      console.log('✅ Mock projects loaded successfully');
+      setProjects(filteredProjects);
+      
+      if (!selectedProject && filteredProjects.length > 0) {
+        setSelectedProject(filteredProjects[0]);
+      }
+      
+      console.log('✅ RBAC-filtered projects loaded successfully');
     } catch (err) {
       console.error('Failed to load projects:', err);
       setError(err instanceof Error ? err.message : 'Failed to load projects');
@@ -44,23 +70,28 @@ export const useProjects = (): UseProjectsReturn => {
     } finally {
       setLoading(false);
     }
-  }, [selectedProject]);
+  }, [user, selectedProject]);
 
   const createProject = useCallback(async (name: string, description: string) => {
-    if (!name.trim()) return;
+    if (!name.trim() || !user?.id || !user?.role) return;
+    
+    // Check RBAC permission
+    if (!canCreateProject(user.role)) {
+      throw new Error(`${user.role} users are not authorized to create projects`);
+    }
     
     try {
       // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 300));
       
-      // Create new project with mock data
+      // Create new project with current user as owner
       const newProject: Project = {
         project_id: `PRJ-${Date.now()}`, // Simple ID generation
         name: name.trim(),
         description: description.trim(),
         status: 'active',
-        owner_id: 1, // Mock user ID
-        owner_name: 'Current User', // Mock user name
+        owner_id: user.id, // Use authenticated user ID
+        owner_name: user.username || user.email, // Use authenticated user name
         members: [],
         created_date: new Date().toISOString(),
         updated_date: new Date().toISOString(),
@@ -68,13 +99,13 @@ export const useProjects = (): UseProjectsReturn => {
       };
       
       setProjects(prev => [...prev, newProject]);
-      console.log('✅ Mock project created:', newProject.name);
+      console.log(`✅ RBAC: ${user.role} created project:`, newProject.name);
       
     } catch (err) {
       console.error('Failed to create project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to create project');
     }
-  }, []);
+  }, [user?.id, user?.role, user?.username, user?.email]);
 
   const updateProject = useCallback(async (
     projectId: string, 
@@ -82,7 +113,18 @@ export const useProjects = (): UseProjectsReturn => {
     description: string, 
     status: string
   ) => {
-    if (!name.trim()) return;
+    if (!name.trim() || !user?.id || !user?.role) return;
+    
+    // Find the project to check RBAC permissions
+    const projectToUpdate = projects.find(p => p.project_id === projectId);
+    if (!projectToUpdate) {
+      throw new Error('Project not found');
+    }
+    
+    // Check RBAC permission
+    if (!canEditProject(projectToUpdate, user.role)) {
+      throw new Error(`${user.role} users are not authorized to edit this project`);
+    }
     
     try {
       // Simulate API delay
@@ -113,13 +155,26 @@ export const useProjects = (): UseProjectsReturn => {
         } : null);
       }
       
-      console.log('✅ Mock project updated:', name);
+      console.log(`✅ RBAC: ${user.role} updated project:`, name);
       
     } catch (err) {
       console.error('Failed to update project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to update project');
     }
-  }, [selectedProject]);
+  }, [projects, selectedProject, user?.id, user?.role]);
+
+  // RBAC helper functions for components
+  const canUserCreateProjects = user?.role ? canCreateProject(user.role) : false;
+  
+  const canUserEditProject = useCallback((project: Project): boolean => {
+    if (!user?.role) return false;
+    return canEditProject(project, user.role);
+  }, [user?.role]);
+  
+  const canUserDeleteProject = useCallback((project: Project): boolean => {
+    if (!user?.role) return false;
+    return canDeleteProject(project, user.role);
+  }, [user?.role]);
 
   return {
     projects,
@@ -131,5 +186,9 @@ export const useProjects = (): UseProjectsReturn => {
     loadProjects,
     createProject,
     updateProject,
+    // RBAC helpers
+    canUserCreateProjects,
+    canUserEditProject,
+    canUserDeleteProject,
   };
 };

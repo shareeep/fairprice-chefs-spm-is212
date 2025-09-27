@@ -1,6 +1,6 @@
 // Type definitions for projects and related entities
 export interface ProjectMember {
-  user_id: number;
+  user_id: string; // Changed to string for Supabase UUID compatibility
   user_name: string;
   role: "staff" | "manager" | "admin" | "hr";
   added_date: string;
@@ -22,7 +22,7 @@ export interface Project {
   name: string;
   description: string;
   status: "active" | "completed" | "on_hold" | "cancelled";
-  owner_id: number;
+  owner_id: string; // Changed to string for Supabase UUID compatibility
   owner_name: string;
   members: ProjectMember[];
   created_date: string;
