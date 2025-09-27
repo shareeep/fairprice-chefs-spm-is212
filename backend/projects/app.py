@@ -4,9 +4,8 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
 
-# Local imports (files will be added next)
+# Local imports
 # utils.db: init_db(app) sets up Mongo client and stores in app context
-# middleware.auth: auth_middleware(app) extracts X-User-Id and X-User-Role
 # routes.projects: projects_bp registers /api/projects endpoints
 def create_app() -> Flask:
     load_dotenv()
@@ -17,8 +16,8 @@ def create_app() -> Flask:
     # CORS (allow frontend dev)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-    # Init DB and Auth middleware
-    # (modules are created in subsequent steps)
+    # Init DB
+    # (JWT auth is enforced per-route via decorators in auth_helper.py)
     from utils.db import init_db  # type: ignore
     from routes.projects import projects_bp  # type: ignore
 
