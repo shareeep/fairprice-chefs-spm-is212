@@ -20,6 +20,7 @@ const Navigation = () => {
   const location = useLocation();
   const { user, logout, loading } = useAuth();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -36,6 +37,11 @@ const Navigation = () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   const navigationItems = [
     {
@@ -89,10 +95,10 @@ const Navigation = () => {
 
   return (
     <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          {/* Left side - Logo and main navigation */}
-          <div className="flex items-center">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16">
+          {/* Left side - Logo */}
+          <div className="flex items-center flex-1">
             {/* Logo/Brand */}
             <div className="flex-shrink-0 flex items-center">
               <button 
@@ -132,7 +138,7 @@ const Navigation = () => {
           </div>
 
           {/* Right side - Actions and profile */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-1 sm:space-x-3">
             {/* Notifications */}
             <Button
               variant="ghost"
@@ -159,7 +165,7 @@ const Navigation = () => {
                 <span className="hidden sm:block text-sm font-medium">
                   {loading ? 'Loading...' : getUserDisplayName()}
                 </span>
-                <ChevronDown className="w-3 h-3" />
+                <ChevronDown className="w-3 h-3 hidden sm:block" />
               </Button>
 
               {/* Profile Dropdown */}
@@ -204,6 +210,7 @@ const Navigation = () => {
               <Button
                 variant="ghost"
                 size="sm"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
               >
                 <Menu className="w-5 h-5" />
@@ -213,30 +220,35 @@ const Navigation = () => {
         </div>
       </div>
 
-      {/* Mobile Navigation (hidden by default, would need state management for mobile menu) */}
-      <div className="md:hidden border-t border-slate-200">
-        <div className="px-4 py-3 space-y-1">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = isActivePage(item.path);
-            
-            return (
-              <button
-                key={item.name}
-                onClick={() => handleNavigation(item.path)}
-                className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-blue-50 text-blue-700 border border-blue-200"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                <Icon className="w-4 h-4 mr-3" />
-                {item.name}
-              </button>
-            );
-          })}
+      {/* Mobile Navigation - Collapsible */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-200 bg-white">
+          <div className="px-4 py-3 space-y-1">
+            {navigationItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = isActivePage(item.path);
+              
+              return (
+                <button
+                  key={item.name}
+                  onClick={() => {
+                    handleNavigation(item.path);
+                    setIsMobileMenuOpen(false); // Close menu after navigation
+                  }}
+                  className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-blue-50 text-blue-700 border border-blue-200"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 mr-3" />
+                  {item.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </nav>
   );
 };
