@@ -53,6 +53,11 @@ Add to `.env`:
 SUPABASE_JWT_SECRET=your_jwt_secret_here
 ```
 
+### 7. Shared Auth Import Fallback (recommended)
+- Projects prefers using the shared decoder provided by the Auth service when running in Docker.
+- The compose file mounts `./auth` at `/app/shared/auth`, enabling import of `shared.auth.supabase_auth.get_user_from_token`.
+- In `projects/supabase_auth.py`, the code first tries to import the shared decoder and gracefully falls back to the local decoder in standalone/local development. No configuration changes are needed for this behavior.
+
 ## That's It!
 
 The main changes are:
