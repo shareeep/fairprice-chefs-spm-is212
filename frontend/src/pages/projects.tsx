@@ -11,6 +11,7 @@ import { ProjectStats } from '@/components/projects/ProjectStats';
 import { TaskList } from '@/components/projects/TaskList';
 import { ProjectsHeader } from '@/components/projects/ProjectsHeader';
 import { ProjectDetailSkeleton, ProjectSidebarSkeleton } from '@/components/projects/ProjectDetailSkeleton';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -207,8 +208,11 @@ export default function Projects() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
+          <span className="text-slate-700">
+            {showMobileProjectsList ? 'Back to Project' : 'View Projects'}
+          </span>
           {selectedProject && !showMobileProjectsList && (
-            <span className="text-slate-600 truncate">{selectedProject.name}</span>
+            <span className="text-slate-500 truncate">• {selectedProject.name}</span>
           )}
         </button>
       </div>
@@ -239,7 +243,7 @@ export default function Projects() {
             // Show skeleton while loading initial data
             <ProjectDetailSkeleton />
           ) : selectedProject ? (
-            <div className="w-full h-full overflow-y-auto bg-slate-50">
+            <ScrollArea className="w-full h-full bg-slate-50">
               {/* Project Header - Scrolls with content */}
               <div className="bg-white p-4 md:p-6 border-b border-slate-200">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-4">
@@ -286,7 +290,7 @@ export default function Projects() {
                   onCreateTask={createDemoTask}
                 />
               </div>
-            </div>
+            </ScrollArea>
           ) : (
             // No project selected state
             <div className="flex items-center justify-center h-full">
