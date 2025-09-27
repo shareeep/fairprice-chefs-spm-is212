@@ -36,12 +36,6 @@ export default function Projects() {
     updateProject,
   } = useProjects();
 
-  // WebSocket functionality removed for now - focusing on frontend with mock data
-  // const { sendJsonMessage, readyState, connectionStatus } = useProjectWebSocket(
-  //   selectedProject,
-  //   setSelectedProject,
-  //   setProjects
-  // );
 
   // Custom project selection handler that updates URL without page refresh
   const handleProjectSelect = (project: Project) => {
@@ -82,25 +76,6 @@ export default function Projects() {
     }
   }, [searchParams, projects, selectedProject, setSelectedProject, setSearchParams]);
 
-  // // Create task via WebSocket - REMOVED for now
-  // const createTaskViaWebSocket = (taskData: {
-  //   title: string;
-  //   description: string;
-  //   priority: 'low' | 'medium' | 'high' | 'urgent';
-  //   assignee?: string;
-  //   due_date?: string;
-  // }) => {
-  //   if (readyState === ReadyState.OPEN && selectedProject) {
-  //     sendJsonMessage({
-  //       type: 'create_task',
-  //       data: {
-  //         project_id: selectedProject.project_id,
-  //         ...taskData,
-  //       },
-  //       timestamp: new Date().toISOString(),
-  //     });
-  //   }
-  // };
 
   // Mock task creation for frontend development
   const createDemoTask = () => {
@@ -165,15 +140,6 @@ export default function Projects() {
       console.error('❌ Failed to update project:', err);
     }
   };
-
-  // const createDemoTask = () => {
-  //   createTaskViaWebSocket({
-  //     title: `New Task ${Date.now()}`,
-  //     description: "Task created via WebSocket",
-  //     priority: "medium",
-  //     assignee: "Demo User"
-  //   });
-  // };
 
   // Show error screen only for actual errors
   if (error) {
