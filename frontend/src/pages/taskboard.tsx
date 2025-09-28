@@ -17,12 +17,33 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
 import { supabase } from '@/lib/supabase';
 
-const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App","694e630b-3cf0-4f7d-ace6-93517ff85307"];
-const USERS = ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb", "0c797077-ce33-46c9-817a-6964fa2b67ea", "user003", "user004", "user005"];
-
+// const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App","banana"];
 export default function TaskBoard() {
   const { user } = useAuth();
-  const currentUserId = user.id; 
+  const currentUserId = user.id;
+  const currentUserRole = user.role;
+  const [USERS, setUsers] = React.useState([]);
+  const [PROJECTS, setProjects] = React.useState([]);
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
+      .then(res => res.json())
+      .then(data => setUsers(data))
+      .catch(err => console.error(err));
+  }, [currentUserRole, currentUserId]);
+
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5769//projects/by-user/${currentUserId}`)
+      .then(res => res.json())
+      .then(data => setProjects(data.projects || []))
+      .catch(err => console.error(err));
+  }, [currentUserId]);
+
+  const PROJARR = Object.entries(PROJECTS).map(([id, name]) => ({
+    project_id: id,
+    name
+  }));
 
   const { filtered, query, setQuery, onDragEnd, onDelete } =
     useTaskBoard(currentUserId);
@@ -98,15 +119,13 @@ export default function TaskBoard() {
         console.log("Task created successfully:", json);
   
         // 2. Add members to project
-        return fetch(`http://localhost:5000/api/projects/${newProject}/members/by-ids`, {
+        return fetch(`http://localhost:5769/add_members/${newProject}`, {
           method: "POST",
           headers: { 
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            user_ids: membersArray,
-            default_role: "staff", // or "manager"
+            user_ids: membersArray
           }),
         });
       })
@@ -330,19 +349,37 @@ export default function TaskBoard() {
                 </Select>
               </div>
               <div>
-                <Label>Project</Label>
-                <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>{PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                </Select>
+              <Label>Project</Label>
+<Select
+  value={newProject} 
+  onValueChange={(v) => setNewProject(v)} 
+>
+  <SelectTrigger>
+    <SelectValue placeholder="Select project" />
+  </SelectTrigger>
+  <SelectContent>
+  {PROJARR.map((p) => (
+    <SelectItem key={p.project_id} value={p.project_id}>
+      {p.name}
+    </SelectItem>
+  ))}
+</SelectContent>
+</Select>
               </div>
             </div>
       
             <div>
-              
-              <Label>Assigned Users</Label>
-              <UserMultiSelect value={newAssignees} onChange={setNewAssignees} options={USERS} placeholder="Search users…" /> 
-            </div>
+  <Label>Assigned Users</Label>
+  <UserMultiSelect
+    value={newAssignees}
+    onChange={setNewAssignees}
+    options={USERS.map(u => ({
+      value: u.user_id,                  
+      label: `${u.username} – ${u.department}` 
+    }))}
+    placeholder="Search users…"
+  />
+</div>
 
             <div><Label htmlFor="tags">Tags (comma-separated)</Label>
               <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
@@ -392,7 +429,13 @@ export default function TaskBoard() {
                 <Label>Project</Label>
                 <Select value={editDraft?.project ?? PROJECTS[0]} onValueChange={(v) => setEditDraft((d) => (d ? { ...d, project: v } : d))}>
                   <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>{PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <SelectContent>
+  {PROJARR.map((p) => (
+    <SelectItem key={p.project_id} value={p.project_id}>
+      {p.name}
+    </SelectItem>
+  ))}
+</SelectContent>
                 </Select>
               </div>
             </div>
@@ -401,11 +444,14 @@ export default function TaskBoard() {
   <div>
     <Label>Assigned Users</Label>
     <UserMultiSelect
-      value={editAssignees}
-      onChange={setEditAssignees}
-      options={USERS}
-      placeholder="Search users…"
-    />
+    value={newAssignees}
+    onChange={setNewAssignees}
+    options={USERS.map(u => ({
+      value: u.user_id,                  
+      label: `${u.username} – ${u.department}` 
+    }))}
+    placeholder="Search users…"
+  />
   </div>
 )}
 
@@ -432,17 +478,28 @@ export default function TaskBoard() {
 }
 
 function UserMultiSelect({
-  value, onChange, options, placeholder
-}: { value: string[]; onChange: (v: string[]) => void; options: string[]; placeholder?: string;}) {
+  value,
+  onChange,
+  options,
+  placeholder
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  options: { value: string; label: string }[];
+  placeholder?: string;
+}) {
   const [open, setOpen] = useState(false);
-  function toggleUser(u: string) { onChange(value.includes(u) ? value.filter((x) => x !== u) : [...value, u]); }
+
+  function toggleUser(val: string) {
+    onChange(value.includes(val) ? value.filter((x) => x !== val) : [...value, val]);
+  }
 
   return (
     <div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" role="combobox" className="w-full justify-between">
-            {value.length ? `${value.length} selected` : "Select users"}
+            {value.length ? `${value.length} selected` : (placeholder || "Select users")}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[320px] p-0">
@@ -452,9 +509,14 @@ function UserMultiSelect({
             <CommandList>
               <CommandGroup>
                 {options.map((u) => (
-                  <CommandItem key={u} onSelect={() => toggleUser(u)}>
-                    <div className={cn("mr-2 h-3 w-3 rounded border", value.includes(u) ? "bg-black" : "bg-transparent")} />
-                    {u}
+                  <CommandItem key={u.value} onSelect={() => toggleUser(u.value)}>
+                    <div
+                      className={cn(
+                        "mr-2 h-3 w-3 rounded border",
+                        value.includes(u.value) ? "bg-black" : "bg-transparent"
+                      )}
+                    />
+                    {u.label}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -464,14 +526,24 @@ function UserMultiSelect({
       </Popover>
       {!!value.length && (
         <div className="mt-2 flex flex-wrap gap-1">
-          {value.map((u) => (
-            <span key={u} className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2 py-0.5 text-xs">
-              {u}
-              <button className="text-black/60 hover:text-black" onClick={() => onChange(value.filter((x) => x !== u))} aria-label={`remove ${u}`}>
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
+          {value.map((val) => {
+            const opt = options.find((o) => o.value === val);
+            return (
+              <span
+                key={val}
+                className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2 py-0.5 text-xs"
+              >
+                {opt?.label ?? val}
+                <button
+                  className="text-black/60 hover:text-black"
+                  onClick={() => onChange(value.filter((x) => x !== val))}
+                  aria-label={`remove ${val}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            );
+          })}
         </div>
       )}
     </div>

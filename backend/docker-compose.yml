@@ -2,6 +2,17 @@ version: '3.8'
 
 services:
 
+  misc-service:
+    build:
+      context: ./temp_service
+      dockerfile: Dockerfile  
+    container_name: misc-service
+    ports:
+      - "5769:5769"
+    env_file:
+      - .env
+    restart: unless-stopped
+
   users-service:
     build:
       context: ./users            # directory where Dockerfile is
