@@ -94,10 +94,49 @@ def list_projects(user_data):
             limit=limit
         )
 
+        # Support both Pydantic Project instances and dict fallbacks (from legacy/seed normalization)
+        def _to_jsonable(doc):
+            from datetime import datetime
+            out = dict(doc)
+            # Remove Mongo ObjectId that is not JSON serializable
+            out.pop("_id", None)
+            # Normalize datetimes to ISO strings
+            for k in ("created_date", "updated_date", "deletion_date", "permanent_deletion_date"):
+                v = out.get(k)
+                if isinstance(v, datetime):
+                    out[k] = v.isoformat() + "Z"
+            # Normalize members' added_date
+            members = out.get("members")
+            if isinstance(members, list):
+                fixed = []
+                for m in members:
+                    if isinstance(m, dict):
+                        mv = m.get("added_date")
+                        if isinstance(mv, datetime):
+                            m = {**m, "added_date": mv.isoformat() + "Z"}
+                    fixed.append(m)
+                out["members"] = fixed
+            # Ensure simple strings for type/status if missing
+            t = (out.get("type") or "regular")
+            out["type"] = str(t).lower()
+            s = (out.get("status") or "active")
+            out["status"] = str(s).lower()
+            return out
+
+        projects_payload = []
+        for item in result["projects"]:
+            if hasattr(item, "model_dump"):
+                projects_payload.append(item.model_dump(mode="json"))
+            elif isinstance(item, dict):
+                projects_payload.append(_to_jsonable(item))
+            else:
+                # Skip unknown item types
+                continue
+
         return jsonify({
             "success": True,
             "data": {
-                "projects": [p.model_dump(mode="json") for p in result["projects"]],
+                "projects": projects_payload,
                 "pagination": result["pagination"]
             }
         }), 200
