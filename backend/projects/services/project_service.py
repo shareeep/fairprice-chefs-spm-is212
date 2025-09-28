@@ -60,24 +60,23 @@ class ProjectService:
     def get_or_create_personal_project(self, owner_id: str, owner_name: Optional[str] = None) -> Project:
         """
         Get the personal project for a user, or create it if it doesn't exist.
-
+    
         Rules:
-        - project_id format: PERSONAL-{user_id}
+        - project_id format: OWN-XXXXXX
         - type: 'personal'
         - no members list; only owner and HR can access
         """
-        project_id = f"PERSONAL-{owner_id}"
-
-        # Return existing if found
-        doc = self.collection.find_one({"project_id": project_id})
+        # Return existing if found (by owner and type)
+        doc = self.collection.find_one({"owner_id": owner_id, "type": "personal"})
         if doc:
             try:
                 return Project(**doc)
             except ValidationError:
                 # Malformed legacy doc; fall through to recreate
                 pass
-
+    
         now = datetime.utcnow()
+        project_id = generate_project_id(is_personal=True)
         project_doc = {
             "project_id": project_id,
             "name": "Personal Tasks",
@@ -95,13 +94,13 @@ class ProjectService:
             "created_by": owner_id,
             "updated_by": owner_id,
         }
-
+    
         try:
             self.collection.insert_one(project_doc)
             return Project(**project_doc)
         except DuplicateKeyError:
-            # Race: created concurrently; fetch and return
-            existing = self.collection.find_one({"project_id": project_id})
+            # Race: created concurrently; fetch and return by owner/type
+            existing = self.collection.find_one({"owner_id": owner_id, "type": "personal"})
             if not existing:
                 raise
             return Project(**existing)
@@ -286,7 +285,14 @@ class ProjectService:
             },
         )
 
-        self.tasks_collection.delete_many({"project_id": project_id})
+        self.tasks_collection.delete_many(
+            {
+                "$or": [
+                    {"project_id": project_id},
+                    {"project": project_id},
+                ]
+            }
+        )
         return True
 
     def restore_project(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:

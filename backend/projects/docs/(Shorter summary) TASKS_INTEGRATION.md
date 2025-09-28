@@ -23,7 +23,7 @@ MONGODB_DB=fairprice_db
 ## Data Model Notes
 
 Project fields (relevant)
-- project_id: string (example: PRJ-XXXXXX or PERSONAL-{user_id})
+- project_id: string (example: PRJ-XXXXXX or OWN-XXXXXX)
 - type: "regular" or "personal" (default "regular")
 - owner_id, owner_name
 - members: [{ user_id, user_name, role: "staff"|"manager" }]
@@ -31,7 +31,7 @@ Project fields (relevant)
 
 Rules
 - Personal projects:
-  - ID = PERSONAL-{user_id}
+  - ID = OWN-XXXXXX
   - type = "personal"
   - Only the owner (and HR) can access
   - No members can be added
@@ -58,7 +58,7 @@ Response 200
 {
   "success": true,
   "data": {
-    "project_id": "PERSONAL-<user_id>",
+    "project_id": "OWN-XXXXXX",
     "type": "personal",
     ...
   }
@@ -142,7 +142,7 @@ Response 200
 {
   "success": true,
   "message": "Personal project deletion initiated",
-  "data": { "project_id": "PERSONAL-<user_id>" }
+  "data": { "project_id": "OWN-XXXXXX" }
 }
 
 curl example

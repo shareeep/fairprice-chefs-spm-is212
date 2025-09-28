@@ -18,7 +18,7 @@ Roles
 - staff: membership projects + personal project
 
 Personal Projects
-- ID: PERSONAL-{user_id}
+- ID: OWN-XXXXXX
 - type: personal
 - Only owner and HR can access
 - Cannot add members

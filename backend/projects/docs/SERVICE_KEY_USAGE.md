@@ -58,7 +58,7 @@ Typical usage from Tasks
   - POST {PROJECTS_BASE_URL}/internal/projects/personal/{user_id}/delete
   - Headers: X-Service-Key: {SERVICE_API_KEY}
 - Response:
-  - { "success": true, "message": "...", "data": { "project_id": "PERSONAL-{user_id}" } }
+  - { "success": true, "message": "...", "data": { "project_id": "OWN-XXXXXX" } }
 
 Minimal Python examples (Tasks service)
 
