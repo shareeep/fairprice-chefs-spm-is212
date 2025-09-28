@@ -46,7 +46,12 @@ export default function TaskBoard() {
     name
   }));
 
-  console.log(PROJARR)
+  const projectMap = React.useMemo(() => {
+    const map: Record<string,string> = {};
+    PROJARR.forEach(p => { map[p.project_id] = p.name; });
+    return map;
+  }, [PROJARR]);
+
 
   React.useEffect(() => {
     // remove ownerId from assignees when owner changes
@@ -252,6 +257,7 @@ export default function TaskBoard() {
   onOpen={setOpenTask}
   onDeleteClick={() => onDelete(t.taskId)}
   canDelete={currentUserId === t.creatorId}
+  projectMap={projectMap}
 />
                                 </div>
                               )}
@@ -308,7 +314,15 @@ export default function TaskBoard() {
 
     <div className="mt-2 space-y-1 text-sm">
       {openTask?.priority && <div>Priority: {openTask.priority}</div>}
-      {openTask?.project && <div>Project: {openTask.project}</div>}
+      {openTask?.project && (
+    <div>
+      Project:{" "}
+      {
+        PROJARR.find(p => p.project_id === openTask.project)?.name 
+        ?? openTask.project
+      }
+    </div>
+  )}
       {!!openTask?.assigned_users?.length && (
         <div>
           Assignees:{" "}
