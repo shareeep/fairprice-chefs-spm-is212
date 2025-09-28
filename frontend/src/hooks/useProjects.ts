@@ -54,9 +54,30 @@ export const useProjects = (): UseProjectsReturn => {
         // Non-fatal: continue to load projects even if ensure call fails
       }
 
-      // Load with a bigger page size to ensure newly created projects appear
-      const res = await projectsApi.getProjects({ limit: 100 });
-      const list = Array.isArray(res.projects) ? res.projects : [];
+      // Strategy: probe for total, then fetch using a dynamic page size
+      // 1) Cheap probe to get total accessible projects
+      const probe = await projectsApi.getProjects({ page: 1, limit: 1 });
+      const total = Math.max(0, probe.pagination?.total ?? 0);
+
+      // 2) Choose an effective page size (bounded by backend max_limit=100)
+      const perPage = Math.min(100, Math.max(1, total || 1));
+
+      // 3) Fetch all pages based on total count
+      const first = await projectsApi.getProjects({ page: 1, limit: perPage });
+      let list: Project[] = Array.isArray(first.projects) ? [...first.projects] : [];
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
+
+      for (let p = 2; p <= totalPages; p++) {
+        const next = await projectsApi.getProjects({ page: p, limit: perPage });
+        if (Array.isArray(next.projects)) {
+          list.push(...next.projects);
+        }
+      }
+
+      // 4) Deduplicate in case of overlaps and sort newest-first
+      const uniqueMap = new Map<string, Project>(list.map(p => [p.project_id, p]));
+      list = Array.from(uniqueMap.values());
+
 
       // Sort newest first (by created_date) so newly created projects show at the top
       list.sort((a, b) => {

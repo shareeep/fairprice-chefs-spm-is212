@@ -9,12 +9,19 @@ from config import get_settings
 class ProjectMember(BaseModel):
     user_id: str
     user_name: str
-    role: str = Field(..., pattern=r"^(staff|manager)$")
+    # Accept broader roles to avoid rejecting legacy/seeded data (kept lowercase convention)
+    role: str = Field(..., pattern=r"^(staff|manager|hr|admin)$")
     added_date: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator("user_id", mode="before")
     def _user_id_to_str(cls, v):
         return str(v) if v is not None else v
+
+    @field_validator("role", mode="before")
+    def _normalize_role(cls, v):
+        # Normalize to lowercase and coerce unknown roles to 'staff' (safe default)
+        s = str(v).lower() if v is not None else "staff"
+        return s if s in {"staff", "manager", "hr", "admin"} else "staff"
 
 
 class ProjectCreate(BaseModel):
@@ -85,11 +92,14 @@ class Project(BaseModel):
         if self.is_personal:
             return self.owner_id == user_id
 
-        # Managers can access their own projects
-        if user_role == settings.role_manager and self.owner_id == user_id:
-            return True
+        # Managers can access projects they own OR where they are members
+        if user_role == settings.role_manager:
+            if self.owner_id == user_id:
+                return True
+            if any(m.user_id == user_id for m in self.members):
+                return True
 
-        # Staff can access projects they're members of
+        # Staff can access projects they're members of (and personal handled above)
         if user_role == settings.role_staff:
             return any(m.user_id == user_id for m in self.members)
 

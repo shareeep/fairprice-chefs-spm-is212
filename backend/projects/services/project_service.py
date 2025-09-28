@@ -114,44 +114,140 @@ class ProjectService:
         page: int = 1,
         limit: int = 20,
     ) -> dict:
-        query: dict = {}
+        # Build query robustly, including docs where "deleted" field may be missing
+        and_clauses: list[dict] = []
 
         if not include_deleted:
-            query["deleted"] = False
+            and_clauses.append({
+                "$or": [
+                    {"deleted": False},
+                    {"deleted": {"$exists": False}}
+                ]
+            })
 
         if status:
-            query["status"] = status
+            and_clauses.append({"status": status})
 
+        # Role access filters
         if user_role == self.settings.role_hr:
-            pass
+            role_clause = {}  # HR sees everything (subject to deleted filter)
         elif user_role == self.settings.role_manager:
-            # Managers should see projects they own, ones they are members of, and their personal project
-            query["$or"] = [
-                {"owner_id": user_id},
-                {"members.user_id": user_id},
-                {"owner_id": user_id, "type": "personal"},
-            ]
+            # Managers: own projects, membership projects, and personal
+            role_clause = {
+                "$or": [
+                    {"owner_id": user_id},
+                    {"members.user_id": user_id},
+                    {"owner_id": user_id, "type": "personal"},
+                ]
+            }
         else:
-            # Staff should see projects they are members of OR their own personal project
-            query["$or"] = [
-                {"members.user_id": user_id},
-                {"owner_id": user_id, "type": "personal"},
-            ]
+            # Staff: membership projects and personal
+            role_clause = {
+                "$or": [
+                    {"members.user_id": user_id},
+                    {"owner_id": user_id, "type": "personal"},
+                ]
+            }
+
+        if role_clause:
+            and_clauses.append(role_clause)
+
+        if len(and_clauses) == 0:
+            query: dict = {}
+        elif len(and_clauses) == 1:
+            query = and_clauses[0]
+        else:
+            query = {"$and": and_clauses}
 
         total = self.collection.count_documents(query)
-
+ 
         skip = (page - 1) * limit
-        cursor = self.collection.find(query).skip(skip).limit(limit)
-
+        # Sort deterministically so page 1 always shows the most recent projects
+        cursor = (
+            self.collection
+            .find(query)
+            .sort("created_date", -1)  # newest first
+            .skip(skip)
+            .limit(limit)
+        )
+ 
         projects = []
         for doc in cursor:
             try:
                 project = Project(**doc)
             except ValidationError:
-                # Skip legacy or malformed documents that don't match the current schema
-                continue
-            if project.can_access(user_id, user_role):
-                projects.append(project)
+                # Attempt to sanitize legacy/seed data (roles casing, missing fields) before skipping
+                try:
+                    # Normalize members list
+                    members = doc.get("members", [])
+                    if isinstance(members, list):
+                        fixed_members = []
+                        for m in members:
+                            if isinstance(m, dict):
+                                uid = str(m.get("user_id", "") or "")
+                                uname = str(m.get("user_name", f"User {uid}") if uid else m.get("user_name", ""))
+                                role = str(m.get("role", "staff") or "staff").lower()
+                                if role not in {"staff", "manager", "hr", "admin"}:
+                                    role = "staff"
+                                fixed = {
+                                    "user_id": uid,
+                                    "user_name": uname,
+                                    "role": role,
+                                }
+                                # Preserve added_date if present
+                                if "added_date" in m:
+                                    fixed["added_date"] = m["added_date"]
+                                fixed_members.append(fixed)
+                            elif isinstance(m, str):
+                                # Legacy shape: members is array of user_id strings
+                                uid = str(m)
+                                fixed_members.append({
+                                    "user_id": uid,
+                                    "user_name": f"User {uid}",
+                                    "role": "staff",
+                                })
+                            else:
+                                # Unsupported member shape; skip safely
+                                continue
+                        doc["members"] = fixed_members
+
+                    # Ensure type and status are strings with sensible defaults
+                    t = doc.get("type", "regular") or "regular"
+                    doc["type"] = str(t).lower()
+                    if doc["type"] not in {"regular", "personal"}:
+                        doc["type"] = "regular"
+
+                    # Re-try validation after normalization
+                    project = Project(**doc)
+                except ValidationError:
+                    # Final fallback: include legacy doc if user has raw access
+                    try:
+                        uid = str(doc.get("owner_id", "") or "")
+                        pid = str(doc.get("project_id", "") or "")
+                        ptype = str(doc.get("type", "") or "").lower()
+                        is_personal = (ptype == "personal") or pid.startswith("OWN-")
+                        raw_members = doc.get("members") or []
+                        has_membership = any(str(getattr(m, "get", lambda k, d=None: d)("user_id", "")) == user_id
+                                             if isinstance(m, dict) else False
+                                             for m in raw_members)
+                        allowed = False
+                        if user_role == self.settings.role_hr:
+                            allowed = True
+                        elif is_personal:
+                            allowed = (uid == user_id)
+                        elif user_role == self.settings.role_manager:
+                            allowed = (uid == user_id) or has_membership
+                        elif user_role == self.settings.role_staff:
+                            allowed = has_membership
+                        if allowed:
+                            projects.append(doc)  # allow dict fallback; route handles dicts
+                            continue
+                    except Exception:
+                        pass
+                    continue
+            if hasattr(project, "can_access"):
+                if project.can_access(user_id, user_role):
+                    projects.append(project)
 
         pages = (total + limit - 1) // limit
 
@@ -183,8 +279,48 @@ class ProjectService:
         try:
             project = Project(**doc)
         except ValidationError:
-            # Document exists but is malformed for current schema; treat as not found to avoid 500s
-            return None
+            # Normalize legacy/seed data (e.g., members as strings) then retry
+            try:
+                # Normalize members: accept list of dicts or list of user_id strings
+                members = doc.get("members", [])
+                if isinstance(members, list):
+                    fixed_members = []
+                    for m in members:
+                        if isinstance(m, dict):
+                            uid = str(m.get("user_id", "") or "")
+                            uname = str(m.get("user_name", f"User {uid}") if uid else m.get("user_name", ""))
+                            role = str(m.get("role", "staff") or "staff").lower()
+                            if role not in {"staff", "manager", "hr", "admin"}:
+                                role = "staff"
+                            fixed = {
+                                "user_id": uid,
+                                "user_name": uname,
+                                "role": role,
+                            }
+                            if "added_date" in m:
+                                fixed["added_date"] = m["added_date"]
+                            fixed_members.append(fixed)
+                        elif isinstance(m, str):
+                            uid = str(m)
+                            fixed_members.append({
+                                "user_id": uid,
+                                "user_name": f"User {uid}",
+                                "role": "staff",
+                            })
+                        else:
+                            continue
+                    doc["members"] = fixed_members
+
+                # Ensure simple strings for type/status with defaults
+                t = doc.get("type", "regular") or "regular"
+                doc["type"] = str(t).lower()
+                s = doc.get("status", "active") or "active"
+                doc["status"] = str(s).lower()
+
+                project = Project(**doc)
+            except ValidationError:
+                return None
+
         if not project.can_access(user_id, user_role):
             return None
 
