@@ -1,9 +1,6 @@
 import type { Project } from '@/types/project';
-
-// API configuration - use relative paths for proxy to work
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'; // This will be proxied to http://localhost:5000/api by Vite
-const DEFAULT_USER_ID = import.meta.env.VITE_DEFAULT_USER_ID || '20001';
-const DEFAULT_USER_ROLE = import.meta.env.VITE_DEFAULT_USER_ROLE || 'manager';
+import { supabase } from '@/lib/supabase';
+import { projectRoutes, getServiceUrl } from '@/services/apiRoutes';
 
 export interface CreateProjectData {
   name: string;
@@ -26,100 +23,138 @@ export interface ProjectsResponse {
   };
 }
 
-// API Service Class
+type ApiError = {
+  code?: string;
+  message?: string;
+};
+
+type ApiEnvelope<T> = {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: ApiError;
+};
+
+function isEnvelope<T>(v: unknown): v is ApiEnvelope<T> {
+  return typeof v === 'object' && v !== null && 'success' in (v as Record<string, unknown>);
+}
+
 export class ProjectsApiService {
-  private getHeaders(): Record<string, string> {
+  private base = getServiceUrl('projects'); // '' in dev (Vite proxy), full URL in prod if configured
+
+  private async getHeaders(): Promise<Record<string, string>> {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) {
+      throw new Error('Authentication required. Please log in.');
+    }
     return {
       'Content-Type': 'application/json',
-      'X-User-Id': DEFAULT_USER_ID,
-      'X-User-Role': DEFAULT_USER_ROLE,
+      'Authorization': `Bearer ${token}`,
     };
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error?.message || `HTTP error ${response.status}`);
+      // Try to extract a structured error from body
+      const errBody: unknown = await response.json().catch(() => ({}));
+      if (isEnvelope<unknown>(errBody) && errBody.error?.message) {
+        throw new Error(errBody.error.message);
+      }
+      throw new Error(`HTTP error ${response.status}`);
     }
-    const data = await response.json();
-    if (!data.success) {
-      throw new Error(data.error?.message || 'Request failed');
+
+    const json: unknown = await response.json().catch(() => ({}));
+
+    // Backend typically returns { success, data? }
+    if (isEnvelope<T>(json)) {
+      if (json.success === false) {
+        throw new Error(json.error?.message || 'Request failed');
+      }
+      // For endpoints without data (e.g., create returns only message), this will be undefined which is fine for void
+      return (json.data as T);
     }
-    // The backend returns data in a nested structure: { success: true, data: { projects: [...] } }
-    return data.data || data;
+
+    // In case a raw object (not wrapped) is returned
+    return json as T;
   }
 
-  /**
-   * Get all projects for the current user
-   */
-  async getProjects(): Promise<ProjectsResponse> {
-    const response = await fetch(`${API_BASE_URL}/projects/`, {
+  // GET /api/projects
+  async getProjects(opts?: { page?: number; limit?: number; status?: string; include_deleted?: boolean }): Promise<ProjectsResponse> {
+    // Flask route is defined with a trailing slash ("/"), so call "/api/projects/" to avoid a redirect that may drop Authorization
+    const params = new URLSearchParams();
+    if (opts?.page) params.set('page', String(opts.page));
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    if (opts?.status) params.set('status', String(opts.status));
+    if (opts?.include_deleted) params.set('include_deleted', 'true');
+    const qs = params.toString();
+    const url = `${this.base}${projectRoutes.list}/${qs ? `?${qs}` : ''}`;
+
+    const response = await fetch(url, {
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
     });
     return this.handleResponse<ProjectsResponse>(response);
   }
 
-  /**
-   * Get a specific project by ID
-   */
+  // GET /api/projects/:id
   async getProject(projectId: string): Promise<Project> {
-    const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    const response = await fetch(`${this.base}${projectRoutes.get(projectId)}`, {
       method: 'GET',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
     });
     return this.handleResponse<Project>(response);
   }
 
-  /**
-   * Create a new project
-   */
-  async createProject(projectData: CreateProjectData): Promise<Project> {
-    const response = await fetch(`${API_BASE_URL}/projects/`, {
+  // POST /api/projects
+  // Backend returns only success/message; no data payload expected
+  async createProject(projectData: CreateProjectData): Promise<void> {
+    // Create endpoint also lives at "/api/projects/" (trailing slash). Avoid redirect to preserve Authorization header.
+    const response = await fetch(`${this.base}${projectRoutes.create}/`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       body: JSON.stringify(projectData),
     });
-    return this.handleResponse<Project>(response);
+    return this.handleResponse<void>(response);
   }
 
-  /**
-   * Update an existing project
-   */
+  // PUT /api/projects/:id
   async updateProject(projectId: string, updates: UpdateProjectData): Promise<Project> {
-    const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    const response = await fetch(`${this.base}${projectRoutes.update(projectId)}`, {
       method: 'PUT',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       body: JSON.stringify(updates),
     });
     return this.handleResponse<Project>(response);
   }
 
-  /**
-   * Delete a project (soft delete)
-   */
+  // DELETE /api/projects/:id
   async deleteProject(projectId: string): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    const response = await fetch(`${this.base}${projectRoutes.delete(projectId)}`, {
       method: 'DELETE',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
     });
     return this.handleResponse<void>(response);
   }
 
-  /**
-   * Restore a deleted project (HR/Admin only)
-   */
+  // POST /api/projects/:id/restore (HR only)
   async restoreProject(projectId: string): Promise<Project> {
-    const response = await fetch(`${API_BASE_URL}/projects/${projectId}/restore`, {
+    const response = await fetch(`${this.base}/api/projects/${projectId}/restore`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
+    });
+    return this.handleResponse<Project>(response);
+  }
+
+  // POST /api/projects/personal (idempotent; ensures personal project exists)
+  async ensurePersonalProject(): Promise<Project> {
+    const response = await fetch(`${this.base}/api/projects/personal`, {
+      method: 'POST',
+      headers: await this.getHeaders(),
     });
     return this.handleResponse<Project>(response);
   }
 }
 
-// Default instance for easy importing
 export const projectsApi = new ProjectsApiService();
-
-// Default export
 export default projectsApi;

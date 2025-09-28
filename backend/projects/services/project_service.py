@@ -197,9 +197,13 @@ class ProjectService:
         if not project or not project.can_modify(user_id, user_role):
             return None
 
+        # Build update payload (allow only specific fields)
+        payload = update_data.model_dump(exclude_unset=True)
+        allowed = {k: v for k, v in payload.items() if k in {"name", "description", "status"}}
+ 
         update_dict = {"updated_date": datetime.utcnow(), "updated_by": user_id}
-        update_dict.update(update_data.dict(exclude_unset=True))
-
+        update_dict.update(allowed)
+ 
         self.collection.update_one({"project_id": project_id}, {"$set": update_dict})
 
         return self.get_project_by_id(project_id, user_id, user_role)
