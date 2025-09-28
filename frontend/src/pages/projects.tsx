@@ -38,6 +38,13 @@ export default function Projects() {
     createProject,
     updateProject,
     deleteProject,
+    loadProjectDetails,
+    projectLimit,
+    setProjectLimit,
+    totalProjects,
+    isPrefetching,
+    prefetchDone,
+    prefetchCount,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,
@@ -45,6 +52,14 @@ export default function Projects() {
 
   const canCreate = canUserCreateProjects;
   const canEdit = selectedProject ? canUserEditProject(selectedProject) : false;
+
+  // Change number of projects to load and refresh list (also updates task counts)
+  const handleProjectLimitChange = (limit: number) => {
+    // 0 means 'All'
+    const safe = limit === 0 ? 0 : Math.min(100, Math.max(1, limit));
+    setProjectLimit(safe);
+    void loadProjects(safe);
+  };
 
 
   // Custom project selection handler that updates URL without page refresh
@@ -62,6 +77,8 @@ export default function Projects() {
     setSearchParams({ selected: project.project_id }, { replace: true });
     // Hide mobile projects list after selection
     setShowMobileProjectsList(false);
+    // Load detailed project (with tasks) in background
+    void loadProjectDetails(project.project_id);
   };
 
   // Load projects on mount
@@ -77,14 +94,16 @@ export default function Projects() {
       if (project && (!selectedProject || selectedProject.project_id !== project.project_id)) {
         console.log('🔗 Loading project from URL:', project.name);
         setSelectedProject(project);
+        void loadProjectDetails(project.project_id);
       }
     } else if (projects.length > 0 && !selectedProject) {
       // Auto-select first project if none selected and no URL param
       console.log('🎯 Auto-selecting first project:', projects[0].name);
       setSelectedProject(projects[0]);
       setSearchParams({ selected: projects[0].project_id }, { replace: true });
+      void loadProjectDetails(projects[0].project_id);
     }
-  }, [searchParams, projects, selectedProject, setSelectedProject, setSearchParams]);
+  }, [searchParams, projects, selectedProject, setSelectedProject, setSearchParams, loadProjectDetails]);
 
 
   // Mock task creation for frontend development
@@ -230,6 +249,12 @@ export default function Projects() {
               onNewProject={() => setShowNewProjectDialog(true)}
               canCreate={canCreate}
               createDisabledReason={!canCreate ? 'Only managers or HR can create projects' : undefined}
+              projectLimit={projectLimit}
+              onChangeProjectLimit={handleProjectLimitChange}
+              totalProjects={totalProjects}
+              isPrefetching={isPrefetching}
+              prefetchDone={prefetchDone}
+              prefetchCount={prefetchCount}
             />
           )}
         </div>

@@ -81,7 +81,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks }) => {
                   {task.due_date && (
                     <span>Due: {task.due_date}</span>
                   )}
-                  <span>Created: {new Date(task.created_date).toLocaleDateString()}</span>
+                  <span>Created: {new Date(task.datetime_created || task.created_date).toLocaleDateString()}</span>
                   {task.tags && (
                     <span className="text-blue-600">Tags: {task.tags}</span>
                   )}

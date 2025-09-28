@@ -10,10 +10,20 @@ export interface UseProjectsReturn {
   setSelectedProject: React.Dispatch<React.SetStateAction<Project | null>>;
   loading: boolean;
   error: string | null;
-  loadProjects: () => Promise<void>;
+  // Load projects with optional limit override (0 means ALL pages)
+  loadProjects: (limit?: number) => Promise<void>;
   createProject: (name: string, description: string) => Promise<void>;
   updateProject: (projectId: string, name: string, description: string, status: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
+  loadProjectDetails: (projectId: string) => Promise<Project | null>;
+  // Controls for sidebar filter
+  projectLimit: number;
+  setProjectLimit: React.Dispatch<React.SetStateAction<number>>;
+  totalProjects: number;
+  // Prefetch progress for task counts
+  isPrefetching: boolean;
+  prefetchDone: number;
+  prefetchCount: number;
   // RBAC helper functions
   canUserCreateProjects: boolean;
   canUserEditProject: (project: Project) => boolean;
@@ -26,6 +36,11 @@ export const useProjects = (): UseProjectsReturn => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [projectLimit, setProjectLimit] = useState<number>(20);
+  const [totalProjects, setTotalProjects] = useState<number>(0);
+  const [isPrefetching, setIsPrefetching] = useState<boolean>(false);
+  const [prefetchDone, setPrefetchDone] = useState<number>(0);
+  const [prefetchCount, setPrefetchCount] = useState<number>(0);
 
   // Current authenticated user (role/id for RBAC)
   const { user, getToken } = useAuth();
@@ -34,7 +49,7 @@ export const useProjects = (): UseProjectsReturn => {
   const isPersonal = (p: Project) =>
     (p.type && p.type.toLowerCase() === 'personal') || (p.project_id || '').startsWith('OWN-');
 
-  const loadProjects = useCallback(async () => {
+  const loadProjects = useCallback(async (overrideLimit?: number) => {
     try {
       setLoading(true);
       setError(null);
@@ -54,27 +69,38 @@ export const useProjects = (): UseProjectsReturn => {
         // Non-fatal: continue to load projects even if ensure call fails
       }
 
-      // Strategy: probe for total, then fetch using a dynamic page size
-      // 1) Cheap probe to get total accessible projects
-      const probe = await projectsApi.getProjects({ page: 1, limit: 1 });
-      const total = Math.max(0, probe.pagination?.total ?? 0);
-
-      // 2) Choose an effective page size (bounded by backend max_limit=100)
-      const perPage = Math.min(100, Math.max(1, total || 1));
-
-      // 3) Fetch all pages based on total count
-      const first = await projectsApi.getProjects({ page: 1, limit: perPage });
-      let list: Project[] = Array.isArray(first.projects) ? [...first.projects] : [];
-      const totalPages = Math.max(1, Math.ceil(total / perPage));
-
-      for (let p = 2; p <= totalPages; p++) {
-        const next = await projectsApi.getProjects({ page: p, limit: perPage });
-        if (Array.isArray(next.projects)) {
-          list.push(...next.projects);
-        }
+      // Probe total for display and potential "All" loads
+      let total = 0;
+      try {
+        const probe = await projectsApi.getProjects({ page: 1, limit: 1 });
+        total = Math.max(0, probe.pagination?.total ?? 0);
+        setTotalProjects(total);
+      } catch {
+        setTotalProjects(0);
       }
 
-      // 4) Deduplicate in case of overlaps and sort newest-first
+      // Respect user-selected project limit (bounded by backend max_limit=100), 0 means ALL pages
+      const perPage = 100; // Load in batches of 100
+      const loadAll = (overrideLimit ?? projectLimit) === 0;
+      const limit = overrideLimit ?? projectLimit;
+
+      let list: Project[] = [];
+
+      if (loadAll) {
+        const totalPages = Math.max(1, Math.ceil(total / perPage));
+        for (let p = 1; p <= totalPages; p++) {
+          const pageData = await projectsApi.getProjects({ page: p, limit: perPage });
+          if (Array.isArray(pageData.projects)) {
+            list.push(...pageData.projects);
+          }
+        }
+      } else {
+        // Fetch only the first page with desired limit
+        const first = await projectsApi.getProjects({ page: 1, limit: limit });
+        list = Array.isArray(first.projects) ? [...first.projects] : [];
+      }
+
+      // Deduplicate (defensive) and sort newest-first
       const uniqueMap = new Map<string, Project>(list.map(p => [p.project_id, p]));
       list = Array.from(uniqueMap.values());
 
@@ -99,6 +125,52 @@ export const useProjects = (): UseProjectsReturn => {
       } else if (list.length > 0) {
         setSelectedProject(list[0]);
       }
+
+      // Background prefetch: enrich projects with tasks so counts show without clicking
+      (async () => {
+        try {
+          const selectedLimit = overrideLimit ?? projectLimit;
+          const toPrefetch = list.slice(0, selectedLimit === 0 ? list.length : Math.min(selectedLimit, list.length));
+
+          setIsPrefetching(true);
+          setPrefetchCount(toPrefetch.length);
+          setPrefetchDone(0);
+
+          const batchSize = 20;
+          for (let i = 0; i < toPrefetch.length; i += batchSize) {
+            const batch = toPrefetch.slice(i, i + batchSize);
+            const results = await Promise.allSettled(
+              batch.map(p => projectsApi.getProject(p.project_id))
+            );
+
+            setProjects(prev => {
+              if (!Array.isArray(prev) || prev.length === 0) return prev;
+              const map = new Map(prev.map(p => [p.project_id, p]));
+              let changed = false;
+
+              for (const r of results) {
+                if (r.status === 'fulfilled' && r.value) {
+                  const det = r.value as Project;
+                  const cur = map.get(det.project_id);
+                  if (cur) {
+                    // Only update tasks to keep list item fields stable
+                    map.set(det.project_id, { ...cur, tasks: det.tasks });
+                    changed = true;
+                  }
+                }
+              }
+
+              return changed ? Array.from(map.values()) : prev;
+            });
+
+            setPrefetchDone(d => Math.min(d + batch.length, toPrefetch.length));
+          }
+        } catch {
+          // Non-fatal; ignore background prefetch errors
+        } finally {
+          setIsPrefetching(false);
+        }
+      })();
     } catch (err) {
       console.error('Failed to load projects:', err);
       setError(err instanceof Error ? err.message : 'Failed to load projects');
@@ -106,7 +178,7 @@ export const useProjects = (): UseProjectsReturn => {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, role, getToken]);
+  }, [user?.id, role, getToken, projectLimit]);
 
   const createProject = useCallback(async (name: string, description: string) => {
     if (!name.trim()) return;
@@ -163,6 +235,36 @@ export const useProjects = (): UseProjectsReturn => {
     }
   }, [selectedProject, loadProjects]);
 
+  // Load full project details (including tasks) and update selection/list
+  const loadProjectDetails = useCallback(async (projectId: string): Promise<Project | null> => {
+    try {
+      const detailed = await projectsApi.getProject(projectId);
+
+      // Update projects array entry if present
+      setProjects(prev => {
+        if (!Array.isArray(prev) || prev.length === 0) return prev;
+        const idx = prev.findIndex(p => p.project_id === projectId);
+        if (idx === -1) return prev;
+        const copy = [...prev];
+        copy[idx] = { ...detailed };
+        return copy;
+      });
+
+      // Update selectedProject if currently selected matches
+      setSelectedProject(prev => {
+        if (prev && prev.project_id === projectId) {
+          return { ...detailed };
+        }
+        return prev;
+      });
+
+      return detailed;
+    } catch (err) {
+      console.error('Failed to load project details:', err);
+      return null;
+    }
+  }, [setProjects, setSelectedProject]);
+
   // RBAC helpers (frontend hints; backend is authoritative)
   const canUserCreateProjects = role === 'hr' || role === 'manager';
 
@@ -207,6 +309,13 @@ export const useProjects = (): UseProjectsReturn => {
     createProject,
     updateProject,
     deleteProject,
+    loadProjectDetails,
+    projectLimit,
+    setProjectLimit,
+    totalProjects,
+    isPrefetching,
+    prefetchDone,
+    prefetchCount,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,
