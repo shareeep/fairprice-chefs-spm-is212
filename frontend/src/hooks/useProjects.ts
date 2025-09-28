@@ -147,10 +147,9 @@ export const useProjects = (): UseProjectsReturn => {
 
   const canUserEditProject = useCallback((project: Project): boolean => {
     if (!role) return false;
+    // Align UI with backend route: only HR or Manager (owner) can edit
     if (role === 'hr') return true;
     if (role === 'manager' && project.owner_id === user?.id) return true;
-    // Personal projects: owner can edit (backend allows CRU for personal)
-    if (isPersonal(project) && project.owner_id === user?.id) return true;
     return false;
   }, [role, user?.id]);
 

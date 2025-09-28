@@ -8,6 +8,8 @@ interface ProjectSidebarProps {
   selectedProject: Project | null;
   onProjectSelect: (project: Project) => void;
   onNewProject: () => void;
+  canCreate?: boolean;
+  createDisabledReason?: string;
 }
 
 export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -15,15 +17,23 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   selectedProject,
   onProjectSelect,
   onNewProject,
+  canCreate = true,
+  createDisabledReason,
 }) => {
   return (
     <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] md:h-full">
       <div className="p-4 border-b border-slate-200 flex-shrink-0">
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-semibold text-slate-900">All Projects</h2>
-          <button 
+          <button
             onClick={onNewProject}
-            className="text-xs px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+            disabled={!canCreate}
+            title={!canCreate ? (createDisabledReason || 'Only managers or HR can create projects') : undefined}
+            className={`text-xs px-2 py-1 rounded ${
+              !canCreate
+                ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                : 'bg-blue-600 text-white hover:bg-blue-700'
+            }`}
           >
             + New
           </button>
