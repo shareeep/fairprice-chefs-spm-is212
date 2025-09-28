@@ -128,9 +128,22 @@ def get_project(user_data, project_id):
         if not project:
             return jsonify({"error": {"code": "PROJECT_NOT_FOUND", "message": "Project not found"}}), 404
 
+        # Also include tasks for this project (dynamic, no denormalized IDs stored)
+        query = {
+            "$or": [
+                {"project_id": project_id},
+                {"project": project_id}
+            ]
+        }
+        cursor = service.tasks_collection.find(query, {"_id": 0})
+        tasks = list(cursor)
+
+        project_json = project.model_dump(mode="json")
+        project_json["tasks"] = tasks
+
         return jsonify({
             "success": True,
-            "data": project.model_dump(mode="json")
+            "data": project_json
         }), 200
 
     except Exception:
@@ -237,7 +250,7 @@ def restore_project(user_data, project_id):
 def get_or_create_personal_project(user_data):
     """
     Get or create the caller's personal project.
-    - ID format: PERSONAL-{user_id}
+    - ID format: OWN-XXXXXX
     - type: 'personal'
     """
     try:
@@ -389,7 +402,12 @@ def service_delete_personal_project(user_id):
         return jsonify({"error": {"code": "UNAUTHORIZED", "message": "Invalid or missing service key"}}), 401
     try:
         service = ProjectService()
-        project_id = f"PERSONAL-{user_id}"
+        # Personal projects now use random IDs (OWN-XXXXXX). Find by owner/type.
+        doc = service.collection.find_one({"owner_id": user_id, "type": "personal"})
+        if not doc:
+            return jsonify({"error": {"code": "PROJECT_NOT_FOUND", "message": "Personal project not found"}}), 404
+
+        project_id = doc.get("project_id")
 
         success = service.delete_project(
             project_id=project_id,
