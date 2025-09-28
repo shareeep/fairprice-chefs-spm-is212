@@ -7,14 +7,20 @@ export interface ProjectMember {
 }
 
 export interface Task {
-  task_id: string;
+  _id?: string; // MongoDB ObjectId (optional for new tasks)
+  taskId: string; // Our task ID (TSK-XXXXXX)
   title: string;
   description: string;
-  status: "todo" | "in_progress" | "done" | "blocked";
-  priority: "low" | "medium" | "high" | "urgent";
-  assignee?: string;
-  due_date?: string;
-  created_date: string;
+  status: "to_do" | "in_progress" | "done" | "blocked";
+  priority: "Low" | "Medium" | "High" | "Urgent"; // Capitalized to match their schema
+  creatorId: string; // User ID who created the task
+  ownerId: string; // User ID who owns the task
+  assigned_users: string[]; // Array of assigned user IDs
+  tags?: string; // Tags (optional)
+  project: string; // Project ID this task belongs to
+  due_date?: string; // Due date in DD-MM-YYYY format
+  created_date: string; // Creation date
+  datetime_created?: string; // ISO datetime when created (from their backend)
 }
 
 export interface Project {

@@ -63,7 +63,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
 
       <div className="space-y-3 pb-6">
         {tasks.map((task) => (
-          <div key={task.task_id} className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
+          <div key={task.taskId} className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
             <div className="flex flex-col">
               <div className="flex-1">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
@@ -73,21 +73,28 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
                       {formatTaskStatus(task.status)}
                     </span>
                     <span className={`px-2 py-1 rounded border text-xs font-medium ${getTaskPriorityColor(task.priority)}`}>
-                      {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+                      {task.priority}
                     </span>
                   </div>
                 </div>
                 <p className="text-sm text-slate-600 mb-3">{task.description}</p>
                 <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs text-slate-500">
-                  {task.assignee && (
+                  {task.assigned_users && task.assigned_users.length > 0 && (
                     <span className="truncate">
-                      Assigned to: <span className="font-medium">{task.assignee}</span>
+                      Assigned to: <span className="font-medium">
+                        {task.assigned_users.length === 1 
+                          ? task.assigned_users[0] 
+                          : `${task.assigned_users.length} users`}
+                      </span>
                     </span>
                   )}
                   {task.due_date && (
-                    <span>Due: {new Date(task.due_date).toLocaleDateString()}</span>
+                    <span>Due: {task.due_date}</span>
                   )}
                   <span>Created: {new Date(task.created_date).toLocaleDateString()}</span>
+                  {task.tags && (
+                    <span className="text-blue-600">Tags: {task.tags}</span>
+                  )}
                 </div>
               </div>
             </div>

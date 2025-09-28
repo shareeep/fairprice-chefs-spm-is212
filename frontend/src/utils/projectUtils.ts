@@ -39,12 +39,17 @@ export const formatStatus = (status: string): string => {
  */
 export const getTaskStatusColor = (status: string): string => {
   switch (status) {
-    case "todo": 
+    case "to_do": 
       return "text-slate-600 bg-slate-100";
     case "in_progress": 
       return "text-blue-600 bg-blue-100";
     case "done": 
       return "text-green-600 bg-green-100";
+    case "blocked":
+      return "text-red-600 bg-red-100";
+    // Legacy support
+    case "todo": 
+      return "text-slate-600 bg-slate-100";
     default: 
       return "text-red-600 bg-red-100";
   }
@@ -57,6 +62,13 @@ export const formatTaskStatus = (status: string): string => {
   switch (status) {
     case "in_progress": 
       return "In Progress";
+    case "to_do": 
+      return "To Do";
+    case "done":
+      return "Done";
+    case "blocked":
+      return "Blocked";
+    // Legacy support
     case "todo": 
       return "To Do";
     default: 
@@ -69,6 +81,15 @@ export const formatTaskStatus = (status: string): string => {
  */
 export const getTaskPriorityColor = (priority: string): string => {
   switch (priority) {
+    case "Urgent": 
+      return "text-red-600 border-red-200 bg-red-50";
+    case "High": 
+      return "text-orange-600 border-orange-200 bg-orange-50";
+    case "Medium": 
+      return "text-yellow-600 border-yellow-200 bg-yellow-50";
+    case "Low": 
+      return "text-green-600 border-green-200 bg-green-50";
+    // Legacy support for lowercase
     case "urgent": 
       return "text-red-600 border-red-200 bg-red-50";
     case "high": 

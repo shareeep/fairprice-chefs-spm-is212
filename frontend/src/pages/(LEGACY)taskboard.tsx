@@ -1,6 +1,5 @@
 //DEPRECIATED
 import React, { useEffect, useMemo, useState } from "react";
-import Topbar from "@/components/topbar";
 import TaskCard, { Task } from "@/components/taskcard";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { Button } from "@/components/ui/button";
@@ -276,8 +275,6 @@ export default function TaskBoard() {
 
   return (
     <div className="min-h-dvh bg-[#f5f6f8]">
-      <Topbar />
-
       <main className="max-w-[1200px] mx-auto px-6 py-6">
         <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Welcome Back, User 001!</h1>
 
