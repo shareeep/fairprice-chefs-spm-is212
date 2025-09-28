@@ -425,3 +425,126 @@ def service_delete_personal_project(user_id):
 
     except Exception:
         return jsonify({"error": {"code": "INTERNAL_ERROR", "message": "Failed to delete personal project"}}), 500
+
+@projects_bp.post("/<project_id>/members/by-ids")
+@require_any_role(['hr', 'manager', 'staff'])
+def add_members_by_ids(user_data, project_id):
+    """
+    Simple user-facing endpoint to add one or more members by user_id only.
+
+    SECURITY WARNING (for demo/school usage):
+    - This endpoint allows any authenticated user who can access the project to add other users as members.
+    - In production, you should restrict this to project owners/managers or keep it as a service-to-service endpoint.
+
+    Request body:
+      {
+        "user_ids": ["U1", "U2", ...],          # required, non-empty list of strings
+        "default_role": "staff" | "manager"     # optional (default: "staff")
+      }
+
+    Response:
+      {
+        "success": true,
+        "message": "Processed members",
+        "data": {
+          "added_count": &lt;int&gt;,
+          "results": [
+            { "user_id": "U1", "added": true|false },
+            ...
+          ],
+          "role_used": "staff" | "manager"
+        }
+      }
+    """
+    try:
+        # Parse and validate payload
+        payload = request.get_json() or {}
+        user_ids = payload.get("user_ids")
+        default_role = str(payload.get("default_role", "staff")).lower()
+
+        if not isinstance(user_ids, list) or len(user_ids) == 0:
+            return jsonify({
+                "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "user_ids (non-empty array) is required"
+                }
+            }), 400
+
+        if default_role not in {"staff", "manager"}:
+            return jsonify({
+                "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "default_role must be 'staff' or 'manager'"
+                }
+            }), 400
+
+        # Caller info (JWT already validated by decorator)
+        caller = {"user_id": user_data["id"], "role": user_data["role"]}
+
+        service = ProjectService()
+
+        # Minimal access check: caller must be able to access the project
+        project = service.get_project_by_id(
+            project_id=project_id,
+            user_id=caller["user_id"],
+            user_role=caller["role"]
+        )
+        if not project:
+            return jsonify({
+                "error": {
+                    "code": "PROJECT_NOT_FOUND",
+                    "message": "Project not found or access denied"
+                }
+            }), 404
+
+        results = []
+        added_count = 0
+
+        for raw_uid in user_ids:
+            uid = str(raw_uid).strip()
+            if not uid:
+                results.append({"user_id": str(raw_uid), "added": False, "error": "empty_user_id"})
+                continue
+
+            try:
+                # Auto-generate a display name; in real app, fetch from Users service
+                user_name = f"User {uid}"
+                added = service.add_member_if_not_exists(
+                    project_id=project_id,
+                    user_id=uid,
+                    user_name=user_name,
+                    role=default_role,
+                )
+                results.append({"user_id": uid, "added": added})
+                if added:
+                    added_count += 1
+            except ValueError as e:
+                # Personal projects or invalid role errors surface here
+                return jsonify({
+                    "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": str(e)
+                    }
+                }), 400
+            except Exception as e:
+                # Continue processing other IDs but record the error for this one
+                results.append({"user_id": uid, "added": False, "error": "internal_error"})
+                continue
+
+        return jsonify({
+            "success": True,
+            "message": "Processed members",
+            "data": {
+                "added_count": added_count,
+                "results": results,
+                "role_used": default_role
+            }
+        }), 200
+
+    except Exception:
+        return jsonify({
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "Failed to add members"
+            }
+        }), 500
