@@ -171,3 +171,38 @@ curl -X POST http://localhost:5000/api/projects/internal/projects/personal/USER1
 - Keep SERVICE_API_KEY secret (env only)
 - Service endpoints return 401 if key is missing/invalid
 - Personal projects cannot have members and cannot be deleted by the owner
+## New (User) Endpoint: Add members by user IDs (simple, demo)
+
+- Method/Path: POST /api/projects/{project_id}/members/by-ids
+- Who: hr, manager, staff (JWT)
+- Body:
+{
+  "user_ids": ["U1", "U2", "U3"],
+  "default_role": "staff"  // optional, "staff" | "manager" (default: "staff")
+}
+- Response (200):
+{
+  "success": true,
+  "message": "Processed members",
+  "data": {
+    "added_count": 2,
+    "results": [
+      { "user_id": "U1", "added": true },
+      { "user_id": "U2", "added": false },
+      { "user_id": "U3", "added": true }
+    ],
+    "role_used": "staff"
+  }
+}
+
+Notes
+- Implementation: [def add_members_by_ids()](backend/projects/routes/projects.py:431)
+- Access check uses [def get_project_by_id()](backend/projects/services/project_service.py:168) so caller must be able to access the project.
+- Idempotent add enforced by [def add_member_if_not_exists()](backend/projects/services/project_service.py:207) (checks on user_id).
+- For school/demo simplicity only. In production, restrict who can add members (owner/manager) or keep it service-to-service.
+
+curl example
+curl -X POST "http://localhost:5000/api/projects/PRJ-ABC123/members/by-ids" \
+  -H "Authorization: Bearer $JWT" \
+  -H "Content-Type: application/json" \
+  -d '{ "user_ids": ["U1","U2"], "default_role": "staff" }'

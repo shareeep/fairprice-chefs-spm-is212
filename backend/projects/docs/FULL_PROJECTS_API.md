@@ -268,3 +268,43 @@ References in codebase
 - Routes/endpoints: backend/projects/routes/projects.py
 - Mongo/db: backend/projects/utils/db.py
 - Tasks integration doc: backend/projects/docs/TASKS_INTEGRATION.md
+------------------------------------------------------------
+
+12) Add Members by IDs (User — simple endpoint for school/demo)
+- Method/Path: POST /api/projects/{project_id}/members/by-ids
+- Who: hr, manager, staff (user JWT)
+- Body (JSON):
+{
+  "user_ids": ["U1", "U2", "U3"],
+  "default_role": "staff" // optional, "staff" | "manager" (default: "staff")
+}
+- Response (200):
+{
+  "success": true,
+  "message": "Processed members",
+  "data": {
+    "added_count": 2,
+    "results": [
+      { "user_id": "U1", "added": true },
+      { "user_id": "U2", "added": false },
+      { "user_id": "U3", "added": true }
+    ],
+    "role_used": "staff"
+  }
+}
+
+Behavior
+- Access check: Validates the calling user can access the project via [def get_project_by_id()](backend/projects/services/project_service.py:168).
+- Idempotent add per user_id via [def add_member_if_not_exists()](backend/projects/services/project_service.py:207).
+- Endpoint implementation: [def add_members_by_ids()](backend/projects/routes/projects.py:431).
+
+Security warning (important)
+- This is a simplified, user-facing endpoint intended for school/demo scenarios.
+- It allows any authenticated user who can access a project to add other users as members.
+- For production, restrict to project owners/managers, or use the service-only endpoint [def service_add_member()](backend/projects/routes/projects.py:269).
+
+curl example (Windows CMD caret escaping)
+curl -X POST "http://localhost:5000/api/projects/PRJ-ABC123/members/by-ids" ^
+  -H "Authorization: Bearer %JWT%" ^
+  -H "Content-Type: application/json" ^
+  -d "{ \"user_ids\": [\"U1\", \"U2\"], \"default_role\": \"staff\" }"
