@@ -36,7 +36,6 @@ class Project(BaseModel):
     status: str
     owner_id: str
     owner_name: str
-    # project type: "regular" or "personal" (default: "regular")
     type: str = Field(default="regular", pattern=r"^(regular|personal)$")
     members: List[ProjectMember] = Field(default_factory=list)
     created_date: datetime
@@ -67,7 +66,11 @@ class Project(BaseModel):
 
     @property
     def is_personal(self) -> bool:
-        return (self.type or "").lower() == "personal"
+        # Use both type field and ID prefix for validation
+        # Both should align for data integrity
+        type_is_personal = (self.type or "").lower() == "personal"
+        id_is_personal = self.project_id.startswith("OWN-")
+        return type_is_personal and id_is_personal
 
     def can_access(self, user_id: str, user_role: str) -> bool:
         """Check if user can access this project"""
@@ -111,7 +114,8 @@ class Project(BaseModel):
         return False
 
 
-def generate_project_id() -> str:
-    """Generate unique project ID: PRJ-XXXXXX"""
+def generate_project_id(is_personal: bool = False) -> str:
+    """Generate unique project ID: PRJ-XXXXXX for regular, OWN-XXXXXX for personal"""
     import uuid
-    return f"PRJ-{uuid.uuid4().hex[:6].upper()}"
+    prefix = "OWN" if is_personal else "PRJ"
+    return f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
