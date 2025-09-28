@@ -10,6 +10,12 @@ interface ProjectSidebarProps {
   onNewProject: () => void;
   canCreate?: boolean;
   createDisabledReason?: string;
+  projectLimit?: number;
+  onChangeProjectLimit?: (limit: number) => void;
+  totalProjects?: number;
+  isPrefetching?: boolean;
+  prefetchDone?: number;
+  prefetchCount?: number;
 }
 
 export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -19,6 +25,12 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   onNewProject,
   canCreate = true,
   createDisabledReason,
+  projectLimit = 20,
+  onChangeProjectLimit,
+  totalProjects = 0,
+  isPrefetching = false,
+  prefetchDone = 0,
+  prefetchCount = 0,
 }) => {
   return (
     <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] md:h-full">
@@ -39,6 +51,45 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           </button>
         </div>
         <p className="text-sm text-slate-600">Select a project to view details</p>
+
+        {/* Simple control to choose how many projects to load */}
+        <div className="mt-2 flex items-center gap-2">
+          <label className="text-xs text-slate-600">Show</label>
+          <select
+            value={projectLimit}
+            onChange={(e) => onChangeProjectLimit?.(parseInt(e.target.value, 10))}
+            className="text-xs border border-slate-300 rounded px-2 py-1 bg-white"
+          >
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={40}>40</option>
+            <option value={60}>60</option>
+            <option value={80}>80</option>
+            <option value={100}>100</option>
+            <option value={0}>All</option>
+          </select>
+          <span className="text-xs text-slate-500">
+            projects • total {totalProjects}
+          </span>
+        </div>
+        {projectLimit === 0 && (
+          <div className="mt-1 text-xs text-amber-600">
+            Loading all {totalProjects} projects may take longer.
+          </div>
+        )}
+        {isPrefetching && prefetchCount > 0 && (
+          <div className="mt-2">
+            <div className="h-1.5 w-full bg-slate-200 rounded">
+              <div
+                className="h-1.5 bg-blue-600 rounded"
+                style={{ width: `${Math.min(100, Math.round((prefetchDone / prefetchCount) * 100))}%` }}
+              />
+            </div>
+            <div className="mt-1 text-[10px] text-slate-500">
+              Loading task counts {prefetchDone}/{prefetchCount}
+            </div>
+          </div>
+        )}
       </div>
       
       <ScrollArea className="flex-1 min-h-0">
