@@ -2,13 +2,14 @@ import os
 from datetime import datetime
 from flask import Flask, jsonify
 from flask_cors import CORS
-from dotenv import load_dotenv
+from dotenv import load_dotenv, find_dotenv
 
 # Local imports
 # utils.db: init_db(app) sets up Mongo client and stores in app context
 # routes.projects: projects_bp registers /api/projects endpoints
 def create_app() -> Flask:
-    load_dotenv()
+    # Load .env from nearest path (e.g., backend/.env) even if CWD differs
+    load_dotenv(find_dotenv())
 
     app = Flask(__name__)
     app.config["JSON_SORT_KEYS"] = False

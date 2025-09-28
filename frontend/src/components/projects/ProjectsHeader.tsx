@@ -7,7 +7,7 @@ export const ProjectsHeader: React.FC = () => {
         <h1 className="text-lg font-semibold text-slate-900">Projects Dashboard</h1>
         <div className="flex items-center gap-2 text-sm">
           <div className="w-2 h-2 rounded-full bg-green-500"></div>
-          <span className="text-slate-600">Frontend Mock Mode</span>
+          <span className="text-slate-600">Live API</span>
         </div>
       </div>
     </div>
