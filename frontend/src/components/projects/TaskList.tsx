@@ -2,6 +2,7 @@ import React from 'react';
 // import { ReadyState } from 'react-use-websocket'; // WebSocket removed for now
 import type { Task } from '@/types/project';
 import { getTaskStatusColor, formatTaskStatus, getTaskPriorityColor } from '@/utils/projectUtils';
+import { AssignedUsers } from './AssignedUsers';
 
 interface TaskListProps {
   tasks?: Task[];
@@ -80,13 +81,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
                 <p className="text-sm text-slate-600 mb-3">{task.description}</p>
                 <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs text-slate-500">
                   {task.assigned_users && task.assigned_users.length > 0 && (
-                    <span className="truncate">
-                      Assigned to: <span className="font-medium">
-                        {task.assigned_users.length === 1 
-                          ? task.assigned_users[0] 
-                          : `${task.assigned_users.length} users`}
-                      </span>
-                    </span>
+                    <AssignedUsers userIds={task.assigned_users} />
                   )}
                   {task.due_date && (
                     <span>Due: {task.due_date}</span>
