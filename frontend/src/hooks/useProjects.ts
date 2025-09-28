@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
-// import projectsApi from '@/services/projectsApi'; // API removed for frontend development
 import type { Project } from '@/types/project';
-import { initialProjects, filterProjectsByRole, canCreateProject, canEditProject, canDeleteProject, isPersonalProject } from '@/data/mockProjects';
+import projectsApi from '@/services/projectsApi';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface UseProjectsReturn {
@@ -27,44 +26,58 @@ export const useProjects = (): UseProjectsReturn => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Get current authenticated user for RBAC
-  const { user } = useAuth();
+
+  // Current authenticated user (role/id for RBAC)
+  const { user, getToken } = useAuth();
+  const role = (user?.role || '').toString().toLowerCase();
+
+  const isPersonal = (p: Project) =>
+    (p.type && p.type.toLowerCase() === 'personal') || (p.project_id || '').startsWith('OWN-');
 
   const loadProjects = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      
-      // Simulate API loading delay (reduced for better UX with skeleton)
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      // Apply RBAC filtering based on current user (frontend layer)
-      console.log('🔍 User Debug from useProjects:', {
-        user: user,
-        userId: user?.id,
-        userRole: user?.role,
-        userType: typeof user,
-        hasId: !!user?.id,
-        hasRole: !!user?.role
+
+      // Ensure authenticated before calling backend
+      const token = await getToken();
+      if (!user?.id || !token) {
+        setProjects([]);
+        setLoading(false);
+        return;
+      }
+
+      // Ensure personal project exists (idempotent; safe to call)
+      try {
+        await projectsApi.ensurePersonalProject();
+      } catch {
+        // Non-fatal: continue to load projects even if ensure call fails
+      }
+
+      // Load with a bigger page size to ensure newly created projects appear
+      const res = await projectsApi.getProjects({ limit: 100 });
+      const list = Array.isArray(res.projects) ? res.projects : [];
+
+      // Sort newest first (by created_date) so newly created projects show at the top
+      list.sort((a, b) => {
+        const aTime = new Date(a.created_date).getTime();
+        const bTime = new Date(b.created_date).getTime();
+        return bTime - aTime;
       });
-      
-      let filteredProjects = initialProjects;
-      if (user?.id && user?.role) {
-        filteredProjects = filterProjectsByRole(initialProjects, { id: user.id, role: user.role });
-        console.log(`🔐 RBAC: ${user.role} user can see ${filteredProjects.length}/${initialProjects.length} projects`);
-      } else {
-        console.log('⚠️ No authenticated user with valid role - showing no projects');
-        filteredProjects = [];
+
+      setProjects(list);
+
+      // Keep selected project object in sync with backend data
+      if (selectedProject) {
+        const updated = list.find(p => p.project_id === selectedProject.project_id);
+        if (updated) {
+          setSelectedProject(updated);
+        } else if (list.length > 0) {
+          setSelectedProject(list[0]);
+        }
+      } else if (list.length > 0) {
+        setSelectedProject(list[0]);
       }
-      
-      setProjects(filteredProjects);
-      
-      if (!selectedProject && filteredProjects.length > 0) {
-        setSelectedProject(filteredProjects[0]);
-      }
-      
-      console.log('✅ RBAC-filtered projects loaded successfully');
     } catch (err) {
       console.error('Failed to load projects:', err);
       setError(err instanceof Error ? err.message : 'Failed to load projects');
@@ -72,169 +85,95 @@ export const useProjects = (): UseProjectsReturn => {
     } finally {
       setLoading(false);
     }
-  }, [user, selectedProject]);
+  }, [user?.id, role, getToken]);
 
   const createProject = useCallback(async (name: string, description: string) => {
-    if (!name.trim() || !user?.id || !user?.role) return;
-    
-    // Check RBAC permission
-    if (!canCreateProject(user.role)) {
-      throw new Error(`${user.role} users are not authorized to create projects`);
+    if (!name.trim()) return;
+
+    // Frontend RBAC hint (backend enforces real permissions)
+    if (!(role === 'hr' || role === 'manager')) {
+      throw new Error(`${role || 'user'} users are not authorized to create projects`);
     }
-    
+
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      // Create new project with current user as owner
-      const newProject: Project = {
-        project_id: `PRJ-${Date.now()}`, // Simple ID generation
-        name: name.trim(),
-        description: description.trim(),
-        status: 'active',
-        owner_id: user.id, // Use authenticated user ID
-        owner_name: user.username || user.email, // Use authenticated user name
-        type: 'regular', // Default to regular project type
-        members: [],
-        created_date: new Date().toISOString(),
-        updated_date: new Date().toISOString(),
-        deleted: false, // New projects are not deleted
-        deletion_date: undefined, // No deletion date
-        permanent_deletion_date: undefined, // No permanent deletion date
-        created_by: user.id, // Created by current user
-        updated_by: user.id, // Last updated by current user
-        tasks: []
-      };
-      
-      setProjects(prev => [...prev, newProject]);
-      console.log(`✅ RBAC: ${user.role} created project:`, newProject.name);
-      
+      await projectsApi.createProject({ name: name.trim(), description: description.trim() });
+      await loadProjects();
     } catch (err) {
       console.error('Failed to create project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to create project');
     }
-  }, [user?.id, user?.role, user?.username, user?.email]);
+  }, [role, loadProjects]);
 
   const updateProject = useCallback(async (
-    projectId: string, 
-    name: string, 
-    description: string, 
+    projectId: string,
+    name: string,
+    description: string,
     status: string
   ) => {
-    if (!name.trim() || !user?.id || !user?.role) return;
-    
-    // Find the project to check RBAC permissions
-    const projectToUpdate = projects.find(p => p.project_id === projectId);
-    if (!projectToUpdate) {
-      throw new Error('Project not found');
-    }
-    
-    // Check RBAC permission
-    if (!canEditProject(projectToUpdate, user.role)) {
-      throw new Error(`${user.role} users are not authorized to edit this project`);
-    }
-    
+    if (!name.trim()) return;
+
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      const validStatus = status as Project['status']; // Type cast to ensure valid status
-      
-      setProjects(prev => prev.map(project => 
-        project.project_id === projectId 
-          ? {
-              ...project,
-              name: name.trim(),
-              description: description.trim(),
-              status: validStatus,
-              updated_date: new Date().toISOString(),
-              updated_by: user.id // Track who updated the project
-            }
-          : project
-      ));
-      
-      // Update selected project if it's the one being updated
-      if (selectedProject?.project_id === projectId) {
-        setSelectedProject(prev => prev ? {
-          ...prev,
-          name: name.trim(),
-          description: description.trim(),
-          status: validStatus,
-          updated_date: new Date().toISOString(),
-          updated_by: user.id // Track who updated the project
-        } : null);
-      }
-      
-      console.log(`✅ RBAC: ${user.role} updated project:`, name);
-      
+      await projectsApi.updateProject(projectId, {
+        name: name.trim(),
+        description: description.trim(),
+        status: status,
+      });
+      // Keep it simple: reload from backend as source of truth
+      await loadProjects();
     } catch (err) {
       console.error('Failed to update project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to update project');
     }
-  }, [projects, selectedProject, user?.id, user?.role]);
+  }, [loadProjects]);
 
   const deleteProject = useCallback(async (projectId: string) => {
-    if (!user?.id || !user?.role) return;
-    
-    // Find the project to check RBAC permissions
-    const projectToDelete = projects.find(p => p.project_id === projectId);
-    if (!projectToDelete) {
-      throw new Error('Project not found');
-    }
-    
-    // Check RBAC permission
-    if (!canDeleteProject(projectToDelete, user.role, user.id)) {
-      throw new Error(`You are not authorized to delete this project`);
-    }
-    
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      // Remove the project from the list (soft delete in backend)
-      setProjects(prev => prev.filter(project => project.project_id !== projectId));
-      
-      // If the deleted project was selected, clear selection
+      await projectsApi.deleteProject(projectId);
+
+      // If currently selected project was deleted, clear selection
       if (selectedProject?.project_id === projectId) {
         setSelectedProject(null);
       }
-      
-      console.log(`✅ RBAC: ${user.role} deleted project:`, projectToDelete.name);
-      
+
+      await loadProjects();
     } catch (err) {
       console.error('Failed to delete project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to delete project');
     }
-  }, [projects, selectedProject, user?.id, user?.role]);
+  }, [selectedProject, loadProjects]);
 
-  // RBAC helper functions for components
-  const canUserCreateProjects = user?.role ? canCreateProject(user.role) : false;
-  
+  // RBAC helpers (frontend hints; backend is authoritative)
+  const canUserCreateProjects = role === 'hr' || role === 'manager';
+
   const canUserEditProject = useCallback((project: Project): boolean => {
-    if (!user?.role) return false;
-    return canEditProject(project, user.role);
-  }, [user?.role]);
-  
+    if (!role) return false;
+    // Align UI with backend route: only HR or Manager (owner) can edit
+    if (role === 'hr') return true;
+    if (role === 'manager' && project.owner_id === user?.id) return true;
+    return false;
+  }, [role, user?.id]);
+
   const canUserDeleteProject = useCallback((project: Project): boolean => {
-    if (!user?.role || !user?.id) return false;
-    return canDeleteProject(project, user.role, user.id);
-  }, [user?.role, user?.id]);
+    if (!role) return false;
+    if (role === 'hr') return true;
+    // Managers can delete only their own regular projects (not personal)
+    if (role === 'manager' && project.owner_id === user?.id && !isPersonal(project)) {
+      return true;
+    }
+    return false;
+  }, [role, user?.id]);
 
   const getDeleteTooltipMessage = useCallback((project: Project): string | null => {
     if (!user?.id) return null;
-    
-    // Personal projects cannot be deleted
-    if (project.project_id.startsWith('OWN-')) {
-      return "Can't delete your base personal project";
+
+    if (isPersonal(project) && role !== 'hr') {
+      return 'Personal projects can only be deleted by HR';
     }
-    
-    // Not the owner
-    if (project.owner_id !== user.id) {
-      return "Only project owner can delete this project";
+    if (project.owner_id !== user.id && role !== 'hr') {
+      return 'Only project owner or HR can delete this project';
     }
-    
     return null; // Can delete
-  }, [user?.id]);
+  }, [user?.id, role]);
 
   return {
     projects,

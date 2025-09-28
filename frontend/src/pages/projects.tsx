@@ -38,7 +38,13 @@ export default function Projects() {
     createProject,
     updateProject,
     deleteProject,
+    // RBAC helpers
+    canUserCreateProjects,
+    canUserEditProject,
   } = useProjects();
+
+  const canCreate = canUserCreateProjects;
+  const canEdit = selectedProject ? canUserEditProject(selectedProject) : false;
 
 
   // Custom project selection handler that updates URL without page refresh
@@ -222,6 +228,8 @@ export default function Projects() {
               selectedProject={selectedProject}
               onProjectSelect={handleProjectSelect}
               onNewProject={() => setShowNewProjectDialog(true)}
+              canCreate={canCreate}
+              createDisabledReason={!canCreate ? 'Only managers or HR can create projects' : undefined}
             />
           )}
         </div>
@@ -260,8 +268,14 @@ export default function Projects() {
                     </div>
                   </div>
                   <button
-                    onClick={() => openEditProject(selectedProject)}
-                    className="px-3 py-2 md:px-4 text-slate-600 border border-slate-300 rounded-md hover:bg-slate-50 flex items-center gap-2 text-sm w-fit"
+                    onClick={() => { if (canEdit) openEditProject(selectedProject); }}
+                    disabled={!canEdit}
+                    title={!canEdit ? 'You are not allowed to edit this project' : undefined}
+                    className={`px-3 py-2 md:px-4 border rounded-md flex items-center gap-2 text-sm w-fit ${
+                      canEdit
+                        ? 'text-slate-600 border-slate-300 hover:bg-slate-50'
+                        : 'text-slate-400 border-slate-200 cursor-not-allowed bg-slate-50'
+                    }`}
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -312,7 +326,8 @@ export default function Projects() {
           setNewProjectDescription('');
           setNewProjectStatus('active');
         }}
-        isSubmitDisabled={!newProjectName.trim()}
+        isSubmitDisabled={!newProjectName.trim() || !canCreate}
+        submitButtonText={!canCreate ? 'Staff cannot create projects' : undefined}
       />
 
       <ProjectDialog
@@ -338,7 +353,8 @@ export default function Projects() {
         showDeleteButton={true}
         editingProject={editingProject}
         currentUser={user}
-        isSubmitDisabled={!newProjectName.trim()}
+        isSubmitDisabled={!newProjectName.trim() || !canEdit}
+        submitButtonText={!canEdit ? 'You cannot edit this project' : undefined}
       />
     </div>
   );
