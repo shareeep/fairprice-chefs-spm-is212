@@ -230,7 +230,7 @@ export default function Projects() {
         {/* Main Content - Always visible, full width on mobile */}
         <div className={`${
           showMobileProjectsList ? 'hidden md:flex' : 'flex'
-        } flex-1 h-[80vh] md:h-auto`}>
+        } flex-1 min-h-[80vh]`}>
           {loading ? (
             // Show skeleton while loading initial data
             <ProjectDetailSkeleton />
@@ -284,12 +284,12 @@ export default function Projects() {
               </div>
             </ScrollArea>
           ) : (
-            // No project selected state
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <div className="text-slate-400 text-4xl mb-4">📁</div>
-                <h2 className="text-xl font-semibold text-slate-900 mb-2">Select a Project</h2>
-                <p className="text-slate-600">Choose a project from the sidebar to view its details</p>
+            // No project selected state - properly centered
+            <div className="flex items-center justify-center w-full min-h-[60vh] bg-slate-50">
+              <div className="text-center px-4">
+                <div className="text-slate-400 text-5xl md:text-6xl mb-4">📁</div>
+                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">Select a Project</h2>
+                <p className="text-slate-600 text-sm md:text-base max-w-md">Choose a project from the sidebar to view its details and manage tasks</p>
               </div>
             </div>
           )}
