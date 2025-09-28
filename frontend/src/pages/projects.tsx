@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import type { Project } from '@/types/project';
 import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { useProjects } from '@/hooks/useProjects';
+import { useAuth } from '@/hooks/useAuth';
 // import { useProjectWebSocket } from '@/hooks/useProjectWebSocket'; // WebSocket removed for now
 import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { ProjectSidebar } from '@/components/projects/ProjectSidebar';
@@ -24,6 +25,9 @@ export default function Projects() {
   const [showMobileProjectsList, setShowMobileProjectsList] = useState(false);
 
   // Use custom hooks
+  const { user } = useAuth();
+
+  // Use custom hooks
   const {
     projects,
     // setProjects, // Not needed in mock mode
@@ -34,6 +38,7 @@ export default function Projects() {
     loadProjects,
     createProject,
     updateProject,
+    deleteProject,
   } = useProjects();
 
 
@@ -138,6 +143,27 @@ export default function Projects() {
       console.log('✅ Project updated successfully in mock mode');
     } catch (err) {
       console.error('❌ Failed to update project:', err);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!editingProject) return;
+    
+    try {
+      console.log('🗑️ Deleting project:', editingProject.name);
+      await deleteProject(editingProject.project_id);
+      
+      // Reset form
+      setNewProjectName('');
+      setNewProjectDescription('');
+      setNewProjectStatus('active');
+      setShowEditProjectDialog(false);
+      setEditingProject(null);
+      
+      console.log('✅ Project deleted successfully in mock mode');
+    } catch (err) {
+      console.error('❌ Failed to delete project:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete project');
     }
   };
 
@@ -309,6 +335,10 @@ export default function Projects() {
           setNewProjectStatus('active');
           setEditingProject(null);
         }}
+        onDelete={handleDeleteProject}
+        showDeleteButton={true}
+        editingProject={editingProject}
+        currentUser={user}
         isSubmitDisabled={!newProjectName.trim()}
       />
     </div>

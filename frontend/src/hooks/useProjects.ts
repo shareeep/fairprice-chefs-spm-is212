@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 // import projectsApi from '@/services/projectsApi'; // API removed for frontend development
 import type { Project } from '@/types/project';
-import { initialProjects, filterProjectsByRole, canCreateProject, canEditProject, canDeleteProject } from '@/data/mockProjects';
+import { initialProjects, filterProjectsByRole, canCreateProject, canEditProject, canDeleteProject, isPersonalProject } from '@/data/mockProjects';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface UseProjectsReturn {
@@ -14,10 +14,12 @@ export interface UseProjectsReturn {
   loadProjects: () => Promise<void>;
   createProject: (name: string, description: string) => Promise<void>;
   updateProject: (projectId: string, name: string, description: string, status: string) => Promise<void>;
+  deleteProject: (projectId: string) => Promise<void>;
   // RBAC helper functions
   canUserCreateProjects: boolean;
   canUserEditProject: (project: Project) => boolean;
   canUserDeleteProject: (project: Project) => boolean;
+  getDeleteTooltipMessage: (project: Project) => string | null;
 }
 
 export const useProjects = (): UseProjectsReturn => {
@@ -163,6 +165,40 @@ export const useProjects = (): UseProjectsReturn => {
     }
   }, [projects, selectedProject, user?.id, user?.role]);
 
+  const deleteProject = useCallback(async (projectId: string) => {
+    if (!user?.id || !user?.role) return;
+    
+    // Find the project to check RBAC permissions
+    const projectToDelete = projects.find(p => p.project_id === projectId);
+    if (!projectToDelete) {
+      throw new Error('Project not found');
+    }
+    
+    // Check RBAC permission
+    if (!canDeleteProject(projectToDelete, user.role, user.id)) {
+      throw new Error(`You are not authorized to delete this project`);
+    }
+    
+    try {
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Remove the project from the list (soft delete in backend)
+      setProjects(prev => prev.filter(project => project.project_id !== projectId));
+      
+      // If the deleted project was selected, clear selection
+      if (selectedProject?.project_id === projectId) {
+        setSelectedProject(null);
+      }
+      
+      console.log(`✅ RBAC: ${user.role} deleted project:`, projectToDelete.name);
+      
+    } catch (err) {
+      console.error('Failed to delete project:', err);
+      throw new Error(err instanceof Error ? err.message : 'Failed to delete project');
+    }
+  }, [projects, selectedProject, user?.id, user?.role]);
+
   // RBAC helper functions for components
   const canUserCreateProjects = user?.role ? canCreateProject(user.role) : false;
   
@@ -172,9 +208,25 @@ export const useProjects = (): UseProjectsReturn => {
   }, [user?.role]);
   
   const canUserDeleteProject = useCallback((project: Project): boolean => {
-    if (!user?.role) return false;
-    return canDeleteProject(project, user.role);
-  }, [user?.role]);
+    if (!user?.role || !user?.id) return false;
+    return canDeleteProject(project, user.role, user.id);
+  }, [user?.role, user?.id]);
+
+  const getDeleteTooltipMessage = useCallback((project: Project): string | null => {
+    if (!user?.id) return null;
+    
+    // Personal projects cannot be deleted
+    if (project.project_id.startsWith('OWN-')) {
+      return "Can't delete your base personal project";
+    }
+    
+    // Not the owner
+    if (project.owner_id !== user.id) {
+      return "Only project owner can delete this project";
+    }
+    
+    return null; // Can delete
+  }, [user?.id]);
 
   return {
     projects,
@@ -186,9 +238,11 @@ export const useProjects = (): UseProjectsReturn => {
     loadProjects,
     createProject,
     updateProject,
+    deleteProject,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,
     canUserDeleteProject,
+    getDeleteTooltipMessage,
   };
 };

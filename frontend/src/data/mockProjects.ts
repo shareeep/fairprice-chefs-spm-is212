@@ -350,20 +350,28 @@ export const canEditProject = (project: Project, userRole: string): boolean => {
   }
 };
 
-export const canDeleteProject = (project: Project, userRole: string): boolean => {
-  switch (userRole) {
-    case 'HR':
-      // HR can delete any project
-      return true;
-    case 'Manager':
-      // Managers can delete most projects except staff personal projects
-      return !project.project_id.startsWith('OWN-STF-');
-    case 'Staff':
-      // Staff can only delete their own personal projects
-      return project.project_id.startsWith('OWN-STF-');
-    default:
-      return false;
+export const canDeleteProject = (project: Project, userRole: string, userId?: string): boolean => {
+  // Personal projects (OWN-code) cannot be deleted by anyone
+  if (project.project_id.startsWith('OWN-')) {
+    return false;
   }
+  
+  // For non-personal projects, only the project owner can delete
+  if (userId && project.owner_id === userId) {
+    return true;
+  }
+  
+  return false;
+};
+
+// Helper function to check if a project is a personal project
+export const isPersonalProject = (project: Project): boolean => {
+  return project.project_id.startsWith('OWN-');
+};
+
+// Helper function to check if user is the project owner
+export const isProjectOwner = (project: Project, userId?: string): boolean => {
+  return userId ? project.owner_id === userId : false;
 };
 
 // Helper function to get project by ID (useful for frontend development)
