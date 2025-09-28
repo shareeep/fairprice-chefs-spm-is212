@@ -15,9 +15,10 @@ import { cn } from "@/lib/utils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
+import { supabase } from '@/lib/supabase';
 
-const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App"];
-const USERS = ["user001", "user002", "user003", "user004", "user005"];
+const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App","694e630b-3cf0-4f7d-ace6-93517ff85307"];
+const USERS = ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb", "0c797077-ce33-46c9-817a-6964fa2b67ea", "user003", "user004", "user005"];
 
 export default function TaskBoard() {
   const { user } = useAuth();
@@ -55,11 +56,25 @@ export default function TaskBoard() {
   const [editAssignees, setEditAssignees] = useState<string[]>([]);
   const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
 
-  function createTask() {
+  async function createTask() {
     if (isCreateDisabled) return;
+  
+    // Consolidate creator + assignees into one array
+    const membersArray = Array.from(new Set([currentUserId, ...newAssignees]));
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const token = session?.access_token;
+  
+    if (!token) {
+      console.error("No auth token available");
+      return;
+    }
+
+
     const payload = {
-      creatorId: currentUserId, 
-      ownerId: currentUserId, //##EDIT NEED TO account for manager assign to someone else
+      creatorId: currentUserId,
+      ownerId: currentUserId, // or adjust to manager
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
@@ -69,7 +84,8 @@ export default function TaskBoard() {
       due_date: newDueDate,
       status: newColumn,
     };
-
+  
+    // 1. Create the task
     fetch("http://localhost:5702/add_task", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -78,15 +94,42 @@ export default function TaskBoard() {
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(JSON.stringify(json));
+  
+        console.log("Task created successfully:", json);
+  
+        // 2. Add members to project
+        return fetch(`http://localhost:5000/api/projects/${newProject}/members/by-ids`, {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            user_ids: membersArray,
+            default_role: "staff", // or "manager"
+          }),
+        });
+      })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(JSON.stringify(json));
+        console.log("Members added to project:", json);
       })
       .catch((err) => console.error("Create failed:", err))
       .finally(() => {
+        // Reset form
         setShowCreate(false);
-        setNewTitle(""); setNewDesc(""); setNewPriority("Low");
-        setNewAssignees([]); setNewTags(""); setNewProject(PROJECTS[0]);
-        setNewColumn("to_do"); setNewDueDate("");
+        setNewTitle("");
+        setNewDesc("");
+        setNewPriority("Low");
+        setNewAssignees([]);
+        setNewTags("");
+        setNewProject(PROJECTS[0]);
+        setNewColumn("to_do");
+        setNewDueDate("");
       });
   }
+  
 
   function openEdit(t: Task) {
     setEditDraft({ ...t });
