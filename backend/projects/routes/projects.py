@@ -271,7 +271,12 @@ def service_add_member(project_id):
     """
     Service endpoint: add a member to a project if not exists.
     Auth: X-Service-Key or Authorization: Service <key>
-    Body: { "user_id": str, "user_name": str, "role": "staff"|"manager" }
+    Body (minimal):
+      { "user_id": str }
+    Optional (for compatibility):
+      { "user_id": str, "user_name": str, "role": "staff"|"manager" }
+    - If user_name is omitted, defaults to "User {user_id}"
+    - If role is omitted, defaults to "staff"
     """
     if not _service_key_valid():
         return jsonify({"error": {"code": "UNAUTHORIZED", "message": "Invalid or missing service key"}}), 401
@@ -279,18 +284,20 @@ def service_add_member(project_id):
     try:
         data = request.get_json() or {}
         user_id = data.get("user_id")
-        user_name = data.get("user_name")
-        role = data.get("role")
 
-        if not user_id or not user_name or not role:
-            return jsonify({"error": {"code": "INVALID_REQUEST", "message": "user_id, user_name and role are required"}}), 400
+        if not user_id:
+            return jsonify({"error": {"code": "INVALID_REQUEST", "message": "user_id is required"}}), 400
+
+        # Defaults for omitted fields
+        user_name = data.get("user_name") or f"User {user_id}"
+        role = str(data.get("role") or "staff").lower()
 
         service = ProjectService()
         added = service.add_member_if_not_exists(
             project_id=project_id,
             user_id=str(user_id),
             user_name=str(user_name),
-            role=str(role),
+            role=role,
         )
         return jsonify({
             "success": True,
