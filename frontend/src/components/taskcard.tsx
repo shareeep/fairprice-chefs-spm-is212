@@ -34,6 +34,7 @@ type Props = {
   onStatusChange?: (t: Task, status: ColumnKey) => void;
   canDelete?: boolean;
   userMap?: Record<string, { username: string }>;
+  projectMap?: Record<string, string>;
 };
 
 async function fetchUserMeta(userId: string) {
@@ -42,7 +43,14 @@ async function fetchUserMeta(userId: string) {
   return await res.json();
 }
 
-export default function TaskCard({ task, onOpen, onDeleteClick, onStatusChange, canDelete = true }: Props) {
+export default function TaskCard({
+  task,
+  onOpen,
+  onDeleteClick,
+  onStatusChange,
+  canDelete = true,
+  projectMap, // add this
+}: Props & { projectMap?: Record<string, string> }) {
   const [ownerName, setOwnerName] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -105,7 +113,11 @@ export default function TaskCard({ task, onOpen, onDeleteClick, onStatusChange, 
             </span>
           )}
           {task.priority && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Priority: {task.priority}</span>}
-          {task.project && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">{task.project}</span>}
+          {task.project && (
+  <span className="rounded-md bg-black/[0.06] px-2 py-0.5">
+    {projectMap?.[task.project] ?? task.project}
+  </span>
+)}
           {task.due_date && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Due: {task.due_date}</span>}
         </div>
 
