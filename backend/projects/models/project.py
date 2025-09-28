@@ -25,6 +25,7 @@ class ProjectCreate(BaseModel):
 class ProjectUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = Field(None, min_length=1, max_length=500)
+    status: Optional[str] = Field(None, pattern=r"^(active|completed|on_hold|cancelled)$")
 
 
 
