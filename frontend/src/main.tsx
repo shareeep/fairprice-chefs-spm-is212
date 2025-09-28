@@ -5,7 +5,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from './contexts/AuthContext.tsx'
 import ProtectedRoute from './components/ProtectedRoute'
 import Login from "./pages/login";
-import Home from "./pages/home";
+import Home from "./pages/homepage";
 import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";

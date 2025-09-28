@@ -1,11 +1,12 @@
 import type { Project } from '@/types/project';
+import { getMemberCount as computeMemberCount, isUserMember } from '@/utils/projectUtils';
 
 // Mock users aligned with real Supabase test accounts
 export const mockUsers = {
   // Real Supabase user IDs from your test environment
-  "0c797077-ce33-46c9-817a-6964fa2b67ea": { user_id: "0c797077-ce33-46c9-817a-6964fa2b67ea", user_name: "HR User", role: "HR" },
+  "66e2ede5-08e9-4014-8f1e-736b56b4c5e1": { user_id: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", user_name: "HR Manager", role: "HR" },
   "f161f154-ce66-455b-8fda-fee527af6b77": { user_id: "f161f154-ce66-455b-8fda-fee527af6b77", user_name: "Manager User", role: "Manager" }, 
-  "e2eab292-7623-4ec1-9ad1-5e318b30ddfb": { user_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", user_name: "Staff User", role: "Staff" },
+  "e2eab292-7623-4ec1-9ad1-5e318b30ddfb": { user_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", user_name: "Staff Member", role: "Staff" },
   // Additional mock users for complex scenarios
   "mock-manager-2": { user_id: "mock-manager-2", user_name: "Diana Manager", role: "Manager" },
   "mock-staff-2": { user_id: "mock-staff-2", user_name: "Eva Staff", role: "Staff" }
@@ -15,11 +16,11 @@ export const initialProjects: Project[] = [
   // HR Personal Project - Only HR can see
   {
     project_id: "OWN-HR-001",
-    name: "HR Strategic Planning",
-    description: "Personal project for HR strategic planning and policy development",
+    name: "HR Personal Tasks",
+    description: "Personal productivity tasks for HR manager",
     status: "active",
-    owner_id: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Real HR User ID
-    owner_name: "HR User",
+    owner_id: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // Real HR User ID
+    owner_name: "HR Manager",
     type: "personal", // Personal project type
     members: [], // No members, only owner
     created_date: "2025-09-01T00:00:00Z",
@@ -27,8 +28,8 @@ export const initialProjects: Project[] = [
     deleted: false, // Not deleted
     deletion_date: undefined, // No deletion date
     permanent_deletion_date: undefined, // No permanent deletion date
-    created_by: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Created by HR User
-    updated_by: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Last updated by HR User
+    created_by: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // Created by HR User
+    updated_by: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // Last updated by HR User
     tasks: [
       {
         _id: "65a123456789abcdef012345", // Mock MongoDB ObjectId
@@ -37,9 +38,9 @@ export const initialProjects: Project[] = [
         description: "Annual review of company policies and procedures",
         status: "in_progress",
         priority: "Medium", // Capitalized to match their schema
-        creatorId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User created this
-        ownerId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User owns this
-        assigned_users: ["0c797077-ce33-46c9-817a-6964fa2b67ea"], // Array of user IDs
+        creatorId: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // HR User created this
+        ownerId: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // HR User owns this
+        assigned_users: ["66e2ede5-08e9-4014-8f1e-736b56b4c5e1"], // Array of user IDs
         tags: "policy,review,annual", // Tags as comma-separated string
         project: "OWN-HR-001", // Project ID this task belongs to
         due_date: "01-10-2025", // DD-MM-YYYY format
@@ -53,9 +54,9 @@ export const initialProjects: Project[] = [
         description: "Organize and plan team building activities for Q4",
         status: "to_do", // Updated to match their schema
         priority: "Low", // Capitalized
-        creatorId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User
-        ownerId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User  
-        assigned_users: ["0c797077-ce33-46c9-817a-6964fa2b67ea"], // Array of user IDs
+        creatorId: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // HR User
+        ownerId: "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", // HR User  
+        assigned_users: ["66e2ede5-08e9-4014-8f1e-736b56b4c5e1"], // Array of user IDs
         tags: "teambuilding,planning,Q4", // Tags as string
         project: "OWN-HR-001", // Project ID
         due_date: "15-10-2025", // DD-MM-YYYY format
@@ -68,8 +69,8 @@ export const initialProjects: Project[] = [
   // Manager Personal Project - Only Manager can see
   {
     project_id: "OWN-MGR-001",
-    name: "Manager's Personal Development",
-    description: "Personal project for skill development and career planning",
+    name: "Manager Personal Tasks",
+    description: "Personal development and management tasks",
     status: "active",
     owner_id: "f161f154-ce66-455b-8fda-fee527af6b77", // Real Manager User ID
     owner_name: "Manager User",
@@ -121,13 +122,13 @@ export const initialProjects: Project[] = [
   // Staff Personal Project - Only Staff can see
   {
     project_id: "OWN-STF-001",
-    name: "Staff's Skill Building",
-    description: "Personal project for technical skill development and learning",
+    name: "Staff Personal Tasks",
+    description: "Personal learning and development tasks",
     status: "active",
-    owner_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", // Real Staff User ID
-    owner_name: "Staff User",
-    type: "personal", // Personal project type
-    members: [], // No members, only owner
+    owner_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", 
+    owner_name: "Staff Member",
+    type: "personal",
+    members: [],
     created_date: "2025-09-01T00:00:00Z",
     updated_date: "2025-09-23T00:00:00Z",
     deleted: false,
@@ -197,7 +198,7 @@ export const initialProjects: Project[] = [
     owner_name: "Manager User",
     type: "regular", // Regular project type
     members: [
-      { user_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", user_name: "Staff User", role: "staff", added_date: "2025-09-15T00:00:00Z" },
+      { user_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", user_name: "Staff Member", role: "staff", added_date: "2025-09-15T00:00:00Z" },
       { user_id: "mock-staff-2", user_name: "Eva Staff", role: "staff", added_date: "2025-09-16T00:00:00Z" }
     ],
     created_date: "2025-09-15T00:00:00Z",
@@ -219,7 +220,7 @@ export const initialProjects: Project[] = [
         ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
         assigned_users: ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
         tags: "design,homepage,wireframes",
-        project: "PRJ-WEB-001",
+        project: "PRJ-COLLAB-001",
         due_date: "30-09-2025",
         created_date: "2025-09-15T00:00:00Z",
         datetime_created: "2025-09-15T00:00:00.000Z"
@@ -235,7 +236,7 @@ export const initialProjects: Project[] = [
         ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
         assigned_users: ["mock-staff-2"],
         tags: "navigation,responsive,mobile",
-        project: "PRJ-WEB-001",
+        project: "PRJ-COLLAB-001",
         due_date: "05-10-2025",
         created_date: "2025-09-16T00:00:00Z",
         datetime_created: "2025-09-16T00:00:00.000Z"
@@ -251,7 +252,7 @@ export const initialProjects: Project[] = [
         ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
         assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
         tags: "setup,pipeline,deployment",
-        project: "PRJ-WEB-001",
+        project: "PRJ-COLLAB-001",
         created_date: "2025-09-15T00:00:00Z",
         datetime_created: "2025-09-15T00:00:00.000Z"
       },
@@ -266,7 +267,7 @@ export const initialProjects: Project[] = [
         ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
         assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
         tags: "content,strategy,planning",
-        project: "PRJ-WEB-001",
+        project: "PRJ-COLLAB-001",
         due_date: "01-10-2025",
         created_date: "2025-09-20T00:00:00Z",
         datetime_created: "2025-09-20T00:00:00.000Z"
@@ -331,11 +332,11 @@ export const initialProjects: Project[] = [
   // HR-accessible completed project (for testing historical data access)
   {
     project_id: "PRJ-COMPLETED-001",
-    name: "Database Migration (Completed)",
-    description: "Successfully completed database migration project - accessible to HR for historical records",
+    name: "Data Migration Project",
+    description: "Historical completed project for data migration",
     status: "completed",
-    owner_id: "mock-manager-2", // Diana Manager 
-    owner_name: "Diana Manager",
+    owner_id: "f161f154-ce66-455b-8fda-fee527af6b77", // Manager User 
+    owner_name: "Manager User",
     type: "regular", // Regular project type
     members: [
       { user_id: "f161f154-ce66-455b-8fda-fee527af6b77", user_name: "Manager User", role: "manager", added_date: "2025-08-15T00:00:00Z" }
@@ -345,8 +346,8 @@ export const initialProjects: Project[] = [
     deleted: false,
     deletion_date: undefined,
     permanent_deletion_date: undefined,
-    created_by: "mock-manager-2", // Created by Diana Manager
-    updated_by: "mock-manager-2", // Last updated by Diana Manager
+    created_by: "f161f154-ce66-455b-8fda-fee527af6b77", // Created by Manager User
+    updated_by: "f161f154-ce66-455b-8fda-fee527af6b77", // Last updated by Manager User
     tasks: [
       {
         _id: "65a123456789abcdef012355",
@@ -355,28 +356,13 @@ export const initialProjects: Project[] = [
         description: "Successfully migrated all data to new system",
         status: "done",
         priority: "High",
-        creatorId: "mock-manager-2",
-        ownerId: "mock-manager-2",
-        assigned_users: ["mock-manager-2"],
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
         tags: "migration,data,completed",
         project: "PRJ-COMPLETED-001",
         created_date: "2025-08-15T00:00:00Z",
         datetime_created: "2025-08-15T00:00:00.000Z"
-      },
-      {
-        _id: "65a123456789abcdef012356",
-        taskId: "TSK-COMP-002",
-        title: "System validation completed",
-        description: "All systems validated and tested successfully",
-        status: "done",
-        priority: "High",
-        creatorId: "mock-manager-2",
-        ownerId: "mock-manager-2",
-        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
-        tags: "validation,testing,completed",
-        project: "PRJ-COMPLETED-001",
-        created_date: "2025-08-20T00:00:00Z",
-        datetime_created: "2025-08-20T00:00:00.000Z"
       }
     ]
   }
@@ -416,14 +402,18 @@ export const filterProjectsByRole = (projects: Project[], user: { id: string; ro
       // For Manager/Staff: backend will return projects they're members of
       // Frontend adds additional filtering based on membership
       const filteredProjects = projects.filter(project => {
-        const isOwner = project.owner_id === user.id;
-        const isMember = project.members.some(member => member.user_id === user.id);
-        const canAccess = isOwner || isMember;
+          const isOwner = project.owner_id === user.id;
+    const isMember = isUserMember(project.members as unknown[] | undefined, project.owner_id, user.id);
+          const canAccess = isOwner || isMember;
         
         console.log(`📋 Project ${project.project_id}:`, {
           projectOwnerId: project.owner_id,
           userIdMatch: project.owner_id === user.id,
-          memberIds: project.members.map(m => m.user_id),
+          memberIds: (project.members || []).map((m: unknown) => {
+            if (typeof m === 'string') return m;
+            const obj = m as Record<string, unknown>;
+            return typeof obj.user_id === 'string' ? obj.user_id : '';
+          }).filter(Boolean),
           isMember: isMember,
           canAccess: canAccess
         });
@@ -478,9 +468,9 @@ export const canDeleteProject = (project: Project, userRole: string, userId?: st
   return false;
 };
 
-// Helper function to get computed member count
+// Helper function to get computed member count (wrapper around shared utility)
 export const getMemberCount = (project: Project): number => {
-  return project.members.length;
+  return computeMemberCount(project.members as unknown[] | undefined, project.owner_id);
 };
 
 // Helper function to get computed task count
@@ -529,7 +519,7 @@ export const getUserProjects = (userId: string, userRole: string): Project[] => 
 
 // Test scenarios for different user roles
 export const getTestScenarios = () => {
-  const hrId = "0c797077-ce33-46c9-817a-6964fa2b67ea";
+  const hrId = "66e2ede5-08e9-4014-8f1e-736b56b4c5e1";
   const managerId = "f161f154-ce66-455b-8fda-fee527af6b77";
   const staffId = "e2eab292-7623-4ec1-9ad1-5e318b30ddfb";
   

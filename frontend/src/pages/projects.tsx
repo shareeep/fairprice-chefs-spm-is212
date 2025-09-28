@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-// import { ReadyState } from 'react-use-websocket'; // WebSocket removed for now
 import type { Project } from '@/types/project';
-import { getStatusColor, formatStatus } from '@/utils/projectUtils';
+import { getStatusColor, formatStatus, getMemberCount } from '@/utils/projectUtils';
 import { useProjects } from '@/hooks/useProjects';
 import { useAuth } from '@/hooks/useAuth';
-// import { useProjectWebSocket } from '@/hooks/useProjectWebSocket'; // WebSocket removed for now
 import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { ProjectSidebar } from '@/components/projects/ProjectSidebar';
 import { ProjectStats } from '@/components/projects/ProjectStats';
@@ -17,6 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showNewProjectDialog, setShowNewProjectDialog] = useState(false);
+  
   const [showEditProjectDialog, setShowEditProjectDialog] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectDescription, setNewProjectDescription] = useState('');
@@ -47,7 +46,7 @@ export default function Projects() {
     console.log('🎯 Switching to project:', project.name, '(INSTANT - NO LOADING)');
     console.log('📊 Project stats:', {
       tasks: project.tasks?.length || 0,
-      members: project.members.length,
+  members: getMemberCount(project.members, project.owner_id),
       status: project.status
     });
     
@@ -288,8 +287,8 @@ export default function Projects() {
             <div className="flex items-center justify-center w-full min-h-[60vh] bg-slate-50">
               <div className="text-center px-4">
                 <div className="text-slate-400 text-5xl md:text-6xl mb-4">📁</div>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">Select a Project</h2>
-                <p className="text-slate-600 text-sm md:text-base max-w-md">Choose a project from the sidebar to view its details and manage tasks</p>
+                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">Create a Project</h2>
+                <p className="text-slate-600 text-sm md:text-base max-w-md">Create a project from the sidebar to get started, or ask your manager to add you to a project.</p>
               </div>
             </div>
           )}
