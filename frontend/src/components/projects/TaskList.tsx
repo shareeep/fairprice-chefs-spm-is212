@@ -1,33 +1,29 @@
 import React from 'react';
-// import { ReadyState } from 'react-use-websocket'; // WebSocket removed for now
+import { useNavigate } from 'react-router-dom';
 import type { Task } from '@/types/project';
 import { getTaskStatusColor, formatTaskStatus, getTaskPriorityColor } from '@/utils/projectUtils';
 import { AssignedUsers } from './AssignedUsers';
 
 interface TaskListProps {
   tasks?: Task[];
-  onCreateTask: () => void;
-  // readyState: ReadyState; // WebSocket removed for now
+  onCreateTask?: () => void; // Made optional since we're not using it
 }
 
-export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
+export const TaskList: React.FC<TaskListProps> = ({ tasks }) => {
+  const navigate = useNavigate();
+  
   // Debug logging
   console.log('TaskList render:', { taskCount: tasks?.length || 0, tasks: tasks?.slice(0, 2) });
+
+  const handleGoToTaskboard = () => {
+    navigate('/board');
+  };
   
   if (!tasks || tasks.length === 0) {
     return (
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
-          <button 
-            onClick={onCreateTask}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
-            // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
-          >
-            <span className="mr-1">+</span>
-            Add Task
-            {/* {readyState !== ReadyState.OPEN && "(WebSocket Disconnected)"} */}
-          </button>
         </div>
 
         <div className="bg-white p-6 md:p-8 rounded-lg border border-slate-200 text-center">
@@ -35,8 +31,9 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
           <h3 className="font-medium text-slate-900 mb-1">No tasks yet</h3>
           <p className="text-sm text-slate-600 mb-4">Start by adding your first task to this project</p>
           <button 
-            onClick={onCreateTask}
+            onClick={handleGoToTaskboard}
             className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm"
+            title="Head on over to the tasks page to create your first task for this project"
             // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
           >
             <span className="mr-1">+</span>
@@ -52,13 +49,11 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onCreateTask }) => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
         <button 
-          onClick={onCreateTask}
+          onClick={handleGoToTaskboard}
           className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
-          // disabled={readyState !== ReadyState.OPEN} // WebSocket removed for now
-        >
+          title="Head on over to the tasks page to create your first task for this project">
           <span className="mr-1">+</span>
-          Add Task
-          {/* {readyState !== ReadyState.OPEN && "(WebSocket Disconnected)"} */}
+          Add Task 
         </button>
       </div>
 

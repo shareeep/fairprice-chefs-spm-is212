@@ -9,7 +9,7 @@ interface UserProfile {
 
 // Mock user data for development/fallback
 const mockUsers: Record<string, UserProfile> = {
-  "0c797077-ce33-46c9-817a-6964fa2b67ea": { username: "HR User", role: "HR", department: "Human Resources", team: "HR Team" },
+  "66e2ede5-08e9-4014-8f1e-736b56b4c5e1": { username: "HR User", role: "HR", department: "Human Resources", team: "HR Team" },
   "f161f154-ce66-455b-8fda-fee527af6b77": { username: "Manager User", role: "Manager", department: "Engineering", team: "Development" },
   "e2eab292-7623-4ec1-9ad1-5e318b30ddfb": { username: "Staff User", role: "Staff", department: "Engineering", team: "Development" },
   "mock-manager-2": { username: "Diana Manager", role: "Manager", department: "Operations", team: "Management" },

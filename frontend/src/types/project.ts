@@ -31,7 +31,8 @@ export interface Project {
   owner_id: string; // Changed to string for Supabase UUID compatibility
   owner_name: string;
   type: "regular" | "personal"; // Project type for RBAC and deletion logic
-  members: ProjectMember[];
+  // members may be an array of ProjectMember objects (backend) or an array of user_id strings (simplified mocks)
+  members: ProjectMember[] | string[];
   created_date: string;
   updated_date: string;
   deleted: boolean; // Soft delete flag
