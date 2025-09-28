@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useApi } from './useApi'
+import { useAuthApi } from './useAuthApi'
 
 // Hook for user profile data
 export const useProfile = () => {
-  const { get, loading, error } = useApi()
+  const { get, loading, error } = useAuthApi()
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null)
 
   const fetchProfile = useCallback(async () => {

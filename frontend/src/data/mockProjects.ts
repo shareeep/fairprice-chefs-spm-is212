@@ -31,24 +31,36 @@ export const initialProjects: Project[] = [
     updated_by: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Last updated by HR User
     tasks: [
       {
-        task_id: "TSK-HR-001",
+        _id: "65a123456789abcdef012345", // Mock MongoDB ObjectId
+        taskId: "TSK-HR-001",
         title: "Review company policies",
         description: "Annual review of company policies and procedures",
         status: "in_progress",
-        priority: "medium",
-        assignee: "HR User",
-        due_date: "2025-10-01T00:00:00Z",
-        created_date: "2025-09-01T00:00:00Z"
+        priority: "Medium", // Capitalized to match their schema
+        creatorId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User created this
+        ownerId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User owns this
+        assigned_users: ["0c797077-ce33-46c9-817a-6964fa2b67ea"], // Array of user IDs
+        tags: "policy,review,annual", // Tags as comma-separated string
+        project: "OWN-HR-001", // Project ID this task belongs to
+        due_date: "01-10-2025", // DD-MM-YYYY format
+        created_date: "2025-09-01T00:00:00Z", // ISO format for display
+        datetime_created: "2025-09-01T00:00:00.000Z" // Backend creation timestamp
       },
       {
-        task_id: "TSK-HR-002",
+        _id: "65a123456789abcdef012346", // Mock MongoDB ObjectId
+        taskId: "TSK-HR-002",
         title: "Plan Q4 team building events",
         description: "Organize and plan team building activities for Q4",
-        status: "todo",
-        priority: "low",
-        assignee: "HR User",
-        due_date: "2025-10-15T00:00:00Z",
-        created_date: "2025-09-05T00:00:00Z"
+        status: "to_do", // Updated to match their schema
+        priority: "Low", // Capitalized
+        creatorId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User
+        ownerId: "0c797077-ce33-46c9-817a-6964fa2b67ea", // HR User  
+        assigned_users: ["0c797077-ce33-46c9-817a-6964fa2b67ea"], // Array of user IDs
+        tags: "teambuilding,planning,Q4", // Tags as string
+        project: "OWN-HR-001", // Project ID
+        due_date: "15-10-2025", // DD-MM-YYYY format
+        created_date: "2025-09-05T00:00:00Z",
+        datetime_created: "2025-09-05T00:00:00.000Z"
       }
     ]
   },
@@ -72,24 +84,36 @@ export const initialProjects: Project[] = [
     updated_by: "f161f154-ce66-455b-8fda-fee527af6b77",
     tasks: [
       {
-        task_id: "TSK-MGR-001",
+        _id: "65a123456789abcdef012347",
+        taskId: "TSK-MGR-001",
         title: "Complete leadership training",
         description: "Finish online leadership certification course",
         status: "in_progress",
-        priority: "high",
-        assignee: "Manager User",
-        due_date: "2025-09-30T00:00:00Z",
-        created_date: "2025-09-01T00:00:00Z"
+        priority: "High",
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
+        tags: "training,leadership,certification",
+        project: "OWN-MGR-001",
+        due_date: "30-09-2025",
+        created_date: "2025-09-01T00:00:00Z",
+        datetime_created: "2025-09-01T00:00:00.000Z"
       },
       {
-        task_id: "TSK-MGR-002",
+        _id: "65a123456789abcdef012348",
+        taskId: "TSK-MGR-002",
         title: "Prepare quarterly review",
         description: "Prepare materials for quarterly team review meeting",
-        status: "todo",
-        priority: "medium",
-        assignee: "Manager User",
-        due_date: "2025-10-05T00:00:00Z",
-        created_date: "2025-09-10T00:00:00Z"
+        status: "to_do",
+        priority: "Medium",
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77", 
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
+        tags: "quarterly,review,meeting",
+        project: "OWN-MGR-001",
+        due_date: "05-10-2025",
+        created_date: "2025-09-10T00:00:00Z",
+        datetime_created: "2025-09-10T00:00:00.000Z"
       }
     ]
   },
@@ -113,34 +137,52 @@ export const initialProjects: Project[] = [
     updated_by: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
     tasks: [
       {
-        task_id: "TSK-STF-001",
+        _id: "65a123456789abcdef012349",
+        taskId: "TSK-STF-001", 
         title: "Learn React advanced patterns",
         description: "Study advanced React patterns and best practices",
         status: "in_progress",
-        priority: "medium",
-        assignee: "Staff User",
-        due_date: "2025-10-01T00:00:00Z",
-        created_date: "2025-09-01T00:00:00Z"
+        priority: "Medium",
+        creatorId: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+        ownerId: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+        assigned_users: ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
+        tags: "react,learning,patterns",
+        project: "OWN-STF-001",
+        due_date: "01-10-2025",
+        created_date: "2025-09-01T00:00:00Z",
+        datetime_created: "2025-09-01T00:00:00.000Z"
       },
       {
-        task_id: "TSK-STF-002",
+        _id: "65a123456789abcdef01234A",
+        taskId: "TSK-STF-002",
         title: "Practice TypeScript",
         description: "Work through TypeScript exercises and projects",
         status: "in_progress",
-        priority: "medium",
-        assignee: "Staff User",
-        due_date: "2025-10-10T00:00:00Z",
-        created_date: "2025-09-05T00:00:00Z"
+        priority: "Medium",
+        creatorId: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+        ownerId: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+        assigned_users: ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
+        tags: "typescript,practice,exercises",
+        project: "OWN-STF-001",
+        due_date: "10-10-2025",
+        created_date: "2025-09-05T00:00:00Z",
+        datetime_created: "2025-09-05T00:00:00.000Z"
       },
       {
-        task_id: "TSK-STF-003",
+        _id: "65a123456789abcdef01234B",
+        taskId: "TSK-STF-003",
         title: "Build personal portfolio",
         description: "Create and deploy personal portfolio website",
-        status: "todo",
-        priority: "low",
-        assignee: "Staff User",
-        due_date: "2025-10-20T00:00:00Z",
-        created_date: "2025-09-10T00:00:00Z"
+        status: "to_do",
+        priority: "Low",
+        creatorId: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+        ownerId: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+        assigned_users: ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
+        tags: "portfolio,website,deployment",
+        project: "OWN-STF-001",
+        due_date: "20-10-2025",
+        created_date: "2025-09-10T00:00:00Z",
+        datetime_created: "2025-09-10T00:00:00.000Z"
       }
     ]
   },
@@ -167,43 +209,67 @@ export const initialProjects: Project[] = [
     updated_by: "f161f154-ce66-455b-8fda-fee527af6b77", // Last updated by Manager User
     tasks: [
       {
-        task_id: "TSK-WEB-001",
+        _id: "65a123456789abcdef01234F",
+        taskId: "TSK-WEB-001",
         title: "Design homepage mockup",
         description: "Create wireframes and mockups for new homepage design",
         status: "in_progress",
-        priority: "high",
-        assignee: "Staff User", // Real Staff can see this project
-        due_date: "2025-09-30T00:00:00Z",
-        created_date: "2025-09-15T00:00:00Z"
+        priority: "High",
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        assigned_users: ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
+        tags: "design,homepage,wireframes",
+        project: "PRJ-WEB-001",
+        due_date: "30-09-2025",
+        created_date: "2025-09-15T00:00:00Z",
+        datetime_created: "2025-09-15T00:00:00.000Z"
       },
       {
-        task_id: "TSK-WEB-002",
+        _id: "65a123456789abcdef012350",
+        taskId: "TSK-WEB-002",
         title: "Implement responsive navigation",
         description: "Build mobile-first navigation component",
-        status: "todo",
-        priority: "medium",
-        assignee: "Eva Staff", // Mock staff member
-        due_date: "2025-10-05T00:00:00Z",
-        created_date: "2025-09-16T00:00:00Z"
+        status: "to_do",
+        priority: "Medium",
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        assigned_users: ["mock-staff-2"],
+        tags: "navigation,responsive,mobile",
+        project: "PRJ-WEB-001",
+        due_date: "05-10-2025",
+        created_date: "2025-09-16T00:00:00Z",
+        datetime_created: "2025-09-16T00:00:00.000Z"
       },
       {
-        task_id: "TSK-WEB-003",
+        _id: "65a123456789abcdef012351",
+        taskId: "TSK-WEB-003",
         title: "Setup development environment",
         description: "Configure build pipeline and deployment workflow",
         status: "done",
-        priority: "high",
-        assignee: "Manager User", // Manager task
-        created_date: "2025-09-15T00:00:00Z"
+        priority: "High",
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
+        tags: "setup,pipeline,deployment",
+        project: "PRJ-WEB-001",
+        created_date: "2025-09-15T00:00:00Z",
+        datetime_created: "2025-09-15T00:00:00.000Z"
       },
       {
-        task_id: "TSK-WEB-004",
+        _id: "65a123456789abcdef012352",
+        taskId: "TSK-WEB-004",
         title: "Content strategy planning",
         description: "Plan content structure and migration strategy",
-        status: "todo",
-        priority: "medium",
-        assignee: "Manager User",
-        due_date: "2025-10-01T00:00:00Z",
-        created_date: "2025-09-20T00:00:00Z"
+        status: "to_do",
+        priority: "Medium",
+        creatorId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        ownerId: "f161f154-ce66-455b-8fda-fee527af6b77",
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
+        tags: "content,strategy,planning",
+        project: "PRJ-WEB-001",
+        due_date: "01-10-2025",
+        created_date: "2025-09-20T00:00:00Z",
+        datetime_created: "2025-09-20T00:00:00.000Z"
       }
     ]
   },
@@ -229,24 +295,36 @@ export const initialProjects: Project[] = [
     updated_by: "mock-manager-2", // Last updated by Diana Manager
     tasks: [
       {
-        task_id: "TSK-MGMT-001",
+        _id: "65a123456789abcdef012353",
+        taskId: "TSK-MGMT-001",
         title: "Quarterly budget review",
         description: "Review and analyze quarterly budget performance",
         status: "in_progress",
-        priority: "high",
-        assignee: "Diana Manager",
-        due_date: "2025-09-28T00:00:00Z",
-        created_date: "2025-09-10T00:00:00Z"
+        priority: "High",
+        creatorId: "mock-manager-2",
+        ownerId: "mock-manager-2",
+        assigned_users: ["mock-manager-2"],
+        tags: "budget,review,quarterly",
+        project: "PRJ-MGR-ONLY-001",
+        due_date: "28-09-2025",
+        created_date: "2025-09-10T00:00:00Z",
+        datetime_created: "2025-09-10T00:00:00.000Z"
       },
       {
-        task_id: "TSK-MGMT-002",
+        _id: "65a123456789abcdef012354",
+        taskId: "TSK-MGMT-002",
         title: "Team restructuring plan",
         description: "Plan team restructuring for Q4",
-        status: "todo",
-        priority: "urgent",
-        assignee: "Manager User",
-        due_date: "2025-10-05T00:00:00Z",
-        created_date: "2025-09-15T00:00:00Z"
+        status: "to_do",
+        priority: "Urgent",
+        creatorId: "mock-manager-2",
+        ownerId: "mock-manager-2",
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
+        tags: "restructuring,planning,team",
+        project: "PRJ-MGR-ONLY-001",
+        due_date: "05-10-2025",
+        created_date: "2025-09-15T00:00:00Z",
+        datetime_created: "2025-09-15T00:00:00.000Z"
       }
     ]
   },
@@ -271,22 +349,34 @@ export const initialProjects: Project[] = [
     updated_by: "mock-manager-2", // Last updated by Diana Manager
     tasks: [
       {
-        task_id: "TSK-COMP-001",
+        _id: "65a123456789abcdef012355",
+        taskId: "TSK-COMP-001",
         title: "Data migration completed",
         description: "Successfully migrated all data to new system",
         status: "done",
-        priority: "high",
-        assignee: "Diana Manager",
-        created_date: "2025-08-15T00:00:00Z"
+        priority: "High",
+        creatorId: "mock-manager-2",
+        ownerId: "mock-manager-2",
+        assigned_users: ["mock-manager-2"],
+        tags: "migration,data,completed",
+        project: "PRJ-COMPLETED-001",
+        created_date: "2025-08-15T00:00:00Z",
+        datetime_created: "2025-08-15T00:00:00.000Z"
       },
       {
-        task_id: "TSK-COMP-002",
+        _id: "65a123456789abcdef012356",
+        taskId: "TSK-COMP-002",
         title: "System validation completed",
         description: "All systems validated and tested successfully",
         status: "done",
-        priority: "high",
-        assignee: "Manager User",
-        created_date: "2025-08-20T00:00:00Z"
+        priority: "High",
+        creatorId: "mock-manager-2",
+        ownerId: "mock-manager-2",
+        assigned_users: ["f161f154-ce66-455b-8fda-fee527af6b77"],
+        tags: "validation,testing,completed",
+        project: "PRJ-COMPLETED-001",
+        created_date: "2025-08-20T00:00:00Z",
+        datetime_created: "2025-08-20T00:00:00.000Z"
       }
     ]
   }

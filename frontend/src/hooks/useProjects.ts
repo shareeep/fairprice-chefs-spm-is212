@@ -94,9 +94,15 @@ export const useProjects = (): UseProjectsReturn => {
         status: 'active',
         owner_id: user.id, // Use authenticated user ID
         owner_name: user.username || user.email, // Use authenticated user name
+        type: 'regular', // Default to regular project type
         members: [],
         created_date: new Date().toISOString(),
         updated_date: new Date().toISOString(),
+        deleted: false, // New projects are not deleted
+        deletion_date: undefined, // No deletion date
+        permanent_deletion_date: undefined, // No permanent deletion date
+        created_by: user.id, // Created by current user
+        updated_by: user.id, // Last updated by current user
         tasks: []
       };
       
@@ -141,7 +147,8 @@ export const useProjects = (): UseProjectsReturn => {
               name: name.trim(),
               description: description.trim(),
               status: validStatus,
-              updated_date: new Date().toISOString()
+              updated_date: new Date().toISOString(),
+              updated_by: user.id // Track who updated the project
             }
           : project
       ));
@@ -153,7 +160,8 @@ export const useProjects = (): UseProjectsReturn => {
           name: name.trim(),
           description: description.trim(),
           status: validStatus,
-          updated_date: new Date().toISOString()
+          updated_date: new Date().toISOString(),
+          updated_by: user.id // Track who updated the project
         } : null);
       }
       
