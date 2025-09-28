@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
+import { getMemberCount } from '@/utils/projectUtils';
 import { useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 
@@ -241,7 +242,7 @@ export default function Home() {
                       {project.description}
                     </p>
                     <div className="flex items-center justify-between text-xs text-gray-500">
-                      <span>{project.members.length} members</span>
+                      <span>{`${getMemberCount(project.members, project.owner_id)} ${getMemberCount(project.members, project.owner_id) === 1 ? 'member' : 'members'}`}</span>
                       <span>{project.tasks.length} tasks</span>
                     </div>
                   </div>

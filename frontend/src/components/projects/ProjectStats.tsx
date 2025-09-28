@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Project } from '@/types/project';
+import { getMemberCount } from '@/utils/projectUtils';
 
 interface ProjectStatsProps {
   project: Project;
@@ -9,7 +10,7 @@ export const ProjectStats: React.FC<ProjectStatsProps> = ({ project }) => {
   const totalTasks = project.tasks?.length || 0;
   const completedTasks = project.tasks?.filter(t => t.status === "done").length || 0;
   const inProgressTasks = project.tasks?.filter(t => t.status === "in_progress").length || 0;
-  const memberCount = project.members.length;
+  const memberCount = getMemberCount(project.members, project.owner_id);
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
@@ -35,7 +36,7 @@ export const ProjectStats: React.FC<ProjectStatsProps> = ({ project }) => {
         <div className="text-lg md:text-2xl font-bold text-slate-900 truncate">
           {memberCount}
         </div>
-        <div className="text-xs md:text-sm text-slate-600 truncate">Team Members</div>
+  <div className="text-xs md:text-sm text-slate-600 truncate">{memberCount === 1 ? 'Team Member' : 'Team Members'}</div>
       </div>
     </div>
   );

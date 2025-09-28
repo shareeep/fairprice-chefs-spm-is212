@@ -102,3 +102,43 @@ export const getTaskPriorityColor = (priority: string): string => {
       return "text-slate-600 border-slate-200 bg-slate-50";
   }
 };
+
+/**
+ * Normalize members to an array of user_id strings.
+ * Accepts Project.members which may be ProjectMember[] or string[]
+ */
+export const getMemberIds = (members: unknown[] | undefined): string[] => {
+  if (!Array.isArray(members)) return [];
+  return members.map(m => {
+    if (typeof m === 'string') return m;
+    if (m && typeof m === 'object') {
+      const obj = m as Record<string, unknown>;
+      if (typeof obj.user_id === 'string') return obj.user_id;
+      if (typeof obj.userId === 'string') return obj.userId;
+      if (typeof obj.id === 'string') return obj.id;
+    }
+    return '';
+  }).filter(Boolean) as string[];
+};
+
+/**
+ * Compute member count for display: always include owner once.
+ * members may be an array of strings or objects.
+ */
+export const getMemberCount = (members: unknown[] | undefined, ownerId?: string | number): number => {
+  const ids = getMemberIds(members);
+  if (ownerId === undefined || ownerId === null) return ids.length;
+  const ownerIdStr = String(ownerId);
+  const hasOwner = ids.includes(ownerIdStr);
+  return hasOwner ? ids.length : ids.length + 1;
+};
+
+/**
+ * Check if a given userId is a member (or owner) of the project
+ */
+export const isUserMember = (members: unknown[] | undefined, ownerId: string | number | undefined, userId: string | number | undefined): boolean => {
+  if (userId === undefined || userId === null) return false;
+  if (ownerId !== undefined && ownerId !== null && String(ownerId) === String(userId)) return true;
+  const ids = getMemberIds(members);
+  return ids.includes(String(userId));
+};

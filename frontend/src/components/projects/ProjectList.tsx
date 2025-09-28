@@ -1,4 +1,5 @@
 import React from "react";
+import { getMemberCount } from '@/utils/projectUtils';
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -224,7 +225,7 @@ export default function ProjectList({
                 
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>{project.tasks?.length || 0} tasks</span>
-                  <span>{project.members?.length || 0} members</span>
+                  <span>{`${getMemberCount(project.members, project.owner_id)} ${getMemberCount(project.members, project.owner_id) === 1 ? 'member' : 'members'}`}</span>
                 </div>
               </div>
             ))}
