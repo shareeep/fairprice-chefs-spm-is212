@@ -24,12 +24,18 @@ export interface Project {
   status: "active" | "completed" | "on_hold" | "cancelled";
   owner_id: string; // Changed to string for Supabase UUID compatibility
   owner_name: string;
+  type: "regular" | "personal"; // Project type for RBAC and deletion logic
   members: ProjectMember[];
   created_date: string;
   updated_date: string;
+  deleted: boolean; // Soft delete flag
+  deletion_date?: string; // When project was deleted (optional)
+  permanent_deletion_date?: string; // 30 days from deletion_date (optional)
+  created_by: string; // User ID who created the project
+  updated_by: string; // User ID who last updated the project
   tasks?: Task[]; // Optional as it may not be included in list responses
-  task_count?: number; // For summary info
-  member_count?: number; // For summary info
+  task_count?: number; // For summary info (computed)
+  member_count?: number; // For summary info (computed)
 }
 
 // WebSocket message types

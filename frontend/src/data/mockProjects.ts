@@ -20,11 +20,15 @@ export const initialProjects: Project[] = [
     status: "active",
     owner_id: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Real HR User ID
     owner_name: "HR User",
+    type: "personal", // Personal project type
     members: [], // No members, only owner
     created_date: "2025-09-01T00:00:00Z",
     updated_date: "2025-09-25T00:00:00Z",
-    task_count: 2,
-    member_count: 0,
+    deleted: false, // Not deleted
+    deletion_date: undefined, // No deletion date
+    permanent_deletion_date: undefined, // No permanent deletion date
+    created_by: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Created by HR User
+    updated_by: "0c797077-ce33-46c9-817a-6964fa2b67ea", // Last updated by HR User
     tasks: [
       {
         task_id: "TSK-HR-001",
@@ -57,11 +61,15 @@ export const initialProjects: Project[] = [
     status: "active",
     owner_id: "f161f154-ce66-455b-8fda-fee527af6b77", // Real Manager User ID
     owner_name: "Manager User",
+    type: "personal", // Personal project type
     members: [], // No members, only owner
     created_date: "2025-09-01T00:00:00Z",
     updated_date: "2025-09-24T00:00:00Z",
-    task_count: 2,
-    member_count: 0,
+    deleted: false,
+    deletion_date: undefined,
+    permanent_deletion_date: undefined,
+    created_by: "f161f154-ce66-455b-8fda-fee527af6b77",
+    updated_by: "f161f154-ce66-455b-8fda-fee527af6b77",
     tasks: [
       {
         task_id: "TSK-MGR-001",
@@ -94,11 +102,15 @@ export const initialProjects: Project[] = [
     status: "active",
     owner_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", // Real Staff User ID
     owner_name: "Staff User",
+    type: "personal", // Personal project type
     members: [], // No members, only owner
     created_date: "2025-09-01T00:00:00Z",
     updated_date: "2025-09-23T00:00:00Z",
-    task_count: 3,
-    member_count: 0,
+    deleted: false,
+    deletion_date: undefined,
+    permanent_deletion_date: undefined,
+    created_by: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+    updated_by: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
     tasks: [
       {
         task_id: "TSK-STF-001",
@@ -141,14 +153,18 @@ export const initialProjects: Project[] = [
     status: "active",
     owner_id: "f161f154-ce66-455b-8fda-fee527af6b77", // Manager User (owner)
     owner_name: "Manager User",
+    type: "regular", // Regular project type
     members: [
       { user_id: "e2eab292-7623-4ec1-9ad1-5e318b30ddfb", user_name: "Staff User", role: "staff", added_date: "2025-09-15T00:00:00Z" },
       { user_id: "mock-staff-2", user_name: "Eva Staff", role: "staff", added_date: "2025-09-16T00:00:00Z" }
     ],
     created_date: "2025-09-15T00:00:00Z",
     updated_date: "2025-09-26T00:00:00Z",
-    task_count: 4,
-    member_count: 2,
+    deleted: false,
+    deletion_date: undefined,
+    permanent_deletion_date: undefined,
+    created_by: "f161f154-ce66-455b-8fda-fee527af6b77", // Created by Manager User
+    updated_by: "f161f154-ce66-455b-8fda-fee527af6b77", // Last updated by Manager User
     tasks: [
       {
         task_id: "TSK-WEB-001",
@@ -200,13 +216,17 @@ export const initialProjects: Project[] = [
     status: "active",
     owner_id: "mock-manager-2", // Diana Manager (different manager)
     owner_name: "Diana Manager",
+    type: "regular", // Regular project type
     members: [
       { user_id: "f161f154-ce66-455b-8fda-fee527af6b77", user_name: "Manager User", role: "manager", added_date: "2025-09-10T00:00:00Z" } // Only other managers
     ],
     created_date: "2025-09-10T00:00:00Z",
     updated_date: "2025-09-25T00:00:00Z",
-    task_count: 2,
-    member_count: 1,
+    deleted: false,
+    deletion_date: undefined,
+    permanent_deletion_date: undefined,
+    created_by: "mock-manager-2", // Created by Diana Manager
+    updated_by: "mock-manager-2", // Last updated by Diana Manager
     tasks: [
       {
         task_id: "TSK-MGMT-001",
@@ -238,13 +258,17 @@ export const initialProjects: Project[] = [
     status: "completed",
     owner_id: "mock-manager-2", // Diana Manager 
     owner_name: "Diana Manager",
+    type: "regular", // Regular project type
     members: [
       { user_id: "f161f154-ce66-455b-8fda-fee527af6b77", user_name: "Manager User", role: "manager", added_date: "2025-08-15T00:00:00Z" }
     ],
     created_date: "2025-08-15T00:00:00Z",
     updated_date: "2025-09-15T00:00:00Z",
-    task_count: 2,
-    member_count: 1,
+    deleted: false,
+    deletion_date: undefined,
+    permanent_deletion_date: undefined,
+    created_by: "mock-manager-2", // Created by Diana Manager
+    updated_by: "mock-manager-2", // Last updated by Diana Manager
     tasks: [
       {
         task_id: "TSK-COMP-001",
@@ -351,7 +375,7 @@ export const canEditProject = (project: Project, userRole: string): boolean => {
 };
 
 export const canDeleteProject = (project: Project, userRole: string, userId?: string): boolean => {
-  // Personal projects (OWN-code) cannot be deleted by anyone
+  // Personal projects (OWN-*) cannot be deleted by anyone
   if (project.project_id.startsWith('OWN-')) {
     return false;
   }
@@ -364,9 +388,33 @@ export const canDeleteProject = (project: Project, userRole: string, userId?: st
   return false;
 };
 
-// Helper function to check if a project is a personal project
+// Helper function to get computed member count
+export const getMemberCount = (project: Project): number => {
+  return project.members.length;
+};
+
+// Helper function to get computed task count
+export const getTaskCount = (project: Project): number => {
+  return project.tasks?.length || 0;
+};
+
+// Helper function to check if a project is a personal project (with validation)
 export const isPersonalProject = (project: Project): boolean => {
-  return project.project_id.startsWith('OWN-');
+  // Use both type field and ID prefix for validation (like backend)
+  const typeIsPersonal = project.type === "personal";
+  const idIsPersonal = project.project_id.startsWith('OWN-');
+  
+  // Both should align for data integrity
+  if (typeIsPersonal !== idIsPersonal) {
+    console.warn(`Project ${project.project_id}: type and ID prefix mismatch`, {
+      type: project.type,
+      id: project.project_id,
+      typeIsPersonal,
+      idIsPersonal
+    });
+  }
+  
+  return typeIsPersonal && idIsPersonal;
 };
 
 // Helper function to check if user is the project owner
@@ -395,24 +443,31 @@ export const getTestScenarios = () => {
   const managerId = "f161f154-ce66-455b-8fda-fee527af6b77";
   const staffId = "e2eab292-7623-4ec1-9ad1-5e318b30ddfb";
   
+  const hrProjects = getUserProjects(hrId, 'HR');
+  const managerProjects = getUserProjects(managerId, 'Manager');
+  const staffProjects = getUserProjects(staffId, 'Staff');
+  
   return {
     hrUser: {
       role: 'HR',
       id: hrId,
-      expectedProjects: getUserProjects(hrId, 'HR').length, // Should see ALL projects (6)
-      description: 'HR user should see all projects including personal projects of others'
+      expectedProjects: hrProjects.length, // Should see ALL projects (6)
+      description: 'HR user should see all projects including personal projects of others',
+      projects: hrProjects
     },
     managerUser: {
       role: 'Manager',
       id: managerId,
-      expectedProjects: getUserProjects(managerId, 'Manager').length, // Should see projects they own or are members of
-      description: 'Manager should see own projects + collaborative projects they are members of'
+      expectedProjects: managerProjects.length, // Should see projects they own or are members of
+      description: 'Manager should see own projects + collaborative projects they are members of',
+      projects: managerProjects
     },
     staffUser: {
       role: 'Staff',
       id: staffId,
-      expectedProjects: getUserProjects(staffId, 'Staff').length, // Should see projects they are members of
-      description: 'Staff should see own personal project + collaborative projects they are members of'
+      expectedProjects: staffProjects.length, // Should see projects they are members of
+      description: 'Staff should see own personal project + collaborative projects they are members of',
+      projects: staffProjects
     }
   };
 };
