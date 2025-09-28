@@ -24,6 +24,7 @@ export default function TaskBoard() {
   const currentUserRole = user.role;
   const [USERS, setUsers] = React.useState([]);
   const [PROJECTS, setProjects] = React.useState([]);
+  const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
 
   React.useEffect(() => {
     fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
@@ -44,6 +45,13 @@ export default function TaskBoard() {
     project_id: id,
     name
   }));
+
+  console.log(PROJARR)
+
+  React.useEffect(() => {
+    // remove ownerId from assignees when owner changes
+    setNewAssignees(prev => prev.filter(a => a !== selectedOwnerId));
+  }, [selectedOwnerId]);
 
   const { filtered, query, setQuery, onDragEnd, onDelete } =
     useTaskBoard(currentUserId);
@@ -82,6 +90,8 @@ export default function TaskBoard() {
   
     // Consolidate creator + assignees into one array
     const membersArray = Array.from(new Set([currentUserId, ...newAssignees]));
+    const cleanAssignees = newAssignees.filter(a => a !== selectedOwnerId);
+
     const {
       data: { session },
     } = await supabase.auth.getSession();
@@ -95,11 +105,11 @@ export default function TaskBoard() {
 
     const payload = {
       creatorId: currentUserId,
-      ownerId: currentUserId, // or adjust to manager
+      ownerId: selectedOwnerId,
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
-      assigned_users: newAssignees,
+      assigned_users: cleanAssignees,
       tags: newTags.trim(),
       project: newProject,
       due_date: newDueDate,
@@ -367,13 +377,33 @@ export default function TaskBoard() {
 </Select>
               </div>
             </div>
+            {currentUserRole === "Manager" && (
+  <div>
+    <Label>Main Assignee</Label>
+    <Select
+      value={selectedOwnerId}
+      onValueChange={(v) => setSelectedOwnerId(v)}
+    >
+      <SelectTrigger>
+        <SelectValue placeholder="Select owner" />
+      </SelectTrigger>
+      <SelectContent>
+        {USERS.map(u => (
+          <SelectItem key={u.user_id} value={u.user_id}>
+            {u.username} – {u.department}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+)}
       
             <div>
   <Label>Assigned Users</Label>
   <UserMultiSelect
     value={newAssignees}
     onChange={setNewAssignees}
-    options={USERS.map(u => ({
+    options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({
       value: u.user_id,                  
       label: `${u.username} – ${u.department}` 
     }))}
@@ -446,7 +476,7 @@ export default function TaskBoard() {
     <UserMultiSelect
     value={newAssignees}
     onChange={setNewAssignees}
-    options={USERS.map(u => ({
+    options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({
       value: u.user_id,                  
       label: `${u.username} – ${u.department}` 
     }))}
