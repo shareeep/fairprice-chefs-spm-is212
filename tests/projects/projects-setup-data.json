@@ -1,0 +1,38 @@
+[
+  {
+    "_id": {"$oid": "65a123456789abcdef000004"},
+    "project_id": "PRJ-MGST01",
+    "name": "Website Redesign Project",
+    "description": "Collaborative project to redesign company website",
+    "status": "active",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "Manager User",
+    "type": "regular",
+    "members": ["f161f154-ce66-455b-8fda-fee527af6b77", "e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
+    "created_date": "2025-09-15T00:00:00.000Z",
+    "updated_date": "2025-09-26T00:00:00.000Z",
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
+  },
+  {
+    "_id": {"$oid": "65a123456789abcdef000005"},
+    "project_id": "PRJ-MGHR01",
+    "name": "Data Migration Project",
+    "description": "Historical completed project for data migration",
+    "status": "completed",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "Manager User",
+    "type": "regular",
+    "members": ["f161f154-ce66-455b-8fda-fee527af6b77"],
+    "created_date": "2025-08-15T00:00:00.000Z",
+    "updated_date": "2025-09-15T00:00:00.000Z",
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
+  }
+]
