@@ -1,7 +1,7 @@
 [
   {
     "_id": {"$oid": "65a123456789abcdef012345"},
-    "taskId": "TSK-HR-001",
+    "taskId": "TSK-HR0001",
     "title": "Review company policies",
     "description": "Annual review of company policies and procedures",
     "status": "in_progress",
@@ -10,13 +10,13 @@
     "ownerId": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", 
     "assigned_users": ["66e2ede5-08e9-4014-8f1e-736b56b4c5e1"],
     "tags": "policy,review,annual",
-    "project": "OWN-HR-001",
+    "project": "OWN-BE9975",
     "due_date": "01-10-2025",
-    "datetime_created": {"$date": "2025-09-01T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef012346"},
-    "taskId": "TSK-HR-002", 
+    "taskId": "TSK-HR0002", 
     "title": "Plan Q4 team building events",
     "description": "Organize and plan team building activities for Q4",
     "status": "to_do",
@@ -25,13 +25,13 @@
     "ownerId": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
     "assigned_users": ["66e2ede5-08e9-4014-8f1e-736b56b4c5e1"],
     "tags": "teambuilding,planning,Q4", 
-    "project": "OWN-HR-001",
+    "project": "OWN-BE9975",
     "due_date": "15-10-2025",
-    "datetime_created": {"$date": "2025-09-05T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef012347"},
-    "taskId": "TSK-MGR-001",
+    "taskId": "TSK-MG0001",
     "title": "Complete leadership training",
     "description": "Finish online leadership certification course",
     "status": "in_progress", 
@@ -40,13 +40,13 @@
     "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
     "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
     "tags": "training,leadership,certification",
-    "project": "OWN-MGR-001",
+    "project": "OWN-282EB3",
     "due_date": "30-09-2025",
-    "datetime_created": {"$date": "2025-09-01T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef012348"},
-    "taskId": "TSK-MGR-002",
+    "taskId": "TSK-MG0002",
     "title": "Prepare quarterly review",
     "description": "Prepare materials for quarterly team review meeting",
     "status": "to_do",
@@ -55,13 +55,13 @@
     "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
     "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
     "tags": "quarterly,review,meeting", 
-    "project": "OWN-MGR-001",
+    "project": "OWN-282EB3",
     "due_date": "05-10-2025",
-    "datetime_created": {"$date": "2025-09-10T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef012349"},
-    "taskId": "TSK-STF-001",
+    "taskId": "TSK-ST0001",
     "title": "Learn React advanced patterns",
     "description": "Study advanced React patterns and best practices", 
     "status": "in_progress",
@@ -70,13 +70,13 @@
     "ownerId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
     "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
     "tags": "react,learning,patterns",
-    "project": "OWN-STF-001",
+    "project": "OWN-6D82AF",
     "due_date": "01-10-2025",
-    "datetime_created": {"$date": "2025-09-01T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef01234A"},
-    "taskId": "TSK-STF-002",
+    "taskId": "TSK-ST0002",
     "title": "Practice TypeScript",
     "description": "Work through TypeScript exercises and projects",
     "status": "in_progress",
@@ -85,13 +85,13 @@
     "ownerId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
     "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
     "tags": "typescript,practice,exercises",
-    "project": "OWN-STF-001",
+    "project": "OWN-6D82AF",
     "due_date": "10-10-2025", 
-    "datetime_created": {"$date": "2025-09-05T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef01234B"},
-    "taskId": "TSK-STF-003",
+    "taskId": "TSK-ST0003",
     "title": "Build personal portfolio",
     "description": "Create and deploy personal portfolio website",
     "status": "to_do",
@@ -100,13 +100,13 @@
     "ownerId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
     "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
     "tags": "portfolio,website,deployment",
-    "project": "OWN-STF-001",
+    "project": "OWN-6D82AF",
     "due_date": "20-10-2025",
-    "datetime_created": {"$date": "2025-09-10T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef01234F"},
-    "taskId": "TSK-WEB-001", 
+    "taskId": "TSK-MGST01", 
     "title": "Design homepage mockup",
     "description": "Create wireframes and mockups for new homepage design",
     "status": "in_progress",
@@ -115,13 +115,13 @@
     "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
     "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
     "tags": "design,homepage,wireframes",
-    "project": "PRJ-COLLAB-001",
+    "project": "PRJ-MGST01",
     "due_date": "30-09-2025",
-    "datetime_created": {"$date": "2025-09-15T00:00:00.000Z"}
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef012350"},
-    "taskId": "TSK-WEB-002",
+    "taskId": "TSK-MSGST02",
     "title": "Setup development environment",
     "description": "Configure build pipeline and deployment workflow",
     "status": "done", 
@@ -130,12 +130,12 @@
     "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
     "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
     "tags": "setup,pipeline,deployment",
-    "project": "PRJ-COLLAB-001",
-    "datetime_created": {"$date": "2025-09-15T00:00:00.000Z"}
+    "project": "PRJ-MGST01",
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   },
   {
     "_id": {"$oid": "65a123456789abcdef012355"},
-    "taskId": "TSK-COMP-001", 
+    "taskId": "TSK-MGHR01", 
     "title": "Data migration completed",
     "description": "Successfully migrated all data to new system",
     "status": "done",
@@ -144,7 +144,7 @@
     "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
     "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
     "tags": "migration,data,completed",
-    "project": "PRJ-COMPLETED-001",
-    "datetime_created": {"$date": "2025-08-15T00:00:00.000Z"}
+    "project": "PRJ-MGHR01",
+    "datetime_created":  "2025-09-29T04:07:53.880412"
   }
 ]
