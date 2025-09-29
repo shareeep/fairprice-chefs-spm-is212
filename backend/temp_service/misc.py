@@ -16,17 +16,19 @@ db = client["fairprice_db"]
 projects = db["projects"]
 
 
-
+#get all proj names n id of user
 @app.route("/projects/by-user/<user_id>", methods=["GET"])
 def get_projects_by_user(user_id):
     try:
-        # Query all projects where either owner_id matches OR members array contains user_id
         cursor = projects.find({
+            "$and": [
+                {"deleted": False},
+            {
             "$or": [
                 {"owner_id": user_id},
                 {"members": user_id}
             ]
-        })
+        }]})
 
         result = {}
         for proj in cursor:
@@ -41,17 +43,15 @@ def get_projects_by_user(user_id):
         return jsonify({"error": str(e)}), 500
 
 
-#original endpoint hereee
+#original endpoint hereee (add member to a proj)
 @app.route("/add_members/<project_id>", methods=["POST"])
 def add_members(project_id):
     try:
         data = request.get_json()
         if not data or "user_ids" not in data or not isinstance(data["user_ids"], list):
             return jsonify({"error": "Missing or invalid user_ids array"}), 400
-
+            
         user_ids = [str(u) for u in data["user_ids"]]
-
-        # Always query by project_id string
         query = {"project_id": project_id}
 
         project = projects.find_one(query)
