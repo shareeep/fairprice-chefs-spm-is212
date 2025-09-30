@@ -44,7 +44,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
             + New
           </button>
         </div>
-        <p className="text-sm text-slate-600">Select a project to view details</p>
+        <p className="text-sm text-slate-600">View project details</p>
 
         {/* Simple control to choose how many projects to load */}
         <div className="mt-2 flex items-center gap-2">
@@ -63,7 +63,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
             <option value={0}>All</option>
           </select>
           <span className="text-xs text-slate-500">
-            projects • total {totalProjects}
+            Projects • Total {totalProjects}
           </span>
         </div>
         {projectLimit === 0 && (
