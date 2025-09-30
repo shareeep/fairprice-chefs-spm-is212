@@ -176,7 +176,7 @@ export default function ProjectList({
             </DialogContent>
           </Dialog>
         </div>
-        <p className="text-sm text-slate-600">Select a project to view details</p>
+        <p className="text-sm text-slate-600">View project details</p>
       </div>
       
       <div className="flex-1 overflow-y-auto">

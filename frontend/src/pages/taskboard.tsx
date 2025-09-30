@@ -179,7 +179,6 @@ export default function TaskBoard() {
     <div className="min-h-dvh">
       {/* Page container */}
       <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
-        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Welcome Back, {user.username}!</h1>
 
         <Card className="shadow-soft min-h-[calc(100vh-150px)]">
           <CardHeader className="pb-3">
