@@ -136,7 +136,6 @@ export class ProjectsApiService {
   }
 
   // POST /api/projects
-  // Backend returns only success/message; no data payload expected
   async createProject(projectData: CreateProjectData): Promise<void> {
     // Create endpoint also lives at "/api/projects/" (trailing slash). Avoid redirect to preserve Authorization header.
     const response = await fetch(`${this.base}${projectRoutes.create}/`, {

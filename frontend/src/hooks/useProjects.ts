@@ -10,6 +10,7 @@ export interface UseProjectsReturn {
   setSelectedProject: React.Dispatch<React.SetStateAction<Project | null>>;
   loading: boolean;
   loadingDetails: boolean;
+  creatingProject: boolean;
   error: string | null;
   // Load projects with optional limit override (0 means ALL pages)
   loadProjects: (limit?: number, page?: number) => Promise<void>;
@@ -41,6 +42,7 @@ export const useProjects = (): UseProjectsReturn => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [creatingProject, setCreatingProject] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [projectLimit, setProjectLimit] = useState<number>(5);
   const [totalProjects, setTotalProjects] = useState<number>(0);
@@ -160,7 +162,13 @@ export const useProjects = (): UseProjectsReturn => {
       if (selectedProject) {
         const updated = list.find(p => p.project_id === selectedProject.project_id);
         if (updated) {
+          // Update selected project with fresh data from the current page
           setSelectedProject(updated);
+        } else {
+          // If selected project is not in current page, keep it but mark as not found in current page
+          // The page component will handle re-selection or URL cleanup
+          console.log('Selected project not found in current page:', selectedProject.project_id);
+          // Don't clear selection here - let the page component handle it
         }
       }
 
@@ -226,14 +234,37 @@ export const useProjects = (): UseProjectsReturn => {
       throw new Error(`${role || 'user'} users are not authorized to create projects`);
     }
 
+    // Set loading state to show skeleton during creation
+    setCreatingProject(true);
+
     try {
+      // Create project (void return from API)
       await projectsApi.createProject({ name: name.trim(), description: description.trim() });
+
+      console.log('✅ Project created successfully');
+
+      // Reload projects list and auto-select the newly created project
       await loadProjects();
+
+      // Auto-select the newly created project after a brief delay
+      // The newly created project will be the first in the sorted list (newest first)
+      setTimeout(() => {
+        setProjects(currentProjects => {
+          if (currentProjects.length > 0) {
+            console.log('Setting as selected project:', currentProjects[0].project_id);
+            setSelectedProject(currentProjects[0]);
+          }
+          return currentProjects;
+        });
+      }, 100);
     } catch (err) {
       console.error('Failed to create project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to create project');
+    } finally {
+      // Clear loading state
+      setCreatingProject(false);
     }
-  }, [role, loadProjects]);
+  }, [role, loadProjects, setProjects, setSelectedProject]);
 
   const updateProject = useCallback(async (
     projectId: string,
@@ -243,35 +274,60 @@ export const useProjects = (): UseProjectsReturn => {
   ) => {
     if (!name.trim()) return;
 
+    // Store the currently selected project to preserve it after update
+    const currentlySelectedProject = selectedProject;
+
     try {
-      await projectsApi.updateProject(projectId, {
+      // Update project and get the updated project data directly from API
+      const updatedProject = await projectsApi.updateProject(projectId, {
         name: name.trim(),
         description: description.trim(),
         status: status,
       });
-      // Keep it simple: reload from backend as source of truth
-      await loadProjects();
+
+      console.log('✅ Project updated:', updatedProject.project_id);
+
+      // If the updated project was currently selected, update it immediately
+      if (currentlySelectedProject && currentlySelectedProject.project_id === projectId) {
+        setSelectedProject(updatedProject);
+      }
+
+      // Reload projects list in background to keep the list in sync
+      // Don't await this to avoid any potential selection interference
+      loadProjects().catch(err => {
+        console.error('Failed to reload projects after update:', err);
+      });
     } catch (err) {
       console.error('Failed to update project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to update project');
     }
-  }, [loadProjects]);
+  }, [loadProjects, selectedProject, setSelectedProject]);
 
   const deleteProject = useCallback(async (projectId: string) => {
     try {
       await projectsApi.deleteProject(projectId);
 
-      // If currently selected project was deleted, clear selection
-      if (selectedProject?.project_id === projectId) {
-        setSelectedProject(null);
-      }
-
+      // Reload projects first to get updated list
       await loadProjects();
+
+      // If the deleted project was currently selected, auto-select the first available project
+      if (selectedProject?.project_id === projectId) {
+        setTimeout(() => {
+          setProjects(currentProjects => {
+            if (currentProjects.length > 0) {
+              setSelectedProject(currentProjects[0]);
+            } else {
+              setSelectedProject(null);
+            }
+            return currentProjects;
+          });
+        }, 100);
+      }
     } catch (err) {
       console.error('Failed to delete project:', err);
       throw new Error(err instanceof Error ? err.message : 'Failed to delete project');
     }
-  }, [selectedProject, loadProjects]);
+  }, [selectedProject, loadProjects, setProjects, setSelectedProject]);
 
   // Load full project details (including tasks) and update selection/list
   const loadProjectDetails = useCallback(async (projectId: string): Promise<Project | null> => {
@@ -346,6 +402,7 @@ export const useProjects = (): UseProjectsReturn => {
     setSelectedProject,
     loading,
     loadingDetails,
+    creatingProject,
     error,
     loadProjects,
     createProject,
