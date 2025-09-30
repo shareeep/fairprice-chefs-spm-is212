@@ -177,7 +177,7 @@ export default function Home() {
   return (
     <div>
       {/* Main content */}
-      <main className="py-6">
+      <main className="py-6 px-4 sm:px-6">
 
         {/* Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">

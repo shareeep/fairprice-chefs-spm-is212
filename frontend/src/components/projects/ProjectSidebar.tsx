@@ -33,7 +33,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   onPageChange,
 }) => {
   return (
-    <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] md:h-full">
+    <div className="w-full lg:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] lg:h-full">
       <div className="p-4 border-b border-slate-200 flex-shrink-0">
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-semibold text-slate-900">All Projects</h2>
