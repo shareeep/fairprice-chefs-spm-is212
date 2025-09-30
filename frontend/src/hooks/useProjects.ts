@@ -125,8 +125,29 @@ export const useProjects = (): UseProjectsReturn => {
       list = Array.from(uniqueMap.values());
 
 
-      // Sort newest first (by created_date) so newly created projects show at the top
+      // Sort with active projects first, then completed/on-hold, cancelled at bottom
+      // Within each status group, sort by created_date (newest first)
       list.sort((a, b) => {
+        // Define status priority (lower number = higher priority)
+        const getStatusPriority = (status: string) => {
+          switch (status) {
+            case 'active': return 1;
+            case 'completed': return 2;
+            case 'on_hold': return 3;
+            case 'cancelled': return 4;
+            default: return 5;
+          }
+        };
+
+        const aPriority = getStatusPriority(a.status);
+        const bPriority = getStatusPriority(b.status);
+
+        // If different priorities, sort by priority
+        if (aPriority !== bPriority) {
+          return aPriority - bPriority;
+        }
+
+        // If same priority (same status), sort by created_date (newest first)
         const aTime = new Date(a.created_date).getTime();
         const bTime = new Date(b.created_date).getTime();
         return bTime - aTime;
