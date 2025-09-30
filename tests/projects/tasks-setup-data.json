@@ -1,150 +1,305 @@
 [
   {
-    "_id": {"$oid": "65a123456789abcdef012345"},
-    "taskId": "TSK-HR0001",
-    "title": "Review company policies",
-    "description": "Annual review of company policies and procedures",
-    "status": "in_progress",
-    "priority": "Medium",
-    "creatorId": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
-    "ownerId": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1", 
-    "assigned_users": ["66e2ede5-08e9-4014-8f1e-736b56b4c5e1"],
-    "tags": "policy,review,annual",
-    "project": "OWN-BE9975",
-    "due_date": "01-10-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da00974fea8206d3f9e3fa"
+    },
+    "project_id": "OWN-6D82AF",
+    "name": "Personal Tasks",
+    "description": "",
+    "status": "active",
+    "owner_id": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+    "owner_name": "User e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+    "type": "personal",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T03:44:23.895Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:44:23.895Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
+    "updated_by": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef012346"},
-    "taskId": "TSK-HR0002", 
-    "title": "Plan Q4 team building events",
-    "description": "Organize and plan team building activities for Q4",
-    "status": "to_do",
-    "priority": "Low",
-    "creatorId": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
-    "ownerId": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
-    "assigned_users": ["66e2ede5-08e9-4014-8f1e-736b56b4c5e1"],
-    "tags": "teambuilding,planning,Q4", 
-    "project": "OWN-BE9975",
-    "due_date": "15-10-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da026226cb9dca91348992"
+    },
+    "project_id": "OWN-282EB3",
+    "name": "Personal Tasks",
+    "description": "",
+    "status": "active",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "User f161f154-ce66-455b-8fda-fee527af6b77",
+    "type": "personal",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef012347"},
-    "taskId": "TSK-MG0001",
-    "title": "Complete leadership training",
-    "description": "Finish online leadership certification course",
-    "status": "in_progress", 
-    "priority": "High",
-    "creatorId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
-    "tags": "training,leadership,certification",
-    "project": "OWN-282EB3",
-    "due_date": "30-09-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da1ed126cb9dca91348993"
+    },
+    "project_id": "OWN-BE9975",
+    "name": "Personal Tasks",
+    "description": "",
+    "status": "active",
+    "owner_id": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
+    "owner_name": "User 66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
+    "type": "personal",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T05:53:21.830Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T05:53:21.830Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
+    "updated_by": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef012348"},
-    "taskId": "TSK-MG0002",
-    "title": "Prepare quarterly review",
-    "description": "Prepare materials for quarterly team review meeting",
-    "status": "to_do",
-    "priority": "Medium",
-    "creatorId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
-    "tags": "quarterly,review,meeting", 
-    "project": "OWN-282EB3",
-    "due_date": "05-10-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "65a123456789abcdef000004"
+    },
+    "project_id": "PRJ-MGST01",
+    "name": "Website Redesign Project",
+    "description": "Collaborative project to redesign company website",
+    "status": "active",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "Manager User",
+    "type": "regular",
+    "members": [
+      "f161f154-ce66-455b-8fda-fee527af6b77",
+      "e2eab292-7623-4ec1-9ad1-5e318b30ddfb"
+    ],
+    "created_date": {
+      "$date": "2025-09-29T03:44:23.895Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:44:23.895Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef012349"},
-    "taskId": "TSK-ST0001",
-    "title": "Learn React advanced patterns",
-    "description": "Study advanced React patterns and best practices", 
-    "status": "in_progress",
-    "priority": "Medium",
-    "creatorId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
-    "ownerId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
-    "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
-    "tags": "react,learning,patterns",
-    "project": "OWN-6D82AF",
-    "due_date": "01-10-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "65a123456789abcdef000005"
+    },
+    "project_id": "PRJ-MGHR01",
+    "name": "Data Migration Project",
+    "description": "Historical completed project for data migration",
+    "status": "completed",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "Manager User",
+    "type": "regular",
+    "members": ["f161f154-ce66-455b-8fda-fee527af6b77"],
+    "created_date": {
+      "$date": "2025-09-29T06:38:12.925Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T06:38:12.925Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef01234A"},
-    "taskId": "TSK-ST0002",
-    "title": "Practice TypeScript",
-    "description": "Work through TypeScript exercises and projects",
-    "status": "in_progress",
-    "priority": "Medium", 
-    "creatorId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
-    "ownerId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
-    "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
-    "tags": "typescript,practice,exercises",
-    "project": "OWN-6D82AF",
-    "due_date": "10-10-2025", 
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da29546d270c60f772736c"
+    },
+    "project_id": "PRJ-DC3978",
+    "name": "Test Create Project From Frontend",
+    "description": "For Deletion",
+    "status": "active",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "User f161f154-ce66-455b-8fda-fee527af6b77",
+    "members": [
+      "f161f154-ce66-455b-8fda-fee527af6b77",
+      "e2eab292-7623-4ec1-9ad1-5e318b30ddfb"
+    ],
+    "created_date": {
+      "$date": "2025-09-29T06:38:12.925Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T06:39:39.906Z"
+    },
+    "deleted": true,
+    "deletion_date": {
+      "$date": "2025-09-29T06:39:39.906Z"
+    },
+    "permanent_deletion_date": {
+      "$date": "2025-10-29T06:39:39.906Z"
+    },
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef01234B"},
-    "taskId": "TSK-ST0003",
-    "title": "Build personal portfolio",
-    "description": "Create and deploy personal portfolio website",
-    "status": "to_do",
-    "priority": "Low",
-    "creatorId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
-    "ownerId": "e2eab292-7623-4ec1-9ad1-5e318b30ddfb",
-    "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
-    "tags": "portfolio,website,deployment",
-    "project": "OWN-6D82AF",
-    "due_date": "20-10-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "65a123456789abcdef000006"
+    },
+    "project_id": "PRJ-MGST02",
+    "name": "Manager Test Edit Project",
+    "description": "Replace This Description",
+    "status": "active",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "Manager User",
+    "type": "regular",
+    "members": [
+      "f161f154-ce66-455b-8fda-fee527af6b77",
+      "e2eab292-7623-4ec1-9ad1-5e318b30ddfb"
+    ],
+    "created_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef01234F"},
-    "taskId": "TSK-MGST01", 
-    "title": "Design homepage mockup",
-    "description": "Create wireframes and mockups for new homepage design",
-    "status": "in_progress",
-    "priority": "High",
-    "creatorId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "assigned_users": ["e2eab292-7623-4ec1-9ad1-5e318b30ddfb"],
-    "tags": "design,homepage,wireframes",
-    "project": "PRJ-MGST01",
-    "due_date": "30-09-2025",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da735242f79bf95a851d2c"
+    },
+    "project_id": "PRJ-MGHR03",
+    "name": "HR Test Edit Project",
+    "description": "Replace This Description",
+    "status": "active",
+    "owner_id": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
+    "owner_name": "HR User",
+    "type": "regular",
+    "members": [
+      "f161f154-ce66-455b-8fda-fee527af6b77",
+      "e2eab292-7623-4ec1-9ad1-5e318b30ddfb"
+    ],
+    "created_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef012350"},
-    "taskId": "TSK-MSGST02",
-    "title": "Setup development environment",
-    "description": "Configure build pipeline and deployment workflow",
-    "status": "done", 
-    "priority": "High",
-    "creatorId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
-    "tags": "setup,pipeline,deployment",
-    "project": "PRJ-MGST01",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da804c5be13ea9550da825"
+    },
+    "project_id": "OWN-F8C46A",
+    "name": "Personal Tasks",
+    "description": "",
+    "status": "active",
+    "owner_id": "f6e8fa39-41dc-4c22-ba36-ab1ad4a3d4f2",
+    "owner_name": "User f6e8fa39-41dc-4c22-ba36-ab1ad4a3d4f2",
+    "type": "personal",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T12:49:16.587Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T12:49:16.587Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f6e8fa39-41dc-4c22-ba36-ab1ad4a3d4f2",
+    "updated_by": "f6e8fa39-41dc-4c22-ba36-ab1ad4a3d4f2"
   },
   {
-    "_id": {"$oid": "65a123456789abcdef012355"},
-    "taskId": "TSK-MGHR01", 
-    "title": "Data migration completed",
-    "description": "Successfully migrated all data to new system",
-    "status": "done",
-    "priority": "High",
-    "creatorId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "ownerId": "f161f154-ce66-455b-8fda-fee527af6b77",
-    "assigned_users": ["f161f154-ce66-455b-8fda-fee527af6b77"],
-    "tags": "migration,data,completed",
-    "project": "PRJ-MGHR01",
-    "datetime_created":  "2025-09-29T04:07:53.880412"
+    "_id": {
+      "$oid": "68da84572ffb93054309a3d8"
+    },
+    "project_id": "OWN-9C8AE7",
+    "name": "Personal Tasks",
+    "description": "",
+    "status": "active",
+    "owner_id": "293b4d30-b7a9-4344-a0d0-41c0f04ce243",
+    "owner_name": "User 293b4d30-b7a9-4344-a0d0-41c0f04ce243",
+    "type": "personal",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T13:06:31.936Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T13:06:31.936Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "293b4d30-b7a9-4344-a0d0-41c0f04ce243",
+    "updated_by": "293b4d30-b7a9-4344-a0d0-41c0f04ce243"
+  },
+  {
+    "_id": {
+      "$oid": "68db555f42f79bf95a851d2f"
+    },
+    "project_id": "PRJ-HR0002",
+    "name": "HR Deletion Test Project",
+    "description": "Try to delete this project",
+    "status": "active",
+    "owner_id": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
+    "owner_name": "HR User",
+    "type": "regular",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1",
+    "updated_by": "66e2ede5-08e9-4014-8f1e-736b56b4c5e1"
+  },
+  {
+    "_id": {
+      "$oid": "68db558e42f79bf95a851d30"
+    },
+    "project_id": "PRJ-MG0002",
+    "name": "Manager Deletion Test Project",
+    "description": "Try to delete this project",
+    "status": "active",
+    "owner_id": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "owner_name": "HR User",
+    "type": "regular",
+    "members": [],
+    "created_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "updated_date": {
+      "$date": "2025-09-29T03:52:02.396Z"
+    },
+    "deleted": false,
+    "deletion_date": null,
+    "permanent_deletion_date": null,
+    "created_by": "f161f154-ce66-455b-8fda-fee527af6b77",
+    "updated_by": "f161f154-ce66-455b-8fda-fee527af6b77"
   }
 ]
