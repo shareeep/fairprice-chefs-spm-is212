@@ -269,8 +269,8 @@ export default function Projects() {
       {/* Page container with card wrapper */}
       <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
         <Card className="shadow-soft overflow-hidden">
-          {/* Mobile Projects Toggle Button - Only visible on mobile */}
-          <div className="md:hidden border-b border-slate-200 px-4 py-3">
+          {/* Mobile Projects Toggle Button - Only visible on mobile/tablet (below 1024px) */}
+          <div className="lg:hidden border-b border-slate-200 px-4 py-3">
               <button
                 onClick={() => setShowMobileProjectsList(!showMobileProjectsList)}
                 className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
@@ -288,11 +288,11 @@ export default function Projects() {
           </div>
   
             {/* Main Layout - Responsive */}
-            <div className="md:flex">
-        {/* Projects Sidebar - Hidden on mobile unless toggled */}
+            <div className="lg:flex">
+        {/* Projects Sidebar - Hidden on mobile/tablet unless toggled */}
         <div className={`${
           showMobileProjectsList ? 'block' : 'hidden'
-        } md:block md:flex-shrink-0`}>
+        } lg:block lg:flex-shrink-0`}>
           {loading ? (
             <ProjectSidebarSkeleton count={projectLimit === 0 ? 5 : projectLimit} />
           ) : (
@@ -313,9 +313,9 @@ export default function Projects() {
           )}
           </div>
 
-          {/* Main Content - Always visible, full width on mobile */}
+          {/* Main Content - Always visible, full width on mobile/tablet */}
           <div className={`${
-            showMobileProjectsList ? 'hidden md:flex' : 'flex'
+            showMobileProjectsList ? 'hidden lg:flex' : 'flex'
           } flex-1`}>
           {loading || (isInitialLoad && loadingDetails) ? (
             // Show full page skeleton during initial load OR when loading first project's tasks
@@ -323,20 +323,20 @@ export default function Projects() {
           ) : selectedProject ? (
             <div className="w-full bg-slate-50">
               {/* Project Header */}
-              <div className="bg-white p-4 md:p-6 border-b border-slate-200">
-                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-4">
+              <div className="bg-white p-4 lg:p-6 border-b border-slate-200">
+                <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-4 gap-4">
                   <div className="flex-1">
-                    <h1 className="text-xl md:text-2xl font-bold text-slate-900 mb-2">
+                    <h1 className="text-xl lg:text-2xl font-bold text-slate-900 mb-2">
                       {selectedProject.name}
                     </h1>
-                    <p className="text-slate-600 mb-3 text-sm md:text-base">
+                    <p className="text-slate-600 mb-3 text-sm lg:text-base">
                       {selectedProject.description}
                     </p>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                       <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ring-1 w-fit ${getStatusColor(selectedProject.status)}`}>
                         {formatStatus(selectedProject.status)}
                       </span>
-                      <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs md:text-sm text-slate-600">
+                      <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs lg:text-sm text-slate-600">
                         <span>
                           Owner: <span className="font-medium">{selectedProject.owner_name}</span>
                         </span>
@@ -350,7 +350,7 @@ export default function Projects() {
                     onClick={() => { if (canEdit) openEditProject(selectedProject); }}
                     disabled={!canEdit}
                     title={!canEdit ? 'You are not allowed to edit this project' : undefined}
-                    className={`px-3 py-2 md:px-4 border rounded-md flex items-center gap-2 text-sm w-fit ${
+                    className={`px-3 py-2 lg:px-4 border rounded-md flex items-center gap-2 text-sm w-fit ${
                       canEdit
                         ? 'text-slate-600 border-slate-300 hover:bg-slate-50'
                         : 'text-slate-400 border-slate-200 cursor-not-allowed bg-slate-50'
@@ -368,7 +368,7 @@ export default function Projects() {
               </div>
 
               {/* Tasks content */}
-              <div className="p-4 md:p-6">
+              <div className="p-4 lg:p-6">
                 <TaskList
                   tasks={selectedProject.tasks}
                   isLoading={loadingDetails}
@@ -380,9 +380,9 @@ export default function Projects() {
             // No project selected state - properly centered
             <div className="flex items-center justify-center w-full min-h-[60vh] bg-slate-50">
               <div className="text-center px-4">
-                <div className="text-slate-400 text-5xl md:text-6xl mb-4">📁</div>
-                <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-3">Create a Project</h2>
-                <p className="text-slate-600 text-sm md:text-base max-w-md">Create a project from the sidebar to get started, or ask your manager to add you to a project.</p>
+                <div className="text-slate-400 text-5xl lg:text-6xl mb-4">📁</div>
+                <h2 className="text-xl lg:text-2xl font-semibold text-slate-900 mb-3">Create a Project</h2>
+                <p className="text-slate-600 text-sm lg:text-base max-w-md">Create a project from the sidebar to get started, or ask your manager to add you to a project.</p>
               </div>
             </div>
           )}
