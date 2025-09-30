@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Project } from '@/types/project';
-import { getStatusColor, formatStatus, getMemberCount } from '@/utils/projectUtils';
+import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { useProjects } from '@/hooks/useProjects';
 import { useAuth } from '@/hooks/useAuth';
 import { ProjectDialog } from '@/components/projects/ProjectDialog';
@@ -22,6 +22,7 @@ export default function Projects() {
   const [newProjectStatus, setNewProjectStatus] = useState('active');
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [showMobileProjectsList, setShowMobileProjectsList] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   // Use custom hooks
   const { user } = useAuth();
@@ -29,10 +30,10 @@ export default function Projects() {
   // Use custom hooks
   const {
     projects,
-    // setProjects, // Not needed in mock mode
     selectedProject,
     setSelectedProject,
     loading,
+    loadingDetails,
     error,
     loadProjects,
     createProject,
@@ -42,9 +43,6 @@ export default function Projects() {
     projectLimit,
     setProjectLimit,
     totalProjects,
-    isPrefetching,
-    prefetchDone,
-    prefetchCount,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,
@@ -64,20 +62,16 @@ export default function Projects() {
 
   // Custom project selection handler that updates URL without page refresh
   const handleProjectSelect = (project: Project) => {
-    console.log('🎯 Switching to project:', project.name, '(INSTANT - NO LOADING)');
-    console.log('📊 Project stats:', {
-      tasks: project.tasks?.length || 0,
-  members: getMemberCount(project.members, project.owner_id),
-      status: project.status
-    });
-    
     // Instant state update - no loading, no delays
     setSelectedProject(project);
     // Update URL without causing page refresh
     setSearchParams({ selected: project.project_id }, { replace: true });
     // Hide mobile projects list after selection
     setShowMobileProjectsList(false);
-    // Load detailed project (with tasks) in background
+    // Reset tracker and load detailed project (with tasks) in background
+    lastLoadedProjectId.current = project.project_id;
+    // When manually switching projects, only show TaskList skeleton (not full page)
+    setIsInitialLoad(false);
     void loadProjectDetails(project.project_id);
   };
 
@@ -86,24 +80,55 @@ export default function Projects() {
     loadProjects();
   }, [loadProjects]);
 
-  // Handle URL parameter to pre-select project
+  // Track which project ID we've loaded to prevent duplicate calls
+  const lastLoadedProjectId = useRef<string | null>(null);
+
+  // Handle URL parameter to pre-select project (only run when URL or projects list changes)
   useEffect(() => {
     const selectedProjectId = searchParams.get('selected');
     if (selectedProjectId && projects.length > 0) {
       const project = projects.find(p => p.project_id === selectedProjectId);
       if (project && (!selectedProject || selectedProject.project_id !== project.project_id)) {
-        console.log('🔗 Loading project from URL:', project.name);
         setSelectedProject(project);
-        void loadProjectDetails(project.project_id);
+        // Only load details if we haven't already loaded this project
+        if (lastLoadedProjectId.current !== project.project_id) {
+          lastLoadedProjectId.current = project.project_id;
+          loadProjectDetails(project.project_id).then(() => {
+            setIsInitialLoad(false); // Mark initial load as complete
+          });
+        }
       }
     } else if (projects.length > 0 && !selectedProject) {
       // Auto-select first project if none selected and no URL param
-      console.log('🎯 Auto-selecting first project:', projects[0].name);
       setSelectedProject(projects[0]);
       setSearchParams({ selected: projects[0].project_id }, { replace: true });
-      void loadProjectDetails(projects[0].project_id);
+      // Only load details if we haven't already loaded this project
+      if (lastLoadedProjectId.current !== projects[0].project_id) {
+        lastLoadedProjectId.current = projects[0].project_id;
+        loadProjectDetails(projects[0].project_id).then(() => {
+          setIsInitialLoad(false); // Mark initial load as complete
+        });
+      }
     }
-  }, [searchParams, projects, selectedProject, setSelectedProject, setSearchParams, loadProjectDetails]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, projects.length]); // Intentionally minimal deps to avoid loops
+
+  // Sync selectedProject with enriched project from projects array (after prefetch/detail loads)
+  // This runs when projects array updates with new task data
+  useEffect(() => {
+    if (selectedProject && projects.length > 0) {
+      const enrichedProject = projects.find(p => p.project_id === selectedProject.project_id);
+      if (enrichedProject && enrichedProject.tasks && enrichedProject.tasks.length > 0) {
+        // Only update if the enriched project has more tasks than current selectedProject
+        const currentTaskCount = selectedProject.tasks?.length || 0;
+        const enrichedTaskCount = enrichedProject.tasks.length;
+        if (enrichedTaskCount > currentTaskCount) {
+          setSelectedProject(enrichedProject);
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects]); // Only depend on projects array changes to avoid infinite loops
 
 
   // Mock task creation for frontend development
@@ -131,7 +156,7 @@ export default function Projects() {
       setNewProjectStatus('active');
       setShowNewProjectDialog(false);
       
-      console.log('✅ Project created successfully in mock mode');
+      console.log('✅ Project created successfully');
     } catch (err) {
       console.error('❌ Failed to create project:', err);
     }
@@ -164,7 +189,7 @@ export default function Projects() {
       setShowEditProjectDialog(false);
       setEditingProject(null);
       
-      console.log('✅ Project updated successfully in mock mode');
+      console.log('✅ Project updated successfully');
     } catch (err) {
       console.error('❌ Failed to update project:', err);
     }
@@ -184,7 +209,7 @@ export default function Projects() {
       setShowEditProjectDialog(false);
       setEditingProject(null);
       
-      console.log('✅ Project deleted successfully in mock mode');
+      console.log('✅ Project deleted successfully');
     } catch (err) {
       console.error('❌ Failed to delete project:', err);
       alert(err instanceof Error ? err.message : 'Failed to delete project');
@@ -252,9 +277,6 @@ export default function Projects() {
               projectLimit={projectLimit}
               onChangeProjectLimit={handleProjectLimitChange}
               totalProjects={totalProjects}
-              isPrefetching={isPrefetching}
-              prefetchDone={prefetchDone}
-              prefetchCount={prefetchCount}
             />
           )}
         </div>
@@ -263,8 +285,8 @@ export default function Projects() {
         <div className={`${
           showMobileProjectsList ? 'hidden md:flex' : 'flex'
         } flex-1 min-h-[80vh]`}>
-          {loading ? (
-            // Show skeleton while loading initial data
+          {loading || (isInitialLoad && loadingDetails) ? (
+            // Show full page skeleton during initial load OR when loading first project's tasks
             <ProjectDetailSkeleton />
           ) : selectedProject ? (
             <ScrollArea className="w-full h-full bg-slate-50">
@@ -317,6 +339,7 @@ export default function Projects() {
               <div className="p-4 md:p-6">
                 <TaskList
                   tasks={selectedProject.tasks}
+                  isLoading={loadingDetails}
                   onCreateTask={createDemoTask}
                 />
               </div>

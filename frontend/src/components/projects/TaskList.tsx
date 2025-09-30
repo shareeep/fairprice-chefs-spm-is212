@@ -6,18 +6,39 @@ import { AssignedUsers } from './AssignedUsers';
 
 interface TaskListProps {
   tasks?: Task[];
+  isLoading?: boolean;
   onCreateTask?: () => void; // Made optional since we're not using it
 }
 
-export const TaskList: React.FC<TaskListProps> = ({ tasks }) => {
+export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) => {
   const navigate = useNavigate();
-  
-  // Debug logging
-  console.log('TaskList render:', { taskCount: tasks?.length || 0, tasks: tasks?.slice(0, 2) });
 
   const handleGoToTaskboard = () => {
     navigate('/board');
   };
+
+  // Show loading skeleton while tasks are being fetched
+  if (isLoading) {
+    return (
+      <div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
+          <div className="w-24 h-9 bg-slate-200 rounded-md animate-pulse"></div>
+        </div>
+        <div className="space-y-3 pb-6">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-white p-4 rounded-lg border border-slate-200">
+              <div className="animate-pulse">
+                <div className="h-5 bg-slate-200 rounded w-3/4 mb-3"></div>
+                <div className="h-4 bg-slate-200 rounded w-full mb-2"></div>
+                <div className="h-4 bg-slate-200 rounded w-2/3"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   
   if (!tasks || tasks.length === 0) {
     return (

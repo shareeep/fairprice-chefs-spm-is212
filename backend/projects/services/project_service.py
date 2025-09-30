@@ -133,18 +133,22 @@ class ProjectService:
             role_clause = {}  # HR sees everything (subject to deleted filter)
         elif user_role == self.settings.role_manager:
             # Managers: own projects, membership projects, and personal
+            # Support both member formats: array of strings ["user_id"] OR array of objects [{"user_id": "..."}]
             role_clause = {
                 "$or": [
                     {"owner_id": user_id},
-                    {"members.user_id": user_id},
+                    {"members.user_id": user_id},  # Object format
+                    {"members": user_id},           # String format (legacy)
                     {"owner_id": user_id, "type": "personal"},
                 ]
             }
         else:
             # Staff: membership projects and personal
+            # Support both member formats: array of strings ["user_id"] OR array of objects [{"user_id": "..."}]
             role_clause = {
                 "$or": [
-                    {"members.user_id": user_id},
+                    {"members.user_id": user_id},  # Object format
+                    {"members": user_id},           # String format (legacy)
                     {"owner_id": user_id, "type": "personal"},
                 ]
             }
