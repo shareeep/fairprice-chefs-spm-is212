@@ -86,7 +86,14 @@ export const ProjectDetailSkeleton: React.FC<ProjectDetailSkeletonProps> = ({ cl
 };
 
 // Sidebar skeleton for loading state
-export const ProjectSidebarSkeleton: React.FC = () => {
+interface ProjectSidebarSkeletonProps {
+  count?: number;
+}
+
+export const ProjectSidebarSkeleton: React.FC<ProjectSidebarSkeletonProps> = ({ count = 5 }) => {
+  // Generate array based on count
+  const items = Array.from({ length: count }, (_, i) => i + 1);
+  
   return (
     <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col animate-pulse h-[70vh] md:h-full">
       <div className="p-4 border-b border-slate-200">
@@ -99,7 +106,7 @@ export const ProjectSidebarSkeleton: React.FC = () => {
       
       <ScrollArea className="flex-1 min-h-0">
         <div className="p-3 space-y-2">
-          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+          {items.map((i) => (
             <div key={i} className="p-3 md:p-4 rounded-lg border bg-slate-50 hover:bg-slate-100 transition-colors">
               <div className="h-4 md:h-5 bg-slate-200 rounded w-3/4 mb-3 truncate"></div>
               <div className="h-3 md:h-4 bg-slate-200 rounded-full w-16 mb-3"></div>

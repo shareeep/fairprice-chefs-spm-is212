@@ -12,7 +12,7 @@ export interface UseProjectsReturn {
   loadingDetails: boolean;
   error: string | null;
   // Load projects with optional limit override (0 means ALL pages)
-  loadProjects: (limit?: number) => Promise<void>;
+  loadProjects: (limit?: number, page?: number) => Promise<void>;
   createProject: (name: string, description: string) => Promise<void>;
   updateProject: (projectId: string, name: string, description: string, status: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
@@ -21,6 +21,10 @@ export interface UseProjectsReturn {
   projectLimit: number;
   setProjectLimit: React.Dispatch<React.SetStateAction<number>>;
   totalProjects: number;
+  // Pagination controls
+  currentPage: number;
+  setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
+  totalPages: number;
   // Prefetch progress for task counts
   isPrefetching: boolean;
   prefetchDone: number;
@@ -38,8 +42,10 @@ export const useProjects = (): UseProjectsReturn => {
   const [loading, setLoading] = useState(true);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [projectLimit, setProjectLimit] = useState<number>(20);
+  const [projectLimit, setProjectLimit] = useState<number>(5);
   const [totalProjects, setTotalProjects] = useState<number>(0);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
   const [isPrefetching, setIsPrefetching] = useState<boolean>(false);
   const [prefetchDone, setPrefetchDone] = useState<number>(0);
   const [prefetchCount, setPrefetchCount] = useState<number>(0);
@@ -51,7 +57,7 @@ export const useProjects = (): UseProjectsReturn => {
   const isPersonal = (p: Project) =>
     (p.type && p.type.toLowerCase() === 'personal') || (p.project_id || '').startsWith('OWN-');
 
-  const loadProjects = useCallback(async (overrideLimit?: number) => {
+  const loadProjects = useCallback(async (overrideLimit?: number, page?: number) => {
     try {
       setLoading(true);
       setError(null);
@@ -85,21 +91,33 @@ export const useProjects = (): UseProjectsReturn => {
       const perPage = 100; // Load in batches of 100
       const loadAll = (overrideLimit ?? projectLimit) === 0;
       const limit = overrideLimit ?? projectLimit;
+      const pageToLoad = page ?? currentPage;
 
       let list: Project[] = [];
 
       if (loadAll) {
-        const totalPages = Math.max(1, Math.ceil(total / perPage));
-        for (let p = 1; p <= totalPages; p++) {
+        const totalPagesCalc = Math.max(1, Math.ceil(total / perPage));
+        setTotalPages(1); // "All" shows as single page
+        setCurrentPage(1);
+        for (let p = 1; p <= totalPagesCalc; p++) {
           const pageData = await projectsApi.getProjects({ page: p, limit: perPage });
           if (Array.isArray(pageData.projects)) {
             list.push(...pageData.projects);
           }
         }
       } else {
-        // Fetch only the first page with desired limit
-        const first = await projectsApi.getProjects({ page: 1, limit: limit });
-        list = Array.isArray(first.projects) ? [...first.projects] : [];
+        // Calculate total pages for pagination
+        const totalPagesCalc = Math.max(1, Math.ceil(total / limit));
+        setTotalPages(totalPagesCalc);
+        
+        // Fetch specific page with desired limit
+        const pageData = await projectsApi.getProjects({ page: pageToLoad, limit: limit });
+        list = Array.isArray(pageData.projects) ? [...pageData.projects] : [];
+        
+        // Update current page
+        if (page !== undefined) {
+          setCurrentPage(page);
+        }
       }
 
       // Deduplicate (defensive) and sort newest-first
@@ -177,7 +195,7 @@ export const useProjects = (): UseProjectsReturn => {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, role, getToken, projectLimit]);
+  }, [user?.id, role, getToken, projectLimit, currentPage]);
 
   const createProject = useCallback(async (name: string, description: string) => {
     if (!name.trim()) return;
@@ -316,6 +334,9 @@ export const useProjects = (): UseProjectsReturn => {
     projectLimit,
     setProjectLimit,
     totalProjects,
+    currentPage,
+    setCurrentPage,
+    totalPages,
     isPrefetching,
     prefetchDone,
     prefetchCount,

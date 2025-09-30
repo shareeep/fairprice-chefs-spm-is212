@@ -184,7 +184,7 @@ export default function TaskBoard() {
           <CardHeader className="pb-3">
             {/* Responsive header / toolbar */}
             <div className="flex flex-wrap items-center gap-3">
-              <CardTitle className="shrink-0 text-lg font-extrabold">Your Task Board</CardTitle>
+              <CardTitle className="shrink-0">Your Task Board</CardTitle>
 
               {/* Search */}
               <form onSubmit={(e) => e.preventDefault()} className="order-3 w-full sm:order-none sm:flex-1 min-w-0 flex items-center gap-2">
