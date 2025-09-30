@@ -131,10 +131,29 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const logout = async (): Promise<void> => {
     try {
       setLoading(true)
+      
+      // Sign out from Supabase
       await supabase.auth.signOut()
+      
+      // Clear user state
       setUser(null)
-    } catch {
-      console.error('Logout error')
+      
+      // // Force clear any remaining auth data from localStorage
+      Object.keys(localStorage).forEach(key => {
+        if (key.includes('sb-') && key.includes('auth-token')) {
+          localStorage.removeItem(key)
+        }
+      })
+      
+      // // Clear sessionStorage as well (just in case)
+      Object.keys(sessionStorage).forEach(key => {
+        if (key.includes('sb-') && key.includes('auth-token')) {
+          sessionStorage.removeItem(key)
+        }
+      })
+      
+    } catch (error) {
+      console.error('Logout error:', error)
     } finally {
       setLoading(false)
     }

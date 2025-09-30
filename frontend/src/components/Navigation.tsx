@@ -77,7 +77,13 @@ const Navigation = () => {
       setIsLoggingOut(true);
       setIsProfileMenuOpen(false);
       await logout();
-      // Navigation to login will be handled automatically by ProtectedRoute
+      
+      // Force navigation to login page
+      navigate('/login', { replace: true });
+      
+      // Optional: Force page reload to clear any cached state
+      window.location.reload();
+      
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
