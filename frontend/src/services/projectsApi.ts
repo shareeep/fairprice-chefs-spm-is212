@@ -54,8 +54,15 @@ export class ProjectsApiService {
     };
   }
 
-  private async handleResponse<T>(response: Response): Promise<T> {
+  private async handleResponse<T>(response: Response, retryCount: number = 0): Promise<T> {
     if (!response.ok) {
+      // Handle 401 with retry logic (auth token may not be ready yet)
+      if (response.status === 401 && retryCount < 3) {
+        // Wait with exponential backoff: 100ms, 200ms, 400ms
+        await new Promise(resolve => setTimeout(resolve, 100 * Math.pow(2, retryCount)));
+        throw new Error('AUTH_RETRY_NEEDED');
+      }
+      
       // Try to extract a structured error from body
       const errBody: unknown = await response.json().catch(() => ({}));
       if (isEnvelope<unknown>(errBody) && errBody.error?.message) {
@@ -90,20 +97,42 @@ export class ProjectsApiService {
     const qs = params.toString();
     const url = `${this.base}${projectRoutes.list}/${qs ? `?${qs}` : ''}`;
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: await this.getHeaders(),
-    });
-    return this.handleResponse<ProjectsResponse>(response);
+    // Retry logic for 401 errors (auth token not ready)
+    for (let retryCount = 0; retryCount < 3; retryCount++) {
+      try {
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: await this.getHeaders(),
+        });
+        return await this.handleResponse<ProjectsResponse>(response, retryCount);
+      } catch (err) {
+        if (err instanceof Error && err.message === 'AUTH_RETRY_NEEDED' && retryCount < 2) {
+          continue; // Retry
+        }
+        throw err; // Give up or different error
+      }
+    }
+    throw new Error('Failed to load projects after retries');
   }
 
   // GET /api/projects/:id
   async getProject(projectId: string): Promise<Project> {
-    const response = await fetch(`${this.base}${projectRoutes.get(projectId)}`, {
-      method: 'GET',
-      headers: await this.getHeaders(),
-    });
-    return this.handleResponse<Project>(response);
+    // Retry logic for 401 errors (auth token not ready)
+    for (let retryCount = 0; retryCount < 3; retryCount++) {
+      try {
+        const response = await fetch(`${this.base}${projectRoutes.get(projectId)}`, {
+          method: 'GET',
+          headers: await this.getHeaders(),
+        });
+        return await this.handleResponse<Project>(response, retryCount);
+      } catch (err) {
+        if (err instanceof Error && err.message === 'AUTH_RETRY_NEEDED' && retryCount < 2) {
+          continue; // Retry
+        }
+        throw err; // Give up or different error
+      }
+    }
+    throw new Error('Failed to load project after retries');
   }
 
   // POST /api/projects

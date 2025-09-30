@@ -13,9 +13,6 @@ interface ProjectSidebarProps {
   projectLimit?: number;
   onChangeProjectLimit?: (limit: number) => void;
   totalProjects?: number;
-  isPrefetching?: boolean;
-  prefetchDone?: number;
-  prefetchCount?: number;
 }
 
 export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -28,9 +25,6 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   projectLimit = 20,
   onChangeProjectLimit,
   totalProjects = 0,
-  isPrefetching = false,
-  prefetchDone = 0,
-  prefetchCount = 0,
 }) => {
   return (
     <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] md:h-full">
@@ -75,19 +69,6 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
         {projectLimit === 0 && (
           <div className="mt-1 text-xs text-amber-600">
             Loading all {totalProjects} projects may take longer.
-          </div>
-        )}
-        {isPrefetching && prefetchCount > 0 && (
-          <div className="mt-2">
-            <div className="h-1.5 w-full bg-slate-200 rounded">
-              <div
-                className="h-1.5 bg-blue-600 rounded"
-                style={{ width: `${Math.min(100, Math.round((prefetchDone / prefetchCount) * 100))}%` }}
-              />
-            </div>
-            <div className="mt-1 text-[10px] text-slate-500">
-              Loading task counts {prefetchDone}/{prefetchCount}
-            </div>
           </div>
         )}
       </div>

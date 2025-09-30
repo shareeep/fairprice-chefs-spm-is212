@@ -9,6 +9,7 @@ export interface UseProjectsReturn {
   selectedProject: Project | null;
   setSelectedProject: React.Dispatch<React.SetStateAction<Project | null>>;
   loading: boolean;
+  loadingDetails: boolean;
   error: string | null;
   // Load projects with optional limit override (0 means ALL pages)
   loadProjects: (limit?: number) => Promise<void>;
@@ -35,6 +36,7 @@ export const useProjects = (): UseProjectsReturn => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [projectLimit, setProjectLimit] = useState<number>(20);
   const [totalProjects, setTotalProjects] = useState<number>(0);
@@ -114,16 +116,13 @@ export const useProjects = (): UseProjectsReturn => {
 
       setProjects(list);
 
-      // Keep selected project object in sync with backend data
+      // Don't auto-select here - let the page component handle it to avoid race conditions
+      // Keep selected project object in sync with backend data if one is already selected
       if (selectedProject) {
         const updated = list.find(p => p.project_id === selectedProject.project_id);
         if (updated) {
           setSelectedProject(updated);
-        } else if (list.length > 0) {
-          setSelectedProject(list[0]);
         }
-      } else if (list.length > 0) {
-        setSelectedProject(list[0]);
       }
 
       // Background prefetch: enrich projects with tasks so counts show without clicking
@@ -238,6 +237,7 @@ export const useProjects = (): UseProjectsReturn => {
   // Load full project details (including tasks) and update selection/list
   const loadProjectDetails = useCallback(async (projectId: string): Promise<Project | null> => {
     try {
+      setLoadingDetails(true);
       const detailed = await projectsApi.getProject(projectId);
 
       // Update projects array entry if present
@@ -262,6 +262,8 @@ export const useProjects = (): UseProjectsReturn => {
     } catch (err) {
       console.error('Failed to load project details:', err);
       return null;
+    } finally {
+      setLoadingDetails(false);
     }
   }, [setProjects, setSelectedProject]);
 
@@ -304,6 +306,7 @@ export const useProjects = (): UseProjectsReturn => {
     selectedProject,
     setSelectedProject,
     loading,
+    loadingDetails,
     error,
     loadProjects,
     createProject,
