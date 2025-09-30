@@ -32,6 +32,7 @@ export default function Projects() {
     setSelectedProject,
     loading,
     loadingDetails,
+    creatingProject,
     error,
     loadProjects,
     createProject,
@@ -113,9 +114,12 @@ export default function Projects() {
             setIsInitialLoad(false); // Mark initial load as complete
           });
         }
+      } else if (!project && selectedProject) {
+        // Selected project not found in current page, clear URL param to avoid confusion
+        setSearchParams({}, { replace: true });
       }
-    } else if (projects.length > 0 && !selectedProject) {
-      // Auto-select first project if none selected and no URL param
+    } else if (projects.length > 0 && !selectedProject && !pendingPageChange) {
+      // Auto-select first project if none selected, no URL param, and not in page change
       setSelectedProject(projects[0]);
       setSearchParams({ selected: projects[0].project_id }, { replace: true });
       // Only load details if we haven't already loaded this project
@@ -127,28 +131,36 @@ export default function Projects() {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, projects.length]); // Intentionally minimal deps to avoid loops
+  }, [searchParams, projects.length, pendingPageChange]); // Added pendingPageChange to deps
 
   // Sync selectedProject with enriched project from projects array (after prefetch/detail loads)
   // This runs when projects array updates with new task data
   useEffect(() => {
     if (selectedProject && projects.length > 0) {
       const enrichedProject = projects.find(p => p.project_id === selectedProject.project_id);
-      if (enrichedProject && enrichedProject.tasks && enrichedProject.tasks.length > 0) {
-        // Only update if the enriched project has more tasks than current selectedProject
-        const currentTaskCount = selectedProject.tasks?.length || 0;
-        const enrichedTaskCount = enrichedProject.tasks.length;
-        if (enrichedTaskCount > currentTaskCount) {
-          setSelectedProject(enrichedProject);
+      if (enrichedProject) {
+        // Update selected project with enriched data (tasks, etc.)
+        if (enrichedProject.tasks && enrichedProject.tasks.length > 0) {
+          const currentTaskCount = selectedProject.tasks?.length || 0;
+          const enrichedTaskCount = enrichedProject.tasks.length;
+          if (enrichedTaskCount > currentTaskCount) {
+            setSelectedProject(enrichedProject);
+          }
         }
+      } else {
+        // Selected project not found in current projects list (e.g., after pagination)
+        console.log('Selected project not in current page, clearing selection');
+        setSelectedProject(null);
+        // Clear URL parameter to avoid confusion
+        setSearchParams({}, { replace: true });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects]); // Only depend on projects array changes to avoid infinite loops
+  }, [projects, selectedProject]); // Depend on both projects and selectedProject
 
-  // Auto-select first project when page changes
+  // Auto-select first project when page changes, but only if no project is currently selected
   useEffect(() => {
-    if (pendingPageChange && !loading && projects.length > 0) {
+    if (pendingPageChange && !loading && projects.length > 0 && !selectedProject) {
       const firstProject = projects[0];
       setSelectedProject(firstProject);
       setSearchParams({ selected: firstProject.project_id }, { replace: true });
@@ -156,8 +168,11 @@ export default function Projects() {
       setIsInitialLoad(false);
       void loadProjectDetails(firstProject.project_id);
       setPendingPageChange(false);
+    } else if (pendingPageChange && !loading) {
+      // If page change completed but we already have a selected project, just clear the pending flag
+      setPendingPageChange(false);
     }
-  }, [pendingPageChange, loading, projects, setSearchParams]);
+  }, [pendingPageChange, loading, projects, selectedProject, setSearchParams]);
 
 
   // Mock task creation for frontend development
@@ -293,7 +308,7 @@ export default function Projects() {
         <div className={`${
           showMobileProjectsList ? 'block' : 'hidden'
         } lg:block lg:flex-shrink-0`}>
-          {loading ? (
+          {loading || creatingProject ? (
             <ProjectSidebarSkeleton count={projectLimit === 0 ? 5 : projectLimit} />
           ) : (
             <ProjectSidebar
@@ -302,7 +317,7 @@ export default function Projects() {
               onProjectSelect={handleProjectSelect}
               onNewProject={() => setShowNewProjectDialog(true)}
               canCreate={canCreate}
-              createDisabledReason={!canCreate ? 'Only managers or HR can create projects' : undefined}
+              createDisabledReason={!canCreate ? 'Only managers or HR can create projects' : creatingProject ? 'Creating project...' : undefined}
               projectLimit={projectLimit}
               onChangeProjectLimit={handleProjectLimitChange}
               totalProjects={totalProjects}
@@ -317,7 +332,7 @@ export default function Projects() {
           <div className={`${
             showMobileProjectsList ? 'hidden lg:flex' : 'flex'
           } flex-1`}>
-          {loading || (isInitialLoad && loadingDetails) ? (
+          {loading || creatingProject || (isInitialLoad && loadingDetails) ? (
             // Show full page skeleton during initial load OR when loading first project's tasks
             <ProjectDetailSkeleton />
           ) : selectedProject ? (
@@ -408,8 +423,8 @@ export default function Projects() {
           setNewProjectDescription('');
           setNewProjectStatus('active');
         }}
-        isSubmitDisabled={!newProjectName.trim() || !canCreate}
-        submitButtonText={!canCreate ? 'Staff cannot create projects' : undefined}
+        isSubmitDisabled={!newProjectName.trim() || !canCreate || creatingProject}
+        submitButtonText={!canCreate ? 'Staff cannot create projects' : creatingProject ? 'Creating...' : undefined}
       />
 
       <ProjectDialog
