@@ -13,6 +13,9 @@ interface ProjectSidebarProps {
   projectLimit?: number;
   onChangeProjectLimit?: (limit: number) => void;
   totalProjects?: number;
+  currentPage?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
 }
 
 export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -22,9 +25,12 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   onNewProject,
   canCreate = true,
   createDisabledReason,
-  projectLimit = 20,
+  projectLimit = 5,
   onChangeProjectLimit,
   totalProjects = 0,
+  currentPage = 1,
+  totalPages = 1,
+  onPageChange,
 }) => {
   return (
     <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] md:h-full">
@@ -54,23 +60,15 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
             onChange={(e) => onChangeProjectLimit?.(parseInt(e.target.value, 10))}
             className="text-xs border border-slate-300 rounded px-2 py-1 bg-white"
           >
+            <option value={5}>5</option>
             <option value={10}>10</option>
-            <option value={20}>20</option>
-            <option value={40}>40</option>
-            <option value={60}>60</option>
-            <option value={80}>80</option>
-            <option value={100}>100</option>
+            <option value={15}>15</option>
             <option value={0}>All</option>
           </select>
           <span className="text-xs text-slate-500">
             Projects • Total {totalProjects}
           </span>
         </div>
-        {projectLimit === 0 && (
-          <div className="mt-1 text-xs text-amber-600">
-            Loading all {totalProjects} projects may take longer.
-          </div>
-        )}
       </div>
       
       <ScrollArea className="flex-1 min-h-0">
@@ -109,6 +107,29 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           ))}
         </div>
       </ScrollArea>
+
+      {/* Pagination Controls - Only show if not loading all */}
+      {projectLimit !== 0 && totalPages > 1 && (
+        <div className="p-3 border-t border-slate-200 flex items-center justify-between flex-shrink-0">
+          <button
+            onClick={() => onPageChange?.(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="px-3 py-1 text-sm border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            ← Prev
+          </button>
+          <span className="text-sm text-slate-600">
+            {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() => onPageChange?.(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="px-3 py-1 text-sm border border-slate-300 rounded hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Next →
+          </button>
+        </div>
+      )}
     </div>
   );
 };

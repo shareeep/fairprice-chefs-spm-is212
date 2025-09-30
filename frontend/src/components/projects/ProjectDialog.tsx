@@ -79,7 +79,7 @@ export function ProjectDialog({
   const canDeleteProject = !isPersonalProject && (isProjectOwner || isHR);
 
   const getDeleteTooltip = () => {
-    if (isPersonalProject) return "Personal projects can only be deleted by HR";
+    if (isPersonalProject) return "Personal projects cannot be deleted";
     if (!isProjectOwner && !isHR)
       return "Only project owners or HR can delete projects";
     return "";

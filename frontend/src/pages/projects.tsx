@@ -8,9 +8,8 @@ import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { ProjectSidebar } from '@/components/projects/ProjectSidebar';
 import { ProjectStats } from '@/components/projects/ProjectStats';
 import { TaskList } from '@/components/projects/TaskList';
-import { ProjectsHeader } from '@/components/projects/ProjectsHeader';
 import { ProjectDetailSkeleton, ProjectSidebarSkeleton } from '@/components/projects/ProjectDetailSkeleton';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Card } from '@/components/ui/card';
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -23,11 +22,10 @@ export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [showMobileProjectsList, setShowMobileProjectsList] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [pendingPageChange, setPendingPageChange] = useState(false);
 
   // Use custom hooks
   const { user } = useAuth();
-
-  // Use custom hooks
   const {
     projects,
     selectedProject,
@@ -43,6 +41,9 @@ export default function Projects() {
     projectLimit,
     setProjectLimit,
     totalProjects,
+    currentPage,
+    setCurrentPage,
+    totalPages,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,
@@ -56,12 +57,27 @@ export default function Projects() {
     // 0 means 'All'
     const safe = limit === 0 ? 0 : Math.min(100, Math.max(1, limit));
     setProjectLimit(safe);
-    void loadProjects(safe);
+    setCurrentPage(1); // Reset to page 1 when changing limit
+    void loadProjects(safe, 1);
+  };
+
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    // Scroll to top when changing pages
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Mark that we're changing pages
+    setPendingPageChange(true);
+    // Load new page
+    void loadProjects(projectLimit, page);
   };
 
 
   // Custom project selection handler that updates URL without page refresh
   const handleProjectSelect = (project: Project) => {
+    // Scroll to top of page
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    
     // Instant state update - no loading, no delays
     setSelectedProject(project);
     // Update URL without causing page refresh
@@ -129,6 +145,19 @@ export default function Projects() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projects]); // Only depend on projects array changes to avoid infinite loops
+
+  // Auto-select first project when page changes
+  useEffect(() => {
+    if (pendingPageChange && !loading && projects.length > 0) {
+      const firstProject = projects[0];
+      setSelectedProject(firstProject);
+      setSearchParams({ selected: firstProject.project_id }, { replace: true });
+      lastLoadedProjectId.current = firstProject.project_id;
+      setIsInitialLoad(false);
+      void loadProjectDetails(firstProject.project_id);
+      setPendingPageChange(false);
+    }
+  }, [pendingPageChange, loading, projects, setSearchParams]);
 
 
   // Mock task creation for frontend development
@@ -236,36 +265,36 @@ export default function Projects() {
   }
 
   return (
-    <div>
-      {/* Header with mock mode indicator */}
-      <ProjectsHeader />
-
-      {/* Mobile Projects Toggle Button - Only visible on mobile */}
-      <div className="md:hidden border-b border-slate-200 bg-white px-4 py-3">
-        <button
-          onClick={() => setShowMobileProjectsList(!showMobileProjectsList)}
-          className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-          <span className="text-slate-700">
-            {showMobileProjectsList ? 'Back to Project' : 'View Projects'}
-          </span>
-          {selectedProject && !showMobileProjectsList && (
-            <span className="text-slate-500 truncate">• {selectedProject.name}</span>
-          )}
-        </button>
-      </div>
-
-      {/* Main Layout - Responsive */}
-      <div className="md:flex md:h-[80vh]">
+    <div className="min-h-dvh">
+      {/* Page container with card wrapper */}
+      <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
+        <Card className="shadow-soft overflow-hidden">
+          {/* Mobile Projects Toggle Button - Only visible on mobile */}
+          <div className="md:hidden border-b border-slate-200 px-4 py-3">
+              <button
+                onClick={() => setShowMobileProjectsList(!showMobileProjectsList)}
+                className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span className="text-slate-700">
+                  {showMobileProjectsList ? 'Back to Project' : 'View Projects'}
+                </span>
+                {selectedProject && !showMobileProjectsList && (
+                  <span className="text-slate-500 truncate">• {selectedProject.name}</span>
+                )}
+            </button>
+          </div>
+  
+            {/* Main Layout - Responsive */}
+            <div className="md:flex">
         {/* Projects Sidebar - Hidden on mobile unless toggled */}
         <div className={`${
           showMobileProjectsList ? 'block' : 'hidden'
         } md:block md:flex-shrink-0`}>
           {loading ? (
-            <ProjectSidebarSkeleton />
+            <ProjectSidebarSkeleton count={projectLimit === 0 ? 5 : projectLimit} />
           ) : (
             <ProjectSidebar
               projects={projects}
@@ -277,20 +306,23 @@ export default function Projects() {
               projectLimit={projectLimit}
               onChangeProjectLimit={handleProjectLimitChange}
               totalProjects={totalProjects}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
             />
           )}
-        </div>
+          </div>
 
-        {/* Main Content - Always visible, full width on mobile */}
-        <div className={`${
-          showMobileProjectsList ? 'hidden md:flex' : 'flex'
-        } flex-1 min-h-[80vh]`}>
+          {/* Main Content - Always visible, full width on mobile */}
+          <div className={`${
+            showMobileProjectsList ? 'hidden md:flex' : 'flex'
+          } flex-1`}>
           {loading || (isInitialLoad && loadingDetails) ? (
             // Show full page skeleton during initial load OR when loading first project's tasks
             <ProjectDetailSkeleton />
           ) : selectedProject ? (
-            <ScrollArea className="w-full h-full bg-slate-50">
-              {/* Project Header - Scrolls with content */}
+            <div className="w-full bg-slate-50">
+              {/* Project Header */}
               <div className="bg-white p-4 md:p-6 border-b border-slate-200">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-4">
                   <div className="flex-1">
@@ -335,7 +367,7 @@ export default function Projects() {
                 <ProjectStats project={selectedProject} />
               </div>
 
-              {/* Tasks content - scrolls naturally with project details */}
+              {/* Tasks content */}
               <div className="p-4 md:p-6">
                 <TaskList
                   tasks={selectedProject.tasks}
@@ -343,7 +375,7 @@ export default function Projects() {
                   onCreateTask={createDemoTask}
                 />
               </div>
-            </ScrollArea>
+            </div>
           ) : (
             // No project selected state - properly centered
             <div className="flex items-center justify-center w-full min-h-[60vh] bg-slate-50">
@@ -354,8 +386,10 @@ export default function Projects() {
               </div>
             </div>
           )}
+          </div>
         </div>
-      </div>
+      </Card>
+    </main>
 
       {/* Project Dialogs */}
       <ProjectDialog
