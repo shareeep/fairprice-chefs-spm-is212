@@ -135,8 +135,8 @@ const mockUpcomingDeadlines = [
 export default function Home() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const userRole = user?.role;        // 'HR' | 'Manager' | 'Staff'
-  const userName = user?.username;    // 'john_doe'
+  // const userRole = user?.role;        // 'HR' | 'Manager' | 'Staff'
+  // const userName = user?.username;    // 'john_doe'
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!user && !loading) {
