@@ -307,7 +307,9 @@ export default function TaskBoard() {
             <DialogClose asChild>
               <Button variant="outline">Close</Button>
             </DialogClose>
-            {openTask && <Button onClick={() => openEdit(openTask)}>Edit</Button>}
+            {openTask && currentUserId === openTask.creatorId && (
+  <Button onClick={() => openEdit(openTask)}>Edit</Button>
+)}
           </DialogFooter>
         </DialogContent>
       </Dialog>
