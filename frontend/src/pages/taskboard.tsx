@@ -48,6 +48,7 @@ export default function TaskBoard() {
     PROJARR.forEach(p => { map[p.project_id] = p.name as string; });
     return map;
   }, [PROJARR]);
+  console.log(PROJARR)
 
   React.useEffect(() => {
     // remove ownerId from assignees when owner changes
@@ -370,7 +371,7 @@ export default function TaskBoard() {
                 </Select>
               </div>
             )}
-
+            { !/^OWN-/.test(newProject) && (
             <div>
               <Label>Assigned Users</Label>
               <UserMultiSelect
@@ -379,7 +380,7 @@ export default function TaskBoard() {
                 options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
                 placeholder="Search users…"
               />
-            </div>
+            </div>)}
 
             <div>
               <Label htmlFor="tags">Tags (comma-separated)</Label>
