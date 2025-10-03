@@ -358,7 +358,7 @@ export default function TaskBoard() {
               </div>
             </div>
 
-            {currentUserRole === "Manager" && (
+            {currentUserRole === "Manager" && !/^OWN-/.test(newProject) && (
               <div>
                 <Label>Main Assignee</Label>
                 <Select value={selectedOwnerId} onValueChange={(v) => setSelectedOwnerId(v)}>
