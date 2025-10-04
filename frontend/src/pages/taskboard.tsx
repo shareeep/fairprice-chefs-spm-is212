@@ -28,6 +28,37 @@ export default function TaskBoard() {
   const [PROJECTS, setProjects] = React.useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
 
+  //##TEMP1 testing, calling subtasks from locally initialized array of objects
+  const SUBTASKS = [
+    {
+      parentTaskId: "TSK-5D8178",
+      subtaskId: Math.random().toString(36).substring(2, 9),
+      title: "Design login page",
+      description: "Create responsive UI for login screen",
+      priority: "High",
+      tags: "frontend,UI",
+      due_date: "12-10-2025",
+      creatorId: "user001",
+      ownerId: "user002",
+      assigned_users: ["user003", "user004"],
+      status: "to_do"
+    },
+    {
+      parentTaskId: "TSK-5D8178",
+      subtaskId: Math.random().toString(36).substring(2, 9),
+      title: "Implement authentication API",
+      description: "Connect frontend login form to backend auth service",
+      priority: "Medium",
+      tags: "backend,auth",
+      due_date: "14-10-2025",
+      creatorId: "user002",
+      ownerId: "user002",
+      assigned_users: ["user005"],
+      status: "in_progress"
+    }
+  ];
+
+
   React.useEffect(() => {
     fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
       .then(res => res.json())
@@ -57,6 +88,14 @@ export default function TaskBoard() {
 
   const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
   const [openTask, setOpenTask] = useState<Task | null>(null);
+
+
+  //##TEMP2 filtering tasks
+  const taskSubtasks = SUBTASKS.filter(
+    (st) => st.parentTaskId === openTask?.taskId
+  );
+
+
   const allUserIds = [
     ...new Set(
       Object.values(filtered)
@@ -264,6 +303,7 @@ export default function TaskBoard() {
 
       {/* Details */}
       <Dialog open={!!openTask} onOpenChange={(o) => !o && setOpenTask(null)}>
+        
         <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{openTask?.title}</DialogTitle>
@@ -303,6 +343,36 @@ export default function TaskBoard() {
             {openTask?.tags && <div>Tags: {openTask.tags}</div>}
             {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
           </div>
+                {/* ##TEMP 3, actual rendering of the subtasks*/}
+
+          {taskSubtasks.length > 0 && (
+  <div className="mt-3">
+    <h3 className="text-sm font-semibold">Subtasks</h3>
+    <ul className="mt-2 space-y-2">
+      {taskSubtasks.map((st) => (
+        <li key={st.subtaskId} className="rounded-md border p-2 bg-gray-50">
+          <div className="font-medium">{st.title}</div>
+          <div className="text-xs mt-1">
+            <span className="mr-2">Priority: {st.priority}</span>
+            <span className="mr-2">Due: {st.due_date}</span>
+          </div>
+          <div className="text-xs text-black/70 mt-1">
+            Created By: {userMap[st.creatorId]?.username ?? st.creatorId}
+            Main Assignee: {userMap[st.ownerId]?.username ?? st.ownerId}
+          </div>
+          {!!st.assigned_users?.length && (
+            <div className="text-xs">
+              Assignees: {st.assigned_users.map((id) => userMap[id]?.username ?? id).join(", ")}
+            </div>
+          )}
+          <div className="text-xs">Status: {st.status}</div>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
+
+
 
           <DialogFooter className="gap-2">
             <DialogClose asChild>
