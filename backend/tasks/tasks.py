@@ -9,6 +9,9 @@ import uuid
 import sys
 from connection import get_mongodb_connection
 
+# Import recurring tasks service
+from recurring_tasks.recurring_service import initialize_recurring_service, get_recurring_service
+
 print("🚀 Starting tasks service...", flush=True)
 
 app = Flask(__name__)
@@ -28,6 +31,9 @@ print("🔌 SocketIO initialized", flush=True)
 
 # Initialize MongoDB connection at startup
 client, db, tasks = get_mongodb_connection()
+
+# Initialize recurring tasks service
+recurring_service = initialize_recurring_service(tasks, socketio)
 
 #helper function to generate unique task idsss
 def generate_task_id():
@@ -97,6 +103,27 @@ def add_task():
             "message": f"Missing required fields: {', '.join(missing_fields)}"
         }), 400
         
+    # Validate recurring task fields if feature is enabled
+    if recurring_service and recurring_service.is_enabled():
+        is_valid, error_msg = recurring_service.validate_recurring_fields(data)
+        if not is_valid:
+            return jsonify({
+                "code": 400,
+                "message": error_msg
+            }), 400
+        
+        # Add normalized recurring fields
+        recurring_fields = recurring_service.prepare_recurring_fields(data, is_new_task=True)
+        data.update(recurring_fields)
+    else:
+        # Feature disabled - set default values
+        data.update({
+            'is_recurring': False,
+            'recurrence_interval_days': None,
+            'recurring_series_id': None,
+            'recurring_parent_id': None
+        })
+        
     data['status'] = 'to_do'
     data['datetime_created'] = datetime.now().isoformat()
     data['taskId'] = generate_task_id()
@@ -118,10 +145,14 @@ def update_task_status():
         if 'status' not in data or 'taskId' not in data:
             return jsonify({"error": "missing fields"}), 400
             
+        # Get task before updating (to check if recurring)
         try:
-                query = {"_id": ObjectId(data["taskId"])}
+            query = {"_id": ObjectId(data["taskId"])}
         except:
-                query = {"taskId": data["taskId"]} 
+            query = {"taskId": data["taskId"]}
+        
+        task = tasks.find_one(query)
+            
         result = tasks.update_one(
             query,
             {"$set": {"status": data['status']}}
@@ -130,10 +161,17 @@ def update_task_status():
         if result.matched_count == 0:
             return jsonify({"error": "Task not found"}), 404
 
+        # Create next recurring task if needed (STANDALONE - won't break if fails)
+        if data['status'] == 'done' and task:
+            if recurring_service and recurring_service.is_enabled():
+                if recurring_service.should_create_next_task(task):
+                    # This is non-blocking and fails gracefully
+                    recurring_service.create_next_task(task)
+
         socketio.emit("task_moved", {
     "taskId": data["taskId"],
     "status": data["status"]
-})    
+})
         return jsonify({"message": "Task status updated successfully"})
     
     except Exception as e:
