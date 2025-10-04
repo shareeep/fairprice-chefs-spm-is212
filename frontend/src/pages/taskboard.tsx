@@ -373,7 +373,6 @@ export default function TaskBoard() {
 )}
 
 
-
           <DialogFooter className="gap-2">
             <DialogClose asChild>
               <Button variant="outline">Close</Button>
