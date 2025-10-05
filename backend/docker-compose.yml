@@ -2,16 +2,17 @@ version: '3.8'
 
 services:
 
-  misc-service:
+  project-utils-service:
     build:
-      context: ./temp_service
-      dockerfile: Dockerfile  
-    container_name: misc-service
+      context: ./project_utils_service
+      dockerfile: Dockerfile
+    container_name: project-utils-service
     ports:
       - "5769:5769"
     env_file:
       - .env
     restart: unless-stopped
+    # This service handles utility project operations (getting projects by user and adding members to projects)
 
   users-service:
     build:
@@ -74,6 +75,7 @@ services:
       - "${TASKS_API_PORT:-5702}:5702"
     volumes:
       - ./tasks:/app
+      - ./recurring_tasks:/app/recurring_tasks
       - ./auth:/app/shared/auth  # Shared auth module
       - /app/__pycache__
     restart: unless-stopped

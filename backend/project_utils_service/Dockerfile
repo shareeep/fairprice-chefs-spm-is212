@@ -20,4 +20,4 @@ COPY . .
 EXPOSE 5769
 
 # Run the app
-CMD ["python", "misc.py"]
+CMD ["python", "project_utils.py"]
