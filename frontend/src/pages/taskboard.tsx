@@ -77,7 +77,10 @@ export default function TaskBoard() {
   const [newProject, setNewProject] = useState<any>(PROJECTS[0]);
   const [newDueDate, setNewDueDate] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
-  const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim();
+// Recurring task fields
+const [isRecurring, setIsRecurring] = useState(false);
+const [recurrenceInterval, setRecurrenceInterval] = useState(1);
+  const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim() || (isRecurring && (!recurrenceInterval || recurrenceInterval < 1));
 
   // Edit
   const [showEdit, setShowEdit] = useState(false);
@@ -109,6 +112,9 @@ export default function TaskBoard() {
       project: newProject,
       due_date: newDueDate,
       status: newColumn,
+      // Recurring fields
+      is_recurring: isRecurring,
+      recurrence_interval_days: isRecurring ? recurrenceInterval : undefined,
     };
 
     fetch("http://localhost:5702/add_task", {
@@ -136,6 +142,9 @@ export default function TaskBoard() {
         setNewProject(PROJECTS[0]);
         setNewColumn("to_do");
         setNewDueDate("");
+        // Reset recurring fields
+        setIsRecurring(false);
+        setRecurrenceInterval(1);
       });
   }
 
@@ -175,7 +184,15 @@ export default function TaskBoard() {
       })
       .catch((err) => console.error("Failed to update:", err));
   }
-
+  
+  function handleStatusChange(t: Task, status: ColumnKey) {
+    fetch("http://localhost:5702/update_task_status", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskId: t.taskId, status }),
+    }).catch((err) => console.error("Error updating task:", err));
+  }
+  
   return (
     <div className="min-h-dvh">
       {/* Page container */}
@@ -243,6 +260,7 @@ export default function TaskBoard() {
                                     onDeleteClick={() => onDelete(t.taskId)}
                                     canDelete={currentUserId === t.creatorId}
                                     projectMap={projectMap}
+                                    onStatusChange={handleStatusChange}
                                   />
                                 </div>
                               )}
@@ -400,6 +418,29 @@ export default function TaskBoard() {
                 placeholder="DD-MM-YYYY"
               />
             </div>
+            {/* Recurring Task options */}
+            <div className="flex items-center gap-2">
+              <input
+                id="is_recurring"
+                type="checkbox"
+                checked={isRecurring}
+                onChange={(e) => setIsRecurring(e.target.checked)}
+              />
+              <Label htmlFor="is_recurring">Recurring Task</Label>
+            </div>
+
+            {isRecurring && (
+              <div>
+                <Label htmlFor="recurrence_interval">Recurrence Interval (days)</Label>
+                <Input
+                  id="recurrence_interval"
+                  type="number"
+                  min={1}
+                  value={recurrenceInterval}
+                  onChange={(e) => setRecurrenceInterval(Number(e.target.value) || 1)}
+                />
+              </div>
+            )}
           </div>
 
           <DialogFooter className="mt-2">

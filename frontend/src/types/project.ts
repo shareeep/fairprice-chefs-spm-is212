@@ -21,6 +21,11 @@ export interface Task {
   due_date?: string; // Due date in DD-MM-YYYY format
   created_date: string; // Creation date
   datetime_created?: string; // ISO datetime when created (from their backend)
+  // Recurring task fields
+  is_recurring?: boolean;
+  recurrence_interval_days?: number;
+  recurring_series_id?: string;
+  recurring_parent_id?: string;
 }
 
 export interface Project {
