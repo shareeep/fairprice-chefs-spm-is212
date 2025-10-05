@@ -5,10 +5,13 @@ Can be disabled via ENABLE_RECURRING_TASKS environment variable.
 """
 import os
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import uuid
 
 # Feature flag - can be disabled in .env
 ENABLE_RECURRING_TASKS = os.getenv('ENABLE_RECURRING_TASKS', 'true').lower() == 'true'
+# Application timezone for date calculations (affects recurring due date)
+APP_TIMEZONE = os.getenv('APP_TIMEZONE', 'Asia/Singapore')
 
 
 class RecurringTaskService:
@@ -78,8 +81,13 @@ class RecurringTaskService:
                 print("⚠️ Invalid recurrence interval, skipping next task", flush=True)
                 return None
             
-            # Calculate new due date
-            new_due_date = (datetime.now() + timedelta(days=interval_days)).isoformat()
+            # Calculate new due date (date-only in configured timezone)
+            try:
+                now_local = datetime.now(ZoneInfo(APP_TIMEZONE))
+            except Exception:
+                # Fallback to naive datetime if timezone isn't available
+                now_local = datetime.now()
+            new_due_date = (now_local + timedelta(days=interval_days)).strftime('%d-%m-%Y')
             
             # Build new task payload using existing task properties
             new_task = self._build_task_payload(completed_task, new_due_date)
