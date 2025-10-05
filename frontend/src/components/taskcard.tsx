@@ -17,6 +17,11 @@ export type Task = {
   project?: string;
   due_date?: string;     // "DD-MM-YYYY"
   status?: ColumnKey;
+  // Recurring task fields
+  is_recurring?: boolean;
+  recurrence_interval_days?: number;
+  recurring_series_id?: string;
+  recurring_parent_id?: string;
 };
 
 const STATUS: Record<ColumnKey, { label: string; badge: string }> = {
@@ -92,6 +97,12 @@ export default function TaskCard({
               <path d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.24a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/>
             </svg>
           </div>
+
+          {task.is_recurring && (
+            <span className="text-[10px] font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">
+              ↻ Every {task.recurrence_interval_days} days
+            </span>
+          )}
 
           <span className="ml-auto text-[10px] font-medium text-black/50">
             {task.taskId ?? "error"}
