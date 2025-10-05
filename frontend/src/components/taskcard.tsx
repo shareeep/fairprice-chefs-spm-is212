@@ -1,7 +1,8 @@
-// taskcard.tsx
+ // taskcard.tsx
 import * as React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { formatDateDMY } from "@/lib/utils";
 
 export type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 
@@ -129,7 +130,7 @@ export default function TaskCard({
     {projectMap?.[task.project] ?? task.project}
   </span>
 )}
-          {task.due_date && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Due: {task.due_date}</span>}
+          {task.due_date && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Due: {formatDateDMY(task.due_date)}</span>}
         </div>
 
         {/* Delete button */}

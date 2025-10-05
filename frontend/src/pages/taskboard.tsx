@@ -11,7 +11,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateDMY } from "@/lib/utils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
@@ -319,7 +319,7 @@ const [recurrenceInterval, setRecurrenceInterval] = useState(1);
               </div>
             )}
             {openTask?.tags && <div>Tags: {openTask.tags}</div>}
-            {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
+            {openTask?.due_date && <div>Due Date: {formatDateDMY(openTask.due_date)}</div>}
           </div>
 
           <DialogFooter className="gap-2">
@@ -511,7 +511,7 @@ const [recurrenceInterval, setRecurrenceInterval] = useState(1);
             <div>
               <Label htmlFor="e_due">Due Date</Label>
               <Input id="e_due" type="date" onChange={(e) => { const [yyyy, mm, dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }} placeholder="DD-MM-YYYY" />
-              {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {editDraft.due_date}</div>}
+              {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {formatDateDMY(editDraft.due_date)}</div>}
             </div>
           </div>
 
