@@ -79,8 +79,9 @@ export default function TaskBoard() {
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
 // Recurring task fields
 const [isRecurring, setIsRecurring] = useState(false);
-const [recurrenceInterval, setRecurrenceInterval] = useState(1);
-  const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim() || (isRecurring && (!recurrenceInterval || recurrenceInterval < 1));
+const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
+  const parsedInterval = parseInt(recurrenceInterval || '0', 10);
+  const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim() || (isRecurring && (!parsedInterval || parsedInterval < 1));
 
   // Edit
   const [showEdit, setShowEdit] = useState(false);
@@ -114,7 +115,7 @@ const [recurrenceInterval, setRecurrenceInterval] = useState(1);
       status: newColumn,
       // Recurring fields
       is_recurring: isRecurring,
-      recurrence_interval_days: isRecurring ? recurrenceInterval : undefined,
+      recurrence_interval_days: isRecurring ? parseInt(recurrenceInterval, 10) : undefined,
     };
 
     fetch("http://localhost:5702/add_task", {
@@ -144,7 +145,7 @@ const [recurrenceInterval, setRecurrenceInterval] = useState(1);
         setNewDueDate("");
         // Reset recurring fields
         setIsRecurring(false);
-        setRecurrenceInterval(1);
+        setRecurrenceInterval('1');
       });
   }
 
@@ -434,10 +435,24 @@ const [recurrenceInterval, setRecurrenceInterval] = useState(1);
                 <Label htmlFor="recurrence_interval">Recurrence Interval (days)</Label>
                 <Input
                   id="recurrence_interval"
-                  type="number"
-                  min={1}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\\d*"
                   value={recurrenceInterval}
-                  onChange={(e) => setRecurrenceInterval(Number(e.target.value) || 1)}
+                  onKeyDown={(e) => {
+                    const allowed = ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End'];
+                    if (e.ctrlKey || e.metaKey) return;
+                    if (allowed.includes(e.key)) return;
+                    if (!/^[0-9]$/.test(e.key)) { e.preventDefault(); }
+                  }}
+                  onPaste={(e) => {
+                    const text = (e.clipboardData || (window as any).clipboardData).getData('text');
+                    if (!/^\\d+$/.test(text)) { e.preventDefault(); }
+                  }}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\\D/g, '');
+                    setRecurrenceInterval(v);
+                  }}
                 />
               </div>
             )}
