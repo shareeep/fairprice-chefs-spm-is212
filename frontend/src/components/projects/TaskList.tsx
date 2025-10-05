@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Task } from '@/types/project';
 import { getTaskStatusColor, formatTaskStatus, getTaskPriorityColor } from '@/utils/projectUtils';
 import { AssignedUsers } from './AssignedUsers';
+import { formatDateDMY } from '@/lib/utils';
 
 interface TaskListProps {
   tasks?: Task[];
@@ -100,9 +101,9 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
                     <AssignedUsers userIds={task.assigned_users} />
                   )}
                   {task.due_date && (
-                    <span>Due: {task.due_date}</span>
+                    <span>Due: {formatDateDMY(task.due_date)}</span>
                   )}
-                  <span>Created: {new Date(task.datetime_created || task.created_date).toLocaleDateString()}</span>
+                  <span>Created: {formatDateDMY((task.datetime_created as string) || (task.created_date as string))}</span>
                   {task.tags && (
                     <span className="text-blue-600">Tags: {task.tags}</span>
                   )}
