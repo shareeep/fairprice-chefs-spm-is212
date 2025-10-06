@@ -17,18 +17,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
 import { supabase } from "@/lib/supabase";
 
-type Subtask = {
-  parentTaskId: string;
-  subtaskId: string;
-  title: string;
-  description?: string;
-  priority?: "Low" | "Medium" | "High";
-  tags?: string;
-  due_date?: string; 
-  creatorId?: string;
-  ownerId?: string;
-  assigned_users?: string[];
-  status?: ColumnKey;
+
+const STATUS_LABELS: Record<string, string> = {
+  to_do: "To Do",
+  in_progress: "In Progress",
+  done: "Done",
+  blocked: "Blocked",
 };
 
 export default function TaskBoard() {
@@ -59,40 +53,30 @@ export default function TaskBoard() {
   const [editDueDate, setEditDueDate] = useState("");
   const [editAssignees, setEditAssignees] = useState<string[]>([]);
   const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
+  const [taskSubtasks, setTaskSubtasks] = React.useState([]);
+  const [loadingSubtasks, setLoadingSubtasks] = React.useState(false);
 
-  //##TEMP1 testing, calling subtasks from locally initialised array of objects
-  const [localSubtasks, setLocalSubtasks] = React.useState<Subtask[]>(() => [
-    {
-      parentTaskId: "TSK-5D8178",
-      subtaskId: Math.random().toString(36).substring(2, 9),
-      title: "Design login page",
-      description: "Create responsive UI for login screen",
-      priority: "High",
-      tags: "frontend,UI",
-      due_date: "12-10-2025",
-      creatorId: "user001",
-      ownerId: "user002",
-      assigned_users: ["user003", "user004"],
-      status: "to_do"
-    },
-    {
-      parentTaskId: "TSK-5D8178",
-      subtaskId: Math.random().toString(36).substring(2, 9),
-      title: "Implement authentication API",
-      description: "Connect frontend login form to backend auth service",
-      priority: "Medium",
-      tags: "backend,auth",
-      due_date: "14-10-2025",
-      creatorId: "user002",
-      ownerId: "user002",
-      assigned_users: ["user005"],
-      status: "in_progress"
-    }
-  ]);
 
-  // demo identity for subtasks UI interactions 
-  const SUBTASK_CURRENT_USER_ID = currentUserId;
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  React.useEffect(() => {
+    if (!openTask?.taskId) {
+      setTaskSubtasks([]);
+      return;
+    }
+  
+    fetch(`http://localhost:5799/get_subtasks/${openTask.taskId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Fetched subtasks:", data);
+        setTaskSubtasks(data || []);
+      })
+      .catch((err) => {
+        console.error("Error fetching subtasks:", err);
+        setTaskSubtasks([]);
+      })
+      .finally(() => setLoadingSubtasks(false));
+  }, [openTask?.taskId]);
+  
 
   // Subtask UI state
   const [openSubtask, setOpenSubtask] = useState<Subtask | null>(null);
@@ -141,8 +125,6 @@ export default function TaskBoard() {
 
   const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
 
-  //##TEMP2 filtering tasks
-  const taskSubtasks = localSubtasks.filter((st) => st.parentTaskId === openTask?.taskId);
 
   const allUserIds = [
     ...new Set(
@@ -244,49 +226,91 @@ export default function TaskBoard() {
       .catch((err) => console.error("Failed to update:", err));
   }
 
-  // --- Subtask helpers ---
-  function displayUserId(u?: string) {
-    if (!u) return "";
-    if (u === SUBTASK_CURRENT_USER_ID) return "user003@fairprice.com";
-    return userMap[u]?.username ?? u;
-  }
 
-  // update status helper
-  function updateSubtaskStatus(subtaskId: string, status: ColumnKey) {
-    setLocalSubtasks((s) => s.map((st) => (st.subtaskId === subtaskId ? { ...st, status } : st)));
-    setOpenSubtask((cur) => (cur && cur.subtaskId === subtaskId ? { ...cur, status } : cur));
+//update subtask status
+  async function updateSubtaskStatus(subtaskId: string, status: ColumnKey) {
+    // optimistic update 2 d status ui
+    setTaskSubtasks((s) =>
+      s.map((st) =>
+        st.subtaskId === subtaskId ? { ...st, status } : st
+      )
+    );
+    setOpenSubtask((cur) =>
+      cur && cur.subtaskId === subtaskId ? { ...cur, status } : cur
+    );
+  
+    try {
+      const res = await fetch("http://localhost:5799/update_subtask_status", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subtaskId, status }),
+      });
+  
+      const data = await res.json();
+  
+      if (!res.ok) {
+        console.error("Backend error updating subtask:", data);
+        alert("Failed to update subtask status!");
+      } else {
+        console.log("Subtask status updated successfully:", data);
+      }
+    } catch (err) {
+      console.error("Network or server error:", err);
+      alert("Error updating subtask status.");
+    }
   }
+  
 
   function openSubtaskDetail(st: Subtask) {
     setOpenSubtask(st);
   }
-
-  function addSubtask() {
+//add subtask
+  async function addSubtask() {
     if (!openTask) return;
     if (isAddSubtaskDisabled) {
       console.warn("Cannot add subtask — all fields are required.");
       return;
     }
-    const id = Math.random().toString(36).substring(2, 9);
-    const newSub: Subtask = {
+  
+    const payload = {
       parentTaskId: openTask.taskId ?? "",
-      subtaskId: id,
       title: newSubTitle.trim(),
       description: newSubDesc.trim(),
       priority: newSubPriority as "Low" | "Medium" | "High",
       due_date: newSubDue,
-      creatorId: SUBTASK_CURRENT_USER_ID,
-      ownerId: selectedOwnerId,
-      assigned_users: [selectedOwnerId],
-      status: "to_do",
+      creatorId: currentUserId,
+      ownerId: currentUserId,
+      assigned_users: [],
     };
-    setLocalSubtasks((s) => [newSub, ...s]);
-    setNewSubTitle("");
-    setNewSubDesc("");
-    setNewSubPriority("");
-    setNewSubDue("");
-    setShowAddSubtask(false);
+  
+    try {
+      const res = await fetch("http://localhost:5799/add_subtask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+  
+      const data = await res.json();
+  
+      if (!res.ok) throw new Error(data.error || data.message || "Failed to create subtask");
+  
+      console.log("Subtask created successfully:", data);
+
+      setTaskSubtasks((prev) => [payload, ...prev]);
+  
+
+      setNewSubTitle("");
+      setNewSubDesc("");
+      setNewSubPriority("");
+      setNewSubDue("");
+      setShowAddSubtask(false);
+  
+    } catch (err) {
+      console.error("Error creating subtask:", err);
+      alert("Failed to create subtask. Please try again.");
+    }
   }
+  
 
   function openEditSubtask(st: Subtask) {
     setEditSubDraft({ ...st });
@@ -294,26 +318,78 @@ export default function TaskBoard() {
     setOpenSubtask(null);
   }
 
-  function saveEditSubtask() {
+//edit subtask
+  async function saveEditSubtask() {
     if (!editSubDraft) return;
-    setLocalSubtasks((s) => s.map((x) => (x.subtaskId === editSubDraft.subtaskId ? editSubDraft : x)));
-    setOpenSubtask((cur) => (cur && cur.subtaskId === editSubDraft.subtaskId ? editSubDraft : cur));
-    setShowEditSubtask(false);
-    setEditSubDraft(null);
+  
+    try {
+      const payload = {
+        subtaskId: editSubDraft.subtaskId,
+        title: editSubDraft.title?.trim(),
+        description: editSubDraft.description?.trim(),
+        priority: editSubDraft.priority,
+        due_date: editSubDraft.due_date,
+        assigned_users: editSubDraft.assigned_users ?? [], // 5/10 missing this portion of the form in your frontendcode
+      };
+  
+      const res = await fetch("http://localhost:5799/update_subtask_details", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+  
+      const data = await res.json();
+  
+      if (!res.ok) throw new Error(data.error || "Failed to update subtask");
+  
+      console.log("Subtask updated:", data.message);
+  
+      setTaskSubtasks((prev) =>
+        prev.map((s) => (s.subtaskId === editSubDraft.subtaskId ? editSubDraft : s))
+      );
+  
+      setOpenSubtask((cur) =>
+        cur && cur.subtaskId === editSubDraft.subtaskId ? editSubDraft : cur
+      );
+  
+      setShowEditSubtask(false);
+      setEditSubDraft(null);
+    } catch (err) {
+      console.error("Update subtask error:", err);
+    }
   }
+  
 
-  function deleteSubtask(id: string) {
-    setLocalSubtasks((s) => s.filter((x) => x.subtaskId !== id));
+function deleteSubtask(id: string) { //doesnt delete it j redirects to the delete cfm
+    setTaskSubtasks((s) => s.filter((x) => x.subtaskId !== id));
     setOpenSubtask(null);
     setShowEditSubtask(false);
     setEditSubDraft(null);
   }
-
-  function confirmDeleteNow() {
+// delete subtask
+  async function confirmDeleteNow() {
     if (!confirmDeleteSubtask) return;
-    deleteSubtask(confirmDeleteSubtask.subtaskId);
-    setConfirmDeleteSubtask(null);
+    const subtaskId = confirmDeleteSubtask.subtaskId;
+    try {
+      const res = await fetch(`http://localhost:5799/delete_subtask/${subtaskId}`, {
+        method: "DELETE",
+      });
+  
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to delete subtask");
+      }
+  
+      console.log(`Subtask ${subtaskId} deleted successfully`);
+
+      setTaskSubtasks((prev) => prev.filter((st) => st.subtaskId !== subtaskId));
+    } catch (error) {
+      console.error("Delete failed:", error);
+    } finally {
+      setConfirmDeleteSubtask(null);
+    }
   }
+  
 
   return (
     <div className="min-h-dvh">
@@ -508,28 +584,33 @@ export default function TaskBoard() {
                               <span className="mr-2">Due: {st.due_date}</span>
                             </div>
                             <div className="text-xs text-black/70 mt-1">
-                              Created By: {displayUserId(st.creatorId)} • Owner: {displayUserId(st.ownerId)}
+                            Created By: {userMap[st.creatorId]?.username ?? st.creatorId} • 
+                            Main Assignee: {userMap[st.ownerId]?.username ?? st.ownerId}
                             </div>
                           </div>
                           <div className="flex flex-col items-end gap-2">
                             <div className="text-xs text-black/50">
-                              <Select value={st.status ?? "to_do"} onValueChange={(v: any) => updateSubtaskStatus(st.subtaskId, v as ColumnKey)}>
-                                <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="to_do">To-Do</SelectItem>
-                                  <SelectItem value="in_progress">In Progress</SelectItem>
-                                  <SelectItem value="done">Done</SelectItem>
-                                  <SelectItem value="blocked">Blocked</SelectItem>
-                                </SelectContent>
-                              </Select>
+                            <Select value={st.status ?? "to_do"} onValueChange={(v: any) => updateSubtaskStatus(st.subtaskId, v as ColumnKey)} disabled=
+                            {!( currentUserId === st.creatorId || currentUserId === st.ownerId ||(Array.isArray(st.assigned_users) && st.assigned_users.includes(currentUserId)))
+                              }>
+                              <SelectTrigger className="w-36">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="to_do">To-Do</SelectItem>
+                                <SelectItem value="in_progress">In Progress</SelectItem>
+                                <SelectItem value="done">Done</SelectItem>
+                                <SelectItem value="blocked">Blocked</SelectItem>
+                              </SelectContent>
+                            </Select>
                             </div>
                             <div className="flex gap-1">
                               <Button size="sm" variant="ghost" onClick={() => openSubtaskDetail(st)}>View</Button>
-                              {st.creatorId === SUBTASK_CURRENT_USER_ID && (
+                              {st.creatorId === currentUserId && (
                                 <>
                                   <Button size="sm" variant="outline" onClick={() => openEditSubtask(st)}>Edit</Button>
                                   {/* open confirm dialog instead of deleting immediately */}
-                                  <Button size="sm" variant="destructive" onClick={() => setConfirmDeleteSubtask(st)}>Delete</Button>
+                                  <Button size="sm" variant="outline" onClick={() => setConfirmDeleteSubtask(st)}>Delete</Button>
                                 </>
                               )}
                             </div>
@@ -573,19 +654,19 @@ export default function TaskBoard() {
           <div className="text-sm text-black/80 space-y-1 mb-3">
             <div>Priority: {openSubtask?.priority}</div>
             <div>Due Date: {openSubtask?.due_date}</div>
-            <div>Owner: {displayUserId(openSubtask?.ownerId)}</div>
+            <div>Created By: {userMap[openSubtask?.creatorId]?.username ?? openSubtask?.creatorId}</div>
+            <div>Main Assignee: {userMap[openSubtask?.ownerId]?.username ?? openSubtask?.ownerId}</div>
             {!!openSubtask?.assigned_users?.length && (
-              <div>Assignees: {openSubtask.assigned_users.map((id: string) => displayUserId(id)).join(", ")}</div>
+              <div>Assignees: {openSubtask.assigned_users.map((id: string) => userMap[id]?.username ?? id).join(", ")}</div>
             )}
-            <div>Status: {openSubtask?.status}</div>
+            <div>Status: {STATUS_LABELS[openSubtask?.status ?? "to_do"] || openSubtask?.status}</div>
           </div>
 
           <DialogFooter className="gap-2">
             <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
-            {openSubtask?.creatorId === SUBTASK_CURRENT_USER_ID && (
+            {openSubtask?.creatorId === currentUserId && (
               <>
                 <Button onClick={() => { openEditSubtask(openSubtask); }} >Edit</Button>
-                {/* changed: open confirm dialog instead of deleting immediately */}
                 <Button variant="destructive" onClick={() => openSubtask && setConfirmDeleteSubtask(openSubtask)}>Delete</Button>
               </>
             )}

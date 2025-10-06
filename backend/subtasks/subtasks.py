@@ -27,7 +27,7 @@ client, db, subtasks = get_mongodb_connection()
 
 #helper function to generate unique task idsss
 def generate_subtask_id():
-    return f"TSK-{uuid.uuid4().hex[:6].upper()}"
+    return f"SUB-{uuid.uuid4().hex[:6].upper()}"
 
 # Health check endpoint
 @app.route('/health', methods=['GET'])
@@ -81,7 +81,6 @@ def add_subtask():
     'description',
     'priority',
     'assigned_users',
-    'tags',
     'due_date'
 ]
     missing_fields = [field for field in required_fields if field not in data]
