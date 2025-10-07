@@ -17,12 +17,29 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
 import { supabase } from "@/lib/supabase";
 
+type Subtask = {
+  parentTaskId: string;
+  subtaskId: string;
+  title: string;
+  description?: string;
+  priority?: number;
+  tags?: string;
+  due_date?: string; // DD-MM-YYYY
+  creatorId?: string;
+  ownerId?: string;
+  assigned_users?: string[];
+  status?: ColumnKey | string;
+  datetime_created?: string;
+};
 
 const STATUS_LABELS: Record<string, string> = {
   to_do: "To Do",
   in_progress: "In Progress",
   done: "Done",
   blocked: "Blocked",
+  "Not Started": "To Do",
+  "In Progress": "In Progress",
+  "Completed": "Done",
 };
 
 export default function TaskBoard() {
@@ -30,7 +47,6 @@ export default function TaskBoard() {
   const currentUserId = user.id;
   const currentUserRole = user.role;
 
-  // Data for selects (left as-is from your implementation)
   const [USERS, setUsers] = React.useState<any[]>([]);
   const [PROJECTS, setProjects] = React.useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
@@ -53,9 +69,10 @@ export default function TaskBoard() {
   const [editDueDate, setEditDueDate] = useState("");
   const [editAssignees, setEditAssignees] = useState<string[]>([]);
   const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
-  const [taskSubtasks, setTaskSubtasks] = React.useState([]);
-  const [loadingSubtasks, setLoadingSubtasks] = React.useState(false);
 
+  // Subtasks state
+  const [taskSubtasks, setTaskSubtasks] = React.useState<Subtask[]>([]);
+  const [loadingSubtasks, setLoadingSubtasks] = React.useState(false);
 
   const [openTask, setOpenTask] = useState<Task | null>(null);
   React.useEffect(() => {
@@ -63,12 +80,12 @@ export default function TaskBoard() {
       setTaskSubtasks([]);
       return;
     }
-  
+    setLoadingSubtasks(true);
     fetch(`http://localhost:5799/get_subtasks/${openTask.taskId}`)
       .then((res) => res.json())
       .then((data) => {
-        console.log("Fetched subtasks:", data);
-        setTaskSubtasks(data || []);
+        // backend might return array 
+        setTaskSubtasks((Array.isArray(data) ? data : (data?.subtasks ?? [])) as Subtask[]);
       })
       .catch((err) => {
         console.error("Error fetching subtasks:", err);
@@ -76,26 +93,30 @@ export default function TaskBoard() {
       })
       .finally(() => setLoadingSubtasks(false));
   }, [openTask?.taskId]);
-  
 
   // Subtask UI state
   const [openSubtask, setOpenSubtask] = useState<Subtask | null>(null);
   const [showAddSubtask, setShowAddSubtask] = useState(false);
   const [newSubTitle, setNewSubTitle] = useState("");
   const [newSubDesc, setNewSubDesc] = useState("");
-  const [newSubPriority, setNewSubPriority] = useState<"" | "Low" | "Medium" | "High">("");
+  const [newSubPriority, setNewSubPriority] = useState<number | "">("");
   const [newSubDue, setNewSubDue] = useState("");
+  const [newSubAssignees, setNewSubAssignees] = useState<string[]>([]);
   const [editSubDraft, setEditSubDraft] = useState<Subtask | null>(null);
   const [showEditSubtask, setShowEditSubtask] = useState(false);
   const [confirmDeleteSubtask, setConfirmDeleteSubtask] = useState<Subtask | null>(null);
 
-  // validation: all subtask fields required
+  // validation: required fields
   const isAddSubtaskDisabled = !(
     newSubTitle.trim() &&
     newSubDesc.trim() &&
-    (newSubPriority === "Low" || newSubPriority === "Medium" || newSubPriority === "High") &&
+    typeof newSubPriority === "number" &&
+    newSubPriority >= 1 &&
+    newSubPriority <= 10 &&
     newSubDue.trim() &&
-    !!selectedOwnerId
+    !!selectedOwnerId &&
+    newSubAssignees.length > 0 &&
+    openTask
   );
 
   React.useEffect(() => {
@@ -124,7 +145,6 @@ export default function TaskBoard() {
   }, [selectedOwnerId]);
 
   const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
-
 
   const allUserIds = [
     ...new Set(
@@ -226,10 +246,8 @@ export default function TaskBoard() {
       .catch((err) => console.error("Failed to update:", err));
   }
 
-
-//update subtask status
+  //update subtask status
   async function updateSubtaskStatus(subtaskId: string, status: ColumnKey) {
-    // optimistic update 2 d status ui
     setTaskSubtasks((s) =>
       s.map((st) =>
         st.subtaskId === subtaskId ? { ...st, status } : st
@@ -238,16 +256,16 @@ export default function TaskBoard() {
     setOpenSubtask((cur) =>
       cur && cur.subtaskId === subtaskId ? { ...cur, status } : cur
     );
-  
+
     try {
       const res = await fetch("http://localhost:5799/update_subtask_status", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ subtaskId, status }),
       });
-  
+
       const data = await res.json();
-  
+
       if (!res.ok) {
         console.error("Backend error updating subtask:", data);
         alert("Failed to update subtask status!");
@@ -259,58 +277,62 @@ export default function TaskBoard() {
       alert("Error updating subtask status.");
     }
   }
-  
 
   function openSubtaskDetail(st: Subtask) {
     setOpenSubtask(st);
   }
-//add subtask
+
+  //add subtask
   async function addSubtask() {
     if (!openTask) return;
     if (isAddSubtaskDisabled) {
       console.warn("Cannot add subtask — all fields are required.");
       return;
     }
-  
+
     const payload = {
       parentTaskId: openTask.taskId ?? "",
       title: newSubTitle.trim(),
       description: newSubDesc.trim(),
-      priority: newSubPriority as "Low" | "Medium" | "High",
+      priority: Number(newSubPriority),
       due_date: newSubDue,
       creatorId: currentUserId,
-      ownerId: currentUserId,
-      assigned_users: [],
+      ownerId: selectedOwnerId,
+      assigned_users: newSubAssignees,
+      status: "to_do",
     };
-  
+
     try {
       const res = await fetch("http://localhost:5799/add_subtask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-  
-      const data = await res.json();
-  
-      if (!res.ok) throw new Error(data.error || data.message || "Failed to create subtask");
-  
-      console.log("Subtask created successfully:", data);
 
-      setTaskSubtasks((prev) => [payload, ...prev]);
-  
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || data.message || "Failed to create subtask");
+
+      const createdSub: Subtask = {
+        ...payload,
+        subtaskId: data.inserted_id || data.subtaskId || `SUB-${Math.random().toString(36).slice(2, 8)}`,
+        datetime_created: new Date().toISOString(),
+      };
+
+      setTaskSubtasks((prev) => [createdSub, ...prev]);
 
       setNewSubTitle("");
       setNewSubDesc("");
       setNewSubPriority("");
       setNewSubDue("");
+      setNewSubAssignees([]);
       setShowAddSubtask(false);
-  
+
     } catch (err) {
       console.error("Error creating subtask:", err);
       alert("Failed to create subtask. Please try again.");
     }
   }
-  
 
   function openEditSubtask(st: Subtask) {
     setEditSubDraft({ ...st });
@@ -318,10 +340,10 @@ export default function TaskBoard() {
     setOpenSubtask(null);
   }
 
-//edit subtask
+  //edit subtask
   async function saveEditSubtask() {
     if (!editSubDraft) return;
-  
+
     try {
       const payload = {
         subtaskId: editSubDraft.subtaskId,
@@ -329,44 +351,42 @@ export default function TaskBoard() {
         description: editSubDraft.description?.trim(),
         priority: editSubDraft.priority,
         due_date: editSubDraft.due_date,
-        assigned_users: editSubDraft.assigned_users ?? [], // 5/10 missing this portion of the form in your frontendcode
+        assigned_users: editSubDraft.assigned_users ?? [],
       };
-  
+
       const res = await fetch("http://localhost:5799/update_subtask_details", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-  
+
       const data = await res.json();
-  
+
       if (!res.ok) throw new Error(data.error || "Failed to update subtask");
-  
-      console.log("Subtask updated:", data.message);
-  
+
       setTaskSubtasks((prev) =>
         prev.map((s) => (s.subtaskId === editSubDraft.subtaskId ? editSubDraft : s))
       );
-  
+
       setOpenSubtask((cur) =>
         cur && cur.subtaskId === editSubDraft.subtaskId ? editSubDraft : cur
       );
-  
+
       setShowEditSubtask(false);
       setEditSubDraft(null);
     } catch (err) {
       console.error("Update subtask error:", err);
     }
   }
-  
 
-function deleteSubtask(id: string) { //doesnt delete it j redirects to the delete cfm
+  function deleteSubtask(id: string) {
     setTaskSubtasks((s) => s.filter((x) => x.subtaskId !== id));
     setOpenSubtask(null);
     setShowEditSubtask(false);
     setEditSubDraft(null);
   }
-// delete subtask
+
+  // delete subtask (confirm)
   async function confirmDeleteNow() {
     if (!confirmDeleteSubtask) return;
     const subtaskId = confirmDeleteSubtask.subtaskId;
@@ -374,22 +394,24 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
       const res = await fetch(`http://localhost:5799/delete_subtask/${subtaskId}`, {
         method: "DELETE",
       });
-  
+
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to delete subtask");
       }
-  
-      console.log(`Subtask ${subtaskId} deleted successfully`);
 
       setTaskSubtasks((prev) => prev.filter((st) => st.subtaskId !== subtaskId));
+
+      setOpenSubtask(null);
+      setShowEditSubtask(false);
+      setEditSubDraft(null);
     } catch (error) {
       console.error("Delete failed:", error);
+      alert("Failed to delete subtask.");
     } finally {
       setConfirmDeleteSubtask(null);
     }
   }
-  
 
   return (
     <div className="min-h-dvh">
@@ -517,7 +539,7 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
             </div>
 
             <div className="overflow-y-auto p-4 flex-1 space-y-4">
-              {/* Subtasks summary + add control */}
+              {/* Subtasks summary */}
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">Subtasks</h3>
@@ -529,6 +551,7 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
                         setNewSubDesc("");
                         setNewSubPriority("");
                         setNewSubDue("");
+                        setNewSubAssignees([]);
                       }
                       return next;
                     });
@@ -541,18 +564,34 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
                       <Input placeholder="Title" value={newSubTitle} onChange={(e) => setNewSubTitle(e.target.value)} />
                       <Textarea placeholder="Description" rows={2} value={newSubDesc} onChange={(e) => setNewSubDesc(e.target.value)} />
                       <div className="flex gap-2">
-                        <Select value={newSubPriority} onValueChange={(v: any) => setNewSubPriority(v)}>
-                          <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Low">Low</SelectItem>
-                            <SelectItem value="Medium">Medium</SelectItem>
-                            <SelectItem value="High">High</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Input type="date" onChange={(e) => {
-                          const [yyyy, mm, dd] = e.target.value.split("-");
-                          setNewSubDue(`${dd}-${mm}-${yyyy}`);
-                        }} />
+                        <div className="w-36">
+                          <Label>Priority (1-10)</Label>
+                          <Select value={newSubPriority === "" ? "" : String(newSubPriority)} onValueChange={(v: string) => setNewSubPriority(v === "" ? "" : Number(v))}>
+                            <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
+                            <SelectContent>
+                              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex-1">
+                          <Label>Due date</Label>
+                          <Input type="date" onChange={(e) => {
+                            const [yyyy, mm, dd] = e.target.value.split("-");
+                            setNewSubDue(`${dd}-${mm}-${yyyy}`);
+                          }} />
+                        </div>
+                      </div>
+
+                      <div>
+                        <Label>Assigned Users</Label>
+                        <UserMultiSelect
+                          value={newSubAssignees}
+                          onChange={setNewSubAssignees}
+                          options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                          placeholder="Search users…"
+                        />
                       </div>
 
                       <div className="flex items-center justify-between">
@@ -564,6 +603,7 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
                             setNewSubDesc("");
                             setNewSubPriority("");
                             setNewSubDue("");
+                            setNewSubAssignees([]);
                           }}>Cancel</Button>
                           <Button onClick={addSubtask} disabled={isAddSubtaskDisabled}>Add</Button>
                         </div>
@@ -578,38 +618,38 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
                       <li key={st.subtaskId} className="rounded-md border p-2 bg-gray-50">
                         <div className="flex justify-between items-start gap-2">
                           <div>
+                            <div className="text-xs text-black/60">ID: {st.subtaskId}</div>
                             <div className="font-medium">{st.title}</div>
                             <div className="text-xs mt-1">
                               <span className="mr-2">Priority: {st.priority}</span>
                               <span className="mr-2">Due: {st.due_date}</span>
+                              <span className="mr-2">Assignee: {userMap[st.ownerId]?.username ?? st.ownerId}</span>
                             </div>
                             <div className="text-xs text-black/70 mt-1">
-                            Created By: {userMap[st.creatorId]?.username ?? st.creatorId} • 
-                            Main Assignee: {userMap[st.ownerId]?.username ?? st.ownerId}
+                              Status: {STATUS_LABELS[st.status ?? "to_do"] ?? st.status}
                             </div>
                           </div>
                           <div className="flex flex-col items-end gap-2">
                             <div className="text-xs text-black/50">
-                            <Select value={st.status ?? "to_do"} onValueChange={(v: any) => updateSubtaskStatus(st.subtaskId, v as ColumnKey)} disabled=
-                            {!( currentUserId === st.creatorId || currentUserId === st.ownerId ||(Array.isArray(st.assigned_users) && st.assigned_users.includes(currentUserId)))
-                              }>
-                              <SelectTrigger className="w-36">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="to_do">To-Do</SelectItem>
-                                <SelectItem value="in_progress">In Progress</SelectItem>
-                                <SelectItem value="done">Done</SelectItem>
-                                <SelectItem value="blocked">Blocked</SelectItem>
-                              </SelectContent>
-                            </Select>
+                              <Select value={String(st.status ?? "to_do")} onValueChange={(v: any) => updateSubtaskStatus(st.subtaskId, v as ColumnKey)} disabled=
+                              {!( currentUserId === st.creatorId || currentUserId === st.ownerId ||(Array.isArray(st.assigned_users) && st.assigned_users.includes(currentUserId)))
+                                }>
+                                <SelectTrigger className="w-36">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="to_do">To-Do</SelectItem>
+                                  <SelectItem value="in_progress">In Progress</SelectItem>
+                                  <SelectItem value="done">Done</SelectItem>
+                                  <SelectItem value="blocked">Blocked</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div className="flex gap-1">
                               <Button size="sm" variant="ghost" onClick={() => openSubtaskDetail(st)}>View</Button>
                               {st.creatorId === currentUserId && (
                                 <>
                                   <Button size="sm" variant="outline" onClick={() => openEditSubtask(st)}>Edit</Button>
-                                  {/* open confirm dialog instead of deleting immediately */}
                                   <Button size="sm" variant="outline" onClick={() => setConfirmDeleteSubtask(st)}>Delete</Button>
                                 </>
                               )}
@@ -648,14 +688,16 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
             <DialogTitle>{openSubtask?.title}</DialogTitle>
           </DialogHeader>
 
+          <div className="text-xs text-black/60 mb-2">Parent Task: {openSubtask?.parentTaskId}</div>
           <div className="text-xs text-black/60 mb-2">ID: {openSubtask?.subtaskId}</div>
           <div className="text-sm text-black/70 mb-3">{openSubtask?.description ?? "No description."}</div>
 
           <div className="text-sm text-black/80 space-y-1 mb-3">
             <div>Priority: {openSubtask?.priority}</div>
             <div>Due Date: {openSubtask?.due_date}</div>
-            <div>Created By: {userMap[openSubtask?.creatorId]?.username ?? openSubtask?.creatorId}</div>
-            <div>Main Assignee: {userMap[openSubtask?.ownerId]?.username ?? openSubtask?.ownerId}</div>
+            {openSubtask?.tags && <div>Tags: {openSubtask?.tags}</div>}
+            <div>Created By: {userMap[openSubtask?.creatorId ?? ""]?.username ?? openSubtask?.creatorId}</div>
+            <div>Main Assignee: {userMap[openSubtask?.ownerId ?? ""]?.username ?? openSubtask?.ownerId}</div>
             {!!openSubtask?.assigned_users?.length && (
               <div>Assignees: {openSubtask.assigned_users.map((id: string) => userMap[id]?.username ?? id).join(", ")}</div>
             )}
@@ -712,13 +754,16 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label>Priority</Label>
-                <Select value={editSubDraft?.priority ?? "Low"} onValueChange={(v: any) => setEditSubDraft((d) => d ? { ...d, priority: v } : d)}>
+                <Label>Priority (1-10)</Label>
+                <Select
+                  value={String(editSubDraft?.priority ?? 1)}
+                  onValueChange={(v: string) => setEditSubDraft((d) => d ? { ...d, priority: Number(v) } : d)}
+                >
                   <SelectTrigger><SelectValue placeholder="Priority" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                      <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -734,7 +779,7 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
 
             <div className="col-span-2">
               <Label>Status</Label>
-              <Select value={editSubDraft?.status ?? "to_do"} onValueChange={(v: any) => setEditSubDraft((d) => d ? { ...d, status: v as ColumnKey } : d)}>
+              <Select value={String(editSubDraft?.status ?? "to_do")} onValueChange={(v: any) => setEditSubDraft((d) => d ? { ...d, status: v as ColumnKey } : d)}>
                 <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="to_do">To-Do</SelectItem>
@@ -744,177 +789,21 @@ function deleteSubtask(id: string) { //doesnt delete it j redirects to the delet
                 </SelectContent>
               </Select>
             </div>
+
+            <div>
+              <Label>Assigned Users</Label>
+              <UserMultiSelect
+                value={editSubDraft?.assigned_users ?? []}
+                onChange={(v) => setEditSubDraft((d) => d ? { ...d, assigned_users: v } : d)}
+                options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                placeholder="Search users…"
+              />
+            </div>
           </div>
 
           <DialogFooter className="mt-2">
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
             <Button onClick={saveEditSubtask}>Save</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Create task */}
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Create New Task</DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-3">
-            <div>
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g., Fix homepage bug" />
-            </div>
-
-            <div>
-              <Label htmlFor="desc">Description</Label>
-              <Textarea id="desc" rows={3} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Details…" />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label>Priority</Label>
-                <Select value={newPriority} onValueChange={(v: "Low" | "Medium" | "High") => setNewPriority(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Project</Label>
-                <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>
-                    {PROJARR.map((p) => (
-                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {currentUserRole === "Manager" && !/^OWN-/.test(newProject) && (
-              <div>
-                <Label>Main Assignee</Label>
-                <Select value={selectedOwnerId} onValueChange={(v) => setSelectedOwnerId(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select owner" /></SelectTrigger>
-                  <SelectContent>
-                    {USERS.map((u) => (
-                      <SelectItem key={u.user_id} value={u.user_id}>{u.username} – {u.department}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            { !/^OWN-/.test(newProject) && (
-            <div>
-              <Label>Assigned Users</Label>
-              <UserMultiSelect
-                value={newAssignees}
-                onChange={setNewAssignees}
-                options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
-                placeholder="Search users…"
-              />
-            </div>)}
-
-            <div>
-              <Label htmlFor="tags">Tags (comma-separated)</Label>
-              <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
-            </div>
-
-            <div>
-              <Label htmlFor="due_date">Due Date</Label>
-              <Input
-                id="due_date"
-                type="date"
-                min={new Date().toISOString().split("T")[0]}
-                onChange={(e) => {
-                  const [yyyy, mm, dd] = e.target.value.split("-");
-                  setNewDueDate(`${dd}-${mm}-${yyyy}`);
-                }}
-                placeholder="DD-MM-YYYY"
-              />
-            </div>
-          </div>
-
-          <DialogFooter className="mt-2">
-            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button onClick={createTask} disabled={isCreateDisabled}>Create Task</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit task */}
-      <Dialog open={showEdit} onOpenChange={setShowEdit}>
-        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
-          <DialogHeader><DialogTitle>Edit Task</DialogTitle></DialogHeader>
-
-          <div className="space-y-3">
-            <div>
-              <Label htmlFor="e_title">Title</Label>
-              <Input id="e_title" value={editDraft?.title ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))} />
-            </div>
-
-            <div>
-              <Label htmlFor="e_desc">Description</Label>
-              <Textarea id="e_desc" rows={3} value={editDraft?.description ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, description: e.target.value } : d))} />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label>Priority</Label>
-                <Select value={editDraft?.priority ?? "Low"} onValueChange={(v: "Low" | "Medium" | "High") => setEditDraft((d) => (d ? { ...d, priority: v } : d))}>
-                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Project</Label>
-                <Select value={editDraft?.project ?? PROJECTS[0]} onValueChange={(v) => setEditDraft((d) => (d ? { ...d, project: v } : d))}>
-                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>
-                    {PROJARR.map((p) => (
-                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {editDraft?.creatorId === currentUserId && (
-              <div>
-                <Label>Assigned Users</Label>
-                <UserMultiSelect
-                  value={editAssignees}
-                  onChange={setEditAssignees}
-                  options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
-                  placeholder="Search users…"
-                />
-              </div>
-            )}
-
-            <div>
-              <Label htmlFor="e_tags">Tags (comma-separated)</Label>
-              <Input id="e_tags" value={editDraft?.tags ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))} />
-            </div>
-
-            <div>
-              <Label htmlFor="e_due">Due Date</Label>
-              <Input id="e_due" type="date" onChange={(e) => { const [yyyy, mm, dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }} placeholder="DD-MM-YYYY" />
-              {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {editDraft.due_date}</div>}
-            </div>
-          </div>
-
-          <DialogFooter className="mt-2">
-            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button onClick={saveEdit} disabled={isEditDisabled}>Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
