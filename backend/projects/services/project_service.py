@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Optional
+import logging
 
 from pymongo.errors import DuplicateKeyError
 from pydantic import ValidationError  # tolerate legacy/partial docs
@@ -65,16 +66,23 @@ class ProjectService:
         - project_id format: OWN-XXXXXX
         - type: 'personal'
         - no members list; only owner and HR can access
+        - Each user should have exactly one personal project
         """
-        # Return existing if found (by owner and type)
-        doc = self.collection.find_one({"owner_id": owner_id, "type": "personal"})
-        if doc:
+        # Find all personal projects for this user
+        docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}).sort("created_date", 1))
+        
+        # If we found personal projects, return the oldest one
+        if docs:
+            logging.info(f"Found {len(docs)} personal project(s) for user {owner_id}, returning the oldest one")
             try:
-                return Project(**doc)
+                return Project(**docs[0])
             except ValidationError:
                 # Malformed legacy doc; fall through to recreate
+                logging.warning(f"Malformed personal project found for user {owner_id}, creating a new one")
                 pass
     
+        # No valid personal project found, create one
+        logging.info(f"No valid personal project found for user {owner_id}, creating a new one")
         now = datetime.utcnow()
         project_id = generate_project_id(is_personal=True)
         project_doc = {
@@ -97,13 +105,16 @@ class ProjectService:
     
         try:
             self.collection.insert_one(project_doc)
+            logging.info(f"Successfully created personal project {project_id} for user {owner_id}")
             return Project(**project_doc)
         except DuplicateKeyError:
             # Race: created concurrently; fetch and return by owner/type
-            existing = self.collection.find_one({"owner_id": owner_id, "type": "personal"})
-            if not existing:
+            logging.warning(f"Race condition detected while creating personal project for user {owner_id}, fetching existing")
+            docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}).sort("created_date", 1))
+            if not docs:
                 raise
-            return Project(**existing)
+            logging.info(f"Returning existing personal project {docs[0]['project_id']} for user {owner_id}")
+            return Project(**docs[0])
 
     def get_projects(
         self,
@@ -466,3 +477,57 @@ class ProjectService:
         query = {"deleted": True, "permanent_deletion_date": {"$lt": now}}
         result = self.collection.delete_many(query)
         return result.deleted_count
+
+    def cleanup_duplicate_personal_projects(self) -> dict:
+        """
+        Clean up duplicate personal projects, keeping only the oldest one for each user.
+        Returns a dictionary with statistics about the cleanup operation.
+        """
+        # Find all personal projects grouped by owner_id
+        pipeline = [
+            {"$match": {"type": "personal"}},
+            {"$group": {
+                "_id": "$owner_id",
+                "projects": {"$push": {
+                    "project_id": "$project_id",
+                    "created_date": "$created_date"
+                }},
+                "count": {"$sum": 1}
+            }},
+            {"$match": {"count": {"$gt": 1}}}
+        ]
+        
+        duplicates = list(self.collection.aggregate(pipeline))
+        stats = {
+            "users_with_duplicates": len(duplicates),
+            "total_duplicates": 0,
+            "deleted_projects": 0
+        }
+        
+        # For each user with duplicates, keep only the oldest project
+        for user_data in duplicates:
+            owner_id = user_data["_id"]
+            projects = sorted(user_data["projects"], key=lambda x: x["created_date"])
+            
+            # Keep the oldest project (first in sorted list)
+            keep_project_id = projects[0]["project_id"]
+            # Delete all others
+            project_ids_to_delete = [p["project_id"] for p in projects[1:]]
+            
+            stats["total_duplicates"] += len(project_ids_to_delete)
+            
+            # Delete the duplicate projects
+            result = self.collection.delete_many({"project_id": {"$in": project_ids_to_delete}})
+            stats["deleted_projects"] += result.deleted_count
+            
+            logging.info(f"Cleaned up {len(project_ids_to_delete)} duplicate personal projects for user {owner_id}, kept project {keep_project_id}")
+        
+        return stats
+
+    def verify_single_personal_project(self, owner_id: str) -> bool:
+        """
+        Verify that a user has exactly one personal project.
+        Returns True if the user has exactly one personal project, False otherwise.
+        """
+        docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}))
+        return len(docs) == 1

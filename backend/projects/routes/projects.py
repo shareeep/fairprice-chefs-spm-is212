@@ -588,9 +588,51 @@ def add_members_by_ids(user_data, project_id):
         }), 200
 
     except Exception:
+       return jsonify({
+           "error": {
+               "code": "INTERNAL_ERROR",
+               "message": "Failed to add members"
+           }
+       }), 500
+
+@projects_bp.post("/internal/cleanup-duplicate-personal-projects")
+def service_cleanup_duplicate_personal_projects():
+    """
+    Service endpoint to clean up duplicate personal projects.
+    - Auth: X-Service-Key or Authorization: Service <key>
+    """
+    if not _service_key_valid():
+        return jsonify({"error": {"code": "UNAUTHORIZED", "message": "Invalid or missing service key"}}), 401
+    try:
+        from services.project_service import ProjectService
+        service = ProjectService()
+        stats = service.cleanup_duplicate_personal_projects()
         return jsonify({
-            "error": {
-                "code": "INTERNAL_ERROR",
-                "message": "Failed to add members"
+            "success": True,
+            "message": "Duplicate personal projects cleanup completed",
+            "data": stats
+        }), 200
+    except Exception as e:
+        return jsonify({"error": {"code": "INTERNAL_ERROR", "message": f"Failed to cleanup duplicate personal projects: {str(e)}"}}), 500
+
+@projects_bp.get("/internal/verify-single-personal-project/<user_id>")
+def service_verify_single_personal_project(user_id):
+    """
+    Service endpoint to verify that a user has exactly one personal project.
+    - Auth: X-Service-Key or Authorization: Service <key>
+    """
+    if not _service_key_valid():
+        return jsonify({"error": {"code": "UNAUTHORIZED", "message": "Invalid or missing service key"}}), 401
+    try:
+        from services.project_service import ProjectService
+        service = ProjectService()
+        is_valid = service.verify_single_personal_project(user_id)
+        return jsonify({
+            "success": True,
+            "data": {
+                "user_id": user_id,
+                "has_single_personal_project": is_valid
             }
-        }), 500
+        }), 200
+    except Exception as e:
+        return jsonify({"error": {"code": "INTERNAL_ERROR", "message": f"Failed to verify personal project: {str(e)}"}}), 500
