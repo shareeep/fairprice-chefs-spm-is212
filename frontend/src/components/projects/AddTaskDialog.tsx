@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,6 @@ interface TaskFormData {
   priority: "low" | "medium" | "high" | "urgent";
   assignee: string;
   due_date: string;
-  // Recurring task fields
-  is_recurring?: boolean;
-  recurrence_interval_days?: number;
 }
 
 interface AddTaskDialogProps {
@@ -32,49 +29,11 @@ export default function AddTaskDialog({ isOpen, onClose, onSubmit, projectName }
     assignee: "",
     due_date: ""
   });
-  
-  // Recurring task state
-  const [isRecurring, setIsRecurring] = useState(false);
-  const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
-  const [useManualDate, setUseManualDate] = useState(false); // New state to track mode
-
-  // Calculate due date based on recurrence interval
-  useEffect(() => {
-    if (isRecurring && !useManualDate && recurrenceInterval) {
-      const interval = parseInt(recurrenceInterval, 10);
-      if (!isNaN(interval) && interval > 0) {
-        const today = new Date();
-        const dueDate = new Date(today);
-        dueDate.setDate(today.getDate() + interval);
-        const formattedDate = dueDate.toISOString().split('T')[0];
-        setFormData(prev => ({ ...prev, due_date: formattedDate }));
-      }
-    }
-  }, [isRecurring, recurrenceInterval, useManualDate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // Prepare data with recurring fields if needed
-      const submitData = { ...formData };
-      
-      if (isRecurring) {
-        submitData.is_recurring = true;
-        // If using manual date, calculate interval
-        if (useManualDate && formData.due_date) {
-          const today = new Date();
-          const dueDate = new Date(formData.due_date);
-          const timeDiff = dueDate.getTime() - today.getTime();
-          const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-          submitData.recurrence_interval_days = Math.max(1, dayDiff); // Ensure at least 1 day
-        } else {
-          // Use the interval from input
-          submitData.recurrence_interval_days = parseInt(recurrenceInterval, 10) || 1;
-        }
-      }
-      
-      await onSubmit(submitData);
-      // Reset form
+      await onSubmit(formData);
       setFormData({
         title: "",
         description: "",
@@ -82,9 +41,6 @@ export default function AddTaskDialog({ isOpen, onClose, onSubmit, projectName }
         assignee: "",
         due_date: ""
       });
-      setIsRecurring(false);
-      setRecurrenceInterval('1');
-      setUseManualDate(false);
       onClose();
     } catch (error) {
       console.error('Failed to add task:', error);
@@ -99,25 +55,7 @@ export default function AddTaskDialog({ isOpen, onClose, onSubmit, projectName }
       assignee: "",
       due_date: ""
     });
-    setIsRecurring(false);
-    setRecurrenceInterval('1');
-    setUseManualDate(false);
     onClose();
-  };
-
-  // Handle manual date change
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newDate = e.target.value;
-    setFormData({ ...formData, due_date: newDate });
-    
-    // If recurring and using manual date, update interval
-    if (isRecurring && useManualDate && newDate) {
-      const today = new Date();
-      const dueDate = new Date(newDate);
-      const timeDiff = dueDate.getTime() - today.getTime();
-      const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-      setRecurrenceInterval(Math.max(1, dayDiff).toString());
-    }
   };
 
   return (
@@ -174,94 +112,15 @@ export default function AddTaskDialog({ isOpen, onClose, onSubmit, projectName }
                 placeholder="Assign to team member"
               />
             </div>
-            
-            {/* Recurring Task Options */}
             <div className="grid gap-2">
-              <div className="flex items-center gap-2">
-                <input
-                  id="is_recurring"
-                  type="checkbox"
-                  checked={isRecurring}
-                  onChange={(e) => setIsRecurring(e.target.checked)}
-                />
-                <Label htmlFor="is_recurring">Recurring Task</Label>
-              </div>
+              <Label htmlFor="task-due-date">Due Date (Optional)</Label>
+              <Input
+                id="task-due-date"
+                type="date"
+                value={formData.due_date}
+                onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+              />
             </div>
-
-            {isRecurring && (
-              <>
-                <div className="grid gap-2">
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="use-manual-date"
-                      type="checkbox"
-                      checked={useManualDate}
-                      onChange={(e) => setUseManualDate(e.target.checked)}
-                    />
-                    <Label htmlFor="use-manual-date">Set due date manually</Label>
-                  </div>
-                </div>
-
-                {!useManualDate ? (
-                  <div className="grid gap-2">
-                    <Label htmlFor="recurrence_interval">Recurrence Interval (days)</Label>
-                    <Input
-                      id="recurrence_interval"
-                      type="text"
-                      inputMode="numeric"
-                      pattern="\d*"
-                      value={recurrenceInterval}
-                      onKeyDown={(e) => {
-                        const allowed = ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End'];
-                        if (e.ctrlKey || e.metaKey) return;
-                        if (allowed.includes(e.key)) return;
-                        if (!/^[0-9]$/.test(e.key)) { e.preventDefault(); }
-                      }}
-                      onPaste={(e) => {
-                        const text = (e.clipboardData || (window as any).clipboardData).getData('text');
-                        if (!/^\d+$/.test(text)) { e.preventDefault(); }
-                      }}
-                      onChange={(e) => {
-                        const v = e.target.value.replace(/\D/g, '');
-                        setRecurrenceInterval(v);
-                      }}
-                    />
-                    {formData.due_date && (
-                      <div className="text-sm text-gray-500">
-                        Due date will be set to: {new Date(formData.due_date).toLocaleDateString()}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="grid gap-2">
-                    <Label htmlFor="task-due-date">Due Date</Label>
-                    <Input
-                      id="task-due-date"
-                      type="date"
-                      value={formData.due_date}
-                      onChange={handleDateChange}
-                    />
-                    {recurrenceInterval && (
-                      <div className="text-sm text-gray-500">
-                        Recurrence interval calculated as: {recurrenceInterval} days
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-
-            {!isRecurring && (
-              <div className="grid gap-2">
-                <Label htmlFor="task-due-date">Due Date (Optional)</Label>
-                <Input
-                  id="task-due-date"
-                  type="date"
-                  value={formData.due_date}
-                  onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-                />
-              </div>
-            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={handleClose}>
