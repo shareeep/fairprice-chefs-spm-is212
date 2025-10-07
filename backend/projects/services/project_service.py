@@ -196,7 +196,7 @@ class ProjectService:
     ) -> dict:
         # Build query robustly, including docs where "deleted" field may be missing
         and_clauses: list[dict] = []
-
+    
         if not include_deleted:
             and_clauses.append({
                 "$or": [
@@ -204,10 +204,10 @@ class ProjectService:
                     {"deleted": {"$exists": False}}
                 ]
             })
-
+    
         if status:
             and_clauses.append({"status": status})
-
+    
         # Role access filters
         if user_role == self.settings.role_hr:
             role_clause = {}  # HR sees everything (subject to deleted filter)
@@ -232,37 +232,24 @@ class ProjectService:
                     {"owner_id": user_id, "type": "personal"},
                 ]
             }
-
+    
         if role_clause:
             and_clauses.append(role_clause)
-
+    
         if len(and_clauses) == 0:
             query: dict = {}
         elif len(and_clauses) == 1:
             query = and_clauses[0]
         else:
             query = {"$and": and_clauses}
-
-        total = self.collection.count_documents(query)
- 
-        skip = (page - 1) * limit
-        # Sort deterministically so page 1 always shows the most recent projects
-        cursor = (
-            self.collection
-            .find(query)
-            .sort("created_date", -1)  # newest first
-            .skip(skip)
-            .limit(limit)
-        )
- 
-        projects = []
-        for doc in cursor:
+    
+        # Helper to convert a raw doc to an accessible Project (or allowed dict fallback), else None
+        def _convert_if_accessible(doc: dict):
             try:
-                project = Project(**doc)
+                proj = Project(**doc)
             except ValidationError:
-                # Attempt to sanitize legacy/seed data (roles casing, missing fields) before skipping
+                # Normalize legacy/seed data (roles casing, missing fields) then retry
                 try:
-                    # Normalize members list
                     members = doc.get("members", [])
                     if isinstance(members, list):
                         fixed_members = []
@@ -273,36 +260,24 @@ class ProjectService:
                                 role = str(m.get("role", "staff") or "staff").lower()
                                 if role not in {"staff", "manager", "hr", "admin"}:
                                     role = "staff"
-                                fixed = {
-                                    "user_id": uid,
-                                    "user_name": uname,
-                                    "role": role,
-                                }
-                                # Preserve added_date if present
+                                fixed = {"user_id": uid, "user_name": uname, "role": role}
                                 if "added_date" in m:
                                     fixed["added_date"] = m["added_date"]
                                 fixed_members.append(fixed)
                             elif isinstance(m, str):
-                                # Legacy shape: members is array of user_id strings
                                 uid = str(m)
-                                fixed_members.append({
-                                    "user_id": uid,
-                                    "user_name": f"User {uid}",
-                                    "role": "staff",
-                                })
+                                fixed_members.append({"user_id": uid, "user_name": f"User {uid}", "role": "staff"})
                             else:
-                                # Unsupported member shape; skip safely
                                 continue
                         doc["members"] = fixed_members
-
-                    # Ensure type and status are strings with sensible defaults
+    
+                    # Ensure type is sane
                     t = doc.get("type", "regular") or "regular"
                     doc["type"] = str(t).lower()
                     if doc["type"] not in {"regular", "personal"}:
                         doc["type"] = "regular"
-
-                    # Re-try validation after normalization
-                    project = Project(**doc)
+    
+                    proj = Project(**doc)
                 except ValidationError:
                     # Final fallback: include legacy doc if user has raw access
                     try:
@@ -311,9 +286,11 @@ class ProjectService:
                         ptype = str(doc.get("type", "") or "").lower()
                         is_personal = (ptype == "personal") or pid.startswith("OWN-")
                         raw_members = doc.get("members") or []
-                        has_membership = any(str(getattr(m, "get", lambda k, d=None: d)("user_id", "")) == user_id
-                                             if isinstance(m, dict) else False
-                                             for m in raw_members)
+                        has_membership = any(
+                            str(getattr(m, "get", lambda k, d=None: d)("user_id", "")) == user_id
+                            if isinstance(m, dict) else False
+                            for m in raw_members
+                        )
                         allowed = False
                         if user_role == self.settings.role_hr:
                             allowed = True
@@ -324,23 +301,46 @@ class ProjectService:
                         elif user_role == self.settings.role_staff:
                             allowed = has_membership
                         if allowed:
-                            projects.append(doc)  # allow dict fallback; route handles dicts
-                            continue
+                            return doc  # dict fallback
                     except Exception:
                         pass
-                    continue
-            if hasattr(project, "can_access"):
-                if project.can_access(user_id, user_role):
-                    projects.append(project)
-
-        pages = (total + limit - 1) // limit
-
+                    return None
+    
+            # Access check for valid Project model
+            if hasattr(proj, "can_access") and proj.can_access(user_id, user_role):
+                return proj
+            return None
+    
+        # Accurate total: count only accessible/valid docs (prevents UI mismatch where total > visible)
+        accessible_total = 0
+        for d in self.collection.find(query):
+            if _convert_if_accessible(d) is not None:
+                accessible_total += 1
+    
+        # Page slice
+        skip = (page - 1) * limit
+        cursor = (
+            self.collection
+            .find(query)
+            .sort("created_date", -1)  # newest first
+            .skip(skip)
+            .limit(limit)
+        )
+    
+        projects = []
+        for doc in cursor:
+            converted = _convert_if_accessible(doc)
+            if converted is not None:
+                projects.append(converted)
+    
+        pages = (accessible_total + limit - 1) // limit
+    
         return {
             "projects": projects,
             "pagination": {
                 "page": page,
                 "limit": limit,
-                "total": total,
+                "total": accessible_total,
                 "pages": pages,
             },
         }
