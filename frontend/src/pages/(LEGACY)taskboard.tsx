@@ -1,7 +1,8 @@
-//DEPRECIATED
-import React, { useEffect, useMemo, useState } from "react";
+//RESTORE POINT
+
+import React, { useState } from "react";
 import TaskCard, { Task } from "@/components/taskcard";
-import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -11,30 +12,62 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
-
 import { X } from "lucide-react";
-import { io } from "socket.io-client";
 import { cn } from "@/lib/utils";
+import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
+import { useAuth } from "@/hooks/useAuth";
+import { useUserMap } from "@/hooks/useUsers";
+import { supabase } from "@/lib/supabase";
 
-const socket = io("http://localhost:5702");
-
-type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
-type BoardState = Record<ColumnKey, Task[]>;
-
-const PROJECTS = ["PRJ-123", "Website Redesign", "Mobile App"];
-const USERS = ["user001", "user002", "user003", "user004", "user005"];
-
-function groupByStatus(tasks: Task[]): BoardState {
-  const empty: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
-  for (const t of tasks) (empty[(t.status ?? "to_do") as ColumnKey] ?? empty.to_do).push(t);
-  return empty;
-}
-
+// taskboard
 export default function TaskBoard() {
-  const [board, setBoard] = useState<BoardState>({ to_do: [], in_progress: [], done: [], blocked: [] });
+  const { user } = useAuth();
+  const currentUserId = user.id;
+  const currentUserRole = user.role;
 
-  const [query, setQuery] = useState("");
+  // Data for selects (left as-is from your implementation)
+  const [USERS, setUsers] = React.useState<any[]>([]);
+  const [PROJECTS, setProjects] = React.useState<any[]>([]);
+  const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
+      .then(res => res.json())
+      .then(data => setUsers(data))
+      .catch(err => console.error(err));
+  }, [currentUserRole, currentUserId]);
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5769//projects/by-user/${currentUserId}`)
+      .then(res => res.json())
+      .then(data => setProjects(data.projects || []))
+      .catch(err => console.error(err));
+  }, [currentUserId]);
+
+  const PROJARR = Object.entries(PROJECTS).map(([id, name]) => ({ project_id: id, name }));
+  const projectMap = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    PROJARR.forEach(p => { map[p.project_id] = p.name as string; });
+    return map;
+  }, [PROJARR]);
+  console.log(PROJARR)
+
+  React.useEffect(() => {
+    // remove ownerId from assignees when owner changes
+    setNewAssignees(prev => prev.filter(a => a !== selectedOwnerId));
+  }, [selectedOwnerId]);
+
+  const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  const allUserIds = [
+    ...new Set(
+      Object.values(filtered)
+        .flat()
+        .flatMap((t: Task) => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
+        .filter(Boolean) as string[]
+    )
+  ];
+  const userMap = useUserMap(allUserIds);
 
   // Create
   const [showCreate, setShowCreate] = useState(false);
@@ -43,7 +76,7 @@ export default function TaskBoard() {
   const [newPriority, setNewPriority] = useState<"Low" | "Medium" | "High">("Low");
   const [newAssignees, setNewAssignees] = useState<string[]>([]);
   const [newTags, setNewTags] = useState("");
-  const [newProject, setNewProject] = useState(PROJECTS[0]);
+  const [newProject, setNewProject] = useState<any>(PROJECTS[0]);
   const [newDueDate, setNewDueDate] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
   const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim();
@@ -55,137 +88,25 @@ export default function TaskBoard() {
   const [editAssignees, setEditAssignees] = useState<string[]>([]);
   const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
 
-  // Fetch tasks
-  useEffect(() => {
-    let ignore = false;
-
-    const handleTaskCreated = (task: Task) => {
-      setBoard((prev) => ({ ...prev, to_do: [task, ...prev.to_do] }));
-    };
-
-    socket.on("task_created", handleTaskCreated);
-
-    //socket for updating task status on board movement
-    socket.on("task_moved", (update: { taskId: string; status: ColumnKey }) => {
-      setBoard((prev) => {
-        const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
-        for (const col of Object.keys(prev) as ColumnKey[]) {
-          for (const task of prev[col]) {
-            if (task.taskId === update.taskId) {
-              task.status = update.status;
-              next[update.status].push(task);
-            } else {
-              next[col].push(task);
-            }
-          }
-        }
-        return next;
-      });
-    });
-
-    //socket for task deletion
-    socket.on("task_deleted", (data: { taskId: string }) => {
-      console.log("Task deleted event:", data);
-      setBoard((prev) => {
-        const next: BoardState = {
-          to_do: prev.to_do.filter(t => t.taskId !== data.taskId),
-          in_progress: prev.in_progress.filter(t => t.taskId !== data.taskId),
-          done: prev.done.filter(t => t.taskId !== data.taskId),
-          blocked: prev.blocked.filter(t => t.taskId !== data.taskId),
-        };
-        return next;
-      });
-    });
-    //socket listener for edit to task details
-    socket.on("task_updated", (update: any) => {
-      console.log("Task updated event:", update);
-      setBoard((prev) => {
-        const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
-        for (const col of Object.keys(prev) as ColumnKey[]) {
-          for (const task of prev[col]) {
-            if (task.taskId === update.taskId) {
-              // merge updated fields
-              const merged = { ...task, ...update };
-              next[(merged.status ?? task.status) as ColumnKey].push(merged);
-            } else {
-              next[col].push(task);
-            }
-          }
-        }
-        return next;
-      });
-    });
-
-
-    (async () => {
-      try {
-        const res = await fetch("http://localhost:5702/get_tasks/user002");
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const tasks: Task[] = await res.json();
-        if (!ignore) setBoard(groupByStatus(tasks));
-      } catch (e) {
-        console.error("Failed to fetch tasks", e);
-      }
-    })();
-
-    return () => {
-      ignore = true;
-      socket.off("task_created", handleTaskCreated);
-      socket.off("task_moved");
-      socket.off("task_deleted");
-      socket.off("task_updated");
-    };
-  }, []);
-
-  const filtered = useMemo<BoardState>(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return board;
-    const match = (t: Task) =>
-      t.title.toLowerCase().includes(q) ||
-      (t.description ?? "").toLowerCase().includes(q) ||
-      (t.tags ?? "").toLowerCase().includes(q) ||
-      (t.project ?? "").toLowerCase().includes(q) ||
-      (t.assigned_users ?? []).join(",").toLowerCase().includes(q);
-    return {
-      to_do: board.to_do.filter(match),
-      in_progress: board.in_progress.filter(match),
-      done: board.done.filter(match),
-      blocked: board.blocked.filter(match),
-    };
-  }, [query, board]);
-
-  function onDragEnd(result: DropResult) {
-    const { source, destination } = result;
-    if (!destination) return;
-    const from = source.droppableId as ColumnKey;
-    const to = destination.droppableId as ColumnKey;
-    if (from === to && source.index === destination.index) return;
-
-    setBoard((prev) => {
-      const next: BoardState = { ...prev, [from]: [...prev[from]], [to]: [...prev[to]] };
-      const [moved] = next[from].splice(source.index, 1);
-      moved.status = to;
-
-      fetch("http://localhost:5702/update_task_status", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: moved.taskId, status: to }),
-      }).catch((err) => console.error("Error updating task:", err));
-
-      next[to].splice(destination.index, 0, moved);
-      return next;
-    });
-  }
-
-  function createTask() {
+  async function createTask() {
     if (isCreateDisabled) return;
+
+    const membersArray = Array.from(new Set([currentUserId, ...newAssignees]));
+    const cleanAssignees = newAssignees.filter(a => a !== selectedOwnerId);
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) return;
+
     const payload = {
-      creatorId: "user002", // ##EDIT NEED TO CHANGE TO WHOEVER CEREATE
-      ownerId: "user002", //##EDIT NEED TO CHANGE TO WHOEVER OWNS
+      creatorId: currentUserId,
+      ownerId: selectedOwnerId,
       title: newTitle.trim(),
       description: newDesc.trim(),
       priority: newPriority,
-      assigned_users: newAssignees,
+      assigned_users: cleanAssignees,
       tags: newTags.trim(),
       project: newProject,
       due_date: newDueDate,
@@ -200,13 +121,23 @@ export default function TaskBoard() {
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(JSON.stringify(json));
+        return fetch(`http://localhost:5769/add_members/${newProject}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_ids: membersArray }),
+        });
       })
       .catch((err) => console.error("Create failed:", err))
       .finally(() => {
         setShowCreate(false);
-        setNewTitle(""); setNewDesc(""); setNewPriority("Low");
-        setNewAssignees([]); setNewTags(""); setNewProject(PROJECTS[0]);
-        setNewColumn("to_do"); setNewDueDate("");
+        setNewTitle("");
+        setNewDesc("");
+        setNewPriority("Low");
+        setNewAssignees([]);
+        setNewTags("");
+        setNewProject(PROJECTS[0]);
+        setNewColumn("to_do");
+        setNewDueDate("");
       });
   }
 
@@ -219,9 +150,7 @@ export default function TaskBoard() {
 
   function saveEdit() {
     if (!editDraft || isEditDisabled) return;
-  
-    const currentUserId = "user002"; // ##EDIT NEED TO CHANGE TO WHATEVER CURRENT USERID IS
-  
+
     const basePayload: any = {
       taskId: editDraft.taskId,
       title: editDraft.title?.trim(),
@@ -231,11 +160,10 @@ export default function TaskBoard() {
       project: editDraft.project,
       due_date: editDueDate,
     };
-  
     if (editDraft.creatorId === currentUserId) {
       basePayload.assigned_users = editAssignees;
     }
-  
+
     fetch("http://localhost:5702/update_task_details", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -250,75 +178,74 @@ export default function TaskBoard() {
       .catch((err) => console.error("Failed to update:", err));
   }
 
-  function onDelete(taskId?: string) { 
-    fetch(`http://localhost:5702/delete_task/${taskId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const error = await res.json();
-          throw new Error(error.error || "Failed to delete task");
-        }
-        return res.json();
-      })
-      .then((data) => {
-        console.log("Task deleted:", data);
-      })
-      .catch((err) => {
-        console.error("Error deleting task:", err);
-      });
-  }
-  
-
   return (
-    <div className="min-h-dvh bg-[#f5f6f8]">
-      <main className="max-w-[1200px] mx-auto px-6 py-6">
-        <h1 className="text-3xl md:text-4xl font-extrabold mb-4">Welcome Back, User 001!</h1>
+    <div className="min-h-dvh">
+      {/* Page container */}
+      <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
 
         <Card className="shadow-soft min-h-[calc(100vh-150px)]">
           <CardHeader className="pb-3">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <CardTitle className="justify-self-start text-lg font-extrabold">Your Task Board</CardTitle>
+            {/* Responsive header / toolbar */}
+            <div className="flex flex-wrap items-center gap-3">
+              <CardTitle className="shrink-0">Your Task Board</CardTitle>
 
-              <div className="justify-self-center flex gap-2">
-                <Input className="w-80" type="search" placeholder="Search tasks..." value={query} onChange={(e) => setQuery(e.target.value)} />
-                <Button variant="outline">Search</Button>
-              </div>
+              {/* Search */}
+              <form onSubmit={(e) => e.preventDefault()} className="order-3 w-full sm:order-none sm:flex-1 min-w-0 flex items-center gap-2">
+                <Input
+                  type="search"
+                  placeholder="Search tasks..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="w-full min-w-0"
+                />
+                <Button type="submit" variant="outline" className="shrink-0">Search</Button>
+              </form>
+              <div className="hidden sm:block flex-1" />
 
-              <div className="justify-self-end flex items-center gap-2">
-                <div className="w-52 h-3 rounded-full bg-black/10" />
-                <Button variant="secondary" size="icon" onClick={() => setShowCreate(true)}>＋</Button>
-                <Button variant="secondary" size="icon">⋮</Button>
+              {/* Right side */}
+              <div className="ml-auto flex items-center gap-2">
+                <div className="hidden sm:block w-52 h-3 rounded-full bg-black/10" />
+                <Button className="cursor-pointer" variant="secondary" size="icon" onClick={() => setShowCreate(true)}>＋</Button>
+                <Button className="cursor-pointer" variant="secondary" size="icon">⋮</Button>
               </div>
             </div>
           </CardHeader>
 
           <CardContent className="p-4">
             <DragDropContext onDragEnd={onDragEnd}>
-              <div className="grid gap-3 md:grid-cols-4">
+              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
                 {(["to_do","in_progress","done","blocked"] as ColumnKey[]).map((col) => (
                   <Droppable droppableId={col} key={col}>
                     {(provided, snapshot) => (
                       <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}
-                        className={cn("bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3",
-                          snapshot.isDraggingOver && "outline outline-2 outline-dashed outline-black/15 -outline-offset-4")}
+                        className={cn(
+                          "bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3",
+                          snapshot.isDraggingOver && "outline outline-2 outline-dashed outline-black/15 -outline-offset-4"
+                        )}
                       >
                         <div className="font-bold mb-1">
                           {col === "to_do" ? "To-Do" : col === "in_progress" ? "In Progress" : col === "done" ? "Done" : "Blocked"}
                         </div>
 
                         {filtered[col].length ? (
-                          filtered[col].map((t, idx) => (
+                          filtered[col].map((t: Task, idx: number) => (
                             <Draggable draggableId={t.taskId ?? `${t.title}-${idx}`} index={idx} key={t.taskId ?? `${t.title}-${idx}`}>
                               {(dragProvided, dragSnapshot) => (
-                                <div ref={dragProvided.innerRef} {...dragProvided.draggableProps} {...dragProvided.dragHandleProps}
-                                     className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}>
-                                  <TaskCard task={t} onOpen={setOpenTask} onDeleteClick={() => onDelete(t.taskId)} />
+                                <div
+                                  ref={dragProvided.innerRef}
+                                  {...dragProvided.draggableProps}
+                                  {...dragProvided.dragHandleProps}
+                                  className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}
+                                >
+                                  <TaskCard
+                                    task={t}
+                                    onOpen={setOpenTask}
+                                    onDeleteClick={() => onDelete(t.taskId)}
+                                    canDelete={currentUserId === t.creatorId}
+                                    projectMap={projectMap}
+                                  />
                                 </div>
                               )}
                             </Draggable>
@@ -337,51 +264,81 @@ export default function TaskBoard() {
         </Card>
       </main>
 
+      {/* Details */}
       <Dialog open={!!openTask} onOpenChange={(o) => !o && setOpenTask(null)}>
-        <DialogContent className="max-w-[560px]">
-          <DialogHeader><DialogTitle>{openTask?.title}</DialogTitle></DialogHeader>
+        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{openTask?.title}</DialogTitle>
+          </DialogHeader>
 
-          {openTask?.taskId && <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>}
+          {openTask?.taskId && (
+            <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>
+          )}
+
           <div className="text-sm text-black/70 mb-3">{openTask?.description || "No description."}</div>
 
           <div className="text-sm text-black/80 space-y-1 mb-3">
-            {openTask?.creatorId && <div>Created by: <span className="font-medium">{openTask.creatorId}</span></div>}
-            {openTask?.ownerId && <div>Main assignment to: <span className="font-medium">{openTask.ownerId}</span></div>}
+            {openTask?.creatorId && (
+              <div>
+                Created by: <span className="font-medium">{userMap[openTask.creatorId]?.username ?? openTask.creatorId}</span>
+              </div>
+            )}
+            {openTask?.ownerId && (
+              <div>
+                Main assignment to: <span className="font-medium">{userMap[openTask.ownerId]?.username ?? openTask.ownerId}</span>
+              </div>
+            )}
           </div>
 
           <div className="mt-2 space-y-1 text-sm">
             {openTask?.priority && <div>Priority: {openTask.priority}</div>}
-            {openTask?.project && <div>Project: {openTask.project}</div>}
-            {!!openTask?.assigned_users?.length && <div>Assignees: {openTask.assigned_users!.join(", ")}</div>}
+            {openTask?.project && (
+              <div>
+                Project: {PROJARR.find(p => p.project_id === openTask.project)?.name ?? openTask.project}
+              </div>
+            )}
+            {!!openTask?.assigned_users?.length && (
+              <div>
+                Assignees: {openTask.assigned_users.map((id) => userMap[id]?.username ?? id).join(", ")}
+              </div>
+            )}
             {openTask?.tags && <div>Tags: {openTask.tags}</div>}
             {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
           </div>
 
           <DialogFooter className="gap-2">
-            <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
-            {openTask && <Button onClick={() => openEdit(openTask)}>Edit</Button>}
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
+            {openTask && currentUserId === openTask.creatorId && (
+  <Button onClick={() => openEdit(openTask)}>Edit</Button>
+)}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Create task */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="max-w-[560px]">
-          <DialogHeader><DialogTitle>Create New Task</DialogTitle></DialogHeader>
+        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Create New Task</DialogTitle>
+          </DialogHeader>
 
           <div className="space-y-3">
-            <div><Label htmlFor="title">Title</Label>
+            <div>
+              <Label htmlFor="title">Title</Label>
               <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g., Fix homepage bug" />
             </div>
 
-            <div><Label htmlFor="desc">Description</Label>
+            <div>
+              <Label htmlFor="desc">Description</Label>
               <Textarea id="desc" rows={3} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Details…" />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Priority</Label>
-                <Select value={newPriority} onValueChange={(v: "Low"|"Medium"|"High") => setNewPriority(v)}>
+                <Select value={newPriority} onValueChange={(v: "Low" | "Medium" | "High") => setNewPriority(v)}>
                   <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Low">Low</SelectItem>
@@ -394,26 +351,56 @@ export default function TaskBoard() {
                 <Label>Project</Label>
                 <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
                   <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>{PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <SelectContent>
+                    {PROJARR.map((p) => (
+                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
             </div>
-      
-            <div>
-              
-              <Label>Assigned Users</Label>
-              <UserMultiSelect value={newAssignees} onChange={setNewAssignees} options={USERS} placeholder="Search users…" /> 
-            </div>
 
-            <div><Label htmlFor="tags">Tags (comma-separated)</Label>
+            {currentUserRole === "Manager" && !/^OWN-/.test(newProject) && (
+              <div>
+                <Label>Main Assignee</Label>
+                <Select value={selectedOwnerId} onValueChange={(v) => setSelectedOwnerId(v)}>
+                  <SelectTrigger><SelectValue placeholder="Select owner" /></SelectTrigger>
+                  <SelectContent>
+                    {USERS.map((u) => (
+                      <SelectItem key={u.user_id} value={u.user_id}>{u.username} – {u.department}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            { !/^OWN-/.test(newProject) && (
+            <div>
+              <Label>Assigned Users</Label>
+              <UserMultiSelect
+                value={newAssignees}
+                onChange={setNewAssignees}
+                options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                placeholder="Search users…"
+              />
+            </div>)}
+
+            <div>
+              <Label htmlFor="tags">Tags (comma-separated)</Label>
               <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
             </div>
 
             <div>
               <Label htmlFor="due_date">Due Date</Label>
-              <Input id="due_date" type="date" min={new Date().toISOString().split("T")[0]}
-                onChange={(e) => { const [yyyy,mm,dd] = e.target.value.split("-"); setNewDueDate(`${dd}-${mm}-${yyyy}`); }}
-                placeholder="DD-MM-YYYY" />
+              <Input
+                id="due_date"
+                type="date"
+                min={new Date().toISOString().split("T")[0]}
+                onChange={(e) => {
+                  const [yyyy, mm, dd] = e.target.value.split("-");
+                  setNewDueDate(`${dd}-${mm}-${yyyy}`);
+                }}
+                placeholder="DD-MM-YYYY"
+              />
             </div>
           </div>
 
@@ -424,23 +411,26 @@ export default function TaskBoard() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit task */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
-        <DialogContent className="max-w-[560px]">
+        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
           <DialogHeader><DialogTitle>Edit Task</DialogTitle></DialogHeader>
 
           <div className="space-y-3">
-            <div><Label htmlFor="e_title">Title</Label>
+            <div>
+              <Label htmlFor="e_title">Title</Label>
               <Input id="e_title" value={editDraft?.title ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))} />
             </div>
 
-            <div><Label htmlFor="e_desc">Description</Label>
+            <div>
+              <Label htmlFor="e_desc">Description</Label>
               <Textarea id="e_desc" rows={3} value={editDraft?.description ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, description: e.target.value } : d))} />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Priority</Label>
-                <Select value={editDraft?.priority ?? "Low"} onValueChange={(v: "Low"|"Medium"|"High") => setEditDraft((d) => (d ? { ...d, priority: v } : d))}>
+                <Select value={editDraft?.priority ?? "Low"} onValueChange={(v: "Low" | "Medium" | "High") => setEditDraft((d) => (d ? { ...d, priority: v } : d))}>
                   <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Low">Low</SelectItem>
@@ -453,31 +443,35 @@ export default function TaskBoard() {
                 <Label>Project</Label>
                 <Select value={editDraft?.project ?? PROJECTS[0]} onValueChange={(v) => setEditDraft((d) => (d ? { ...d, project: v } : d))}>
                   <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
-                  <SelectContent>{PROJECTS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <SelectContent>
+                    {PROJARR.map((p) => (
+                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
             </div>
 
-            {editDraft?.creatorId === "user002" && ( //##EDIT Need to change user002 to whatever the current userId is
-  <div>
-    <Label>Assigned Users</Label>
-    <UserMultiSelect
-      value={editAssignees}
-      onChange={setEditAssignees}
-      options={USERS}
-      placeholder="Search users…"
-    />
-  </div>
-)}
+            {editDraft?.creatorId === currentUserId && (
+              <div>
+                <Label>Assigned Users</Label>
+                <UserMultiSelect
+                  value={editAssignees}
+                  onChange={setEditAssignees}
+                  options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                  placeholder="Search users…"
+                />
+              </div>
+            )}
 
-            <div><Label htmlFor="e_tags">Tags (comma-separated)</Label>
+            <div>
+              <Label htmlFor="e_tags">Tags (comma-separated)</Label>
               <Input id="e_tags" value={editDraft?.tags ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))} />
             </div>
 
             <div>
               <Label htmlFor="e_due">Due Date</Label>
-              <Input id="e_due" type="date" onChange={(e) => { const [yyyy,mm,dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }}
-                     placeholder="DD-MM-YYYY" />
+              <Input id="e_due" type="date" onChange={(e) => { const [yyyy, mm, dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }} placeholder="DD-MM-YYYY" />
               {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {editDraft.due_date}</div>}
             </div>
           </div>
@@ -493,17 +487,28 @@ export default function TaskBoard() {
 }
 
 function UserMultiSelect({
-  value, onChange, options, placeholder
-}: { value: string[]; onChange: (v: string[]) => void; options: string[]; placeholder?: string;}) {
+  value,
+  onChange,
+  options,
+  placeholder
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  options: { value: string; label: string }[];
+  placeholder?: string;
+}) {
   const [open, setOpen] = useState(false);
-  function toggleUser(u: string) { onChange(value.includes(u) ? value.filter((x) => x !== u) : [...value, u]); }
+
+  function toggleUser(val: string) {
+    onChange(value.includes(val) ? value.filter((x) => x !== val) : [...value, val]);
+  }
 
   return (
     <div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" role="combobox" className="w-full justify-between">
-            {value.length ? `${value.length} selected` : "Select users"}
+            {value.length ? `${value.length} selected` : (placeholder || "Select users")}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[320px] p-0">
@@ -513,9 +518,9 @@ function UserMultiSelect({
             <CommandList>
               <CommandGroup>
                 {options.map((u) => (
-                  <CommandItem key={u} onSelect={() => toggleUser(u)}>
-                    <div className={cn("mr-2 h-3 w-3 rounded border", value.includes(u) ? "bg-black" : "bg-transparent")} />
-                    {u}
+                  <CommandItem key={u.value} onSelect={() => toggleUser(u.value)}>
+                    <div className={cn("mr-2 h-3 w-3 rounded border", value.includes(u.value) ? "bg-black" : "bg-transparent")} />
+                    {u.label}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -525,14 +530,17 @@ function UserMultiSelect({
       </Popover>
       {!!value.length && (
         <div className="mt-2 flex flex-wrap gap-1">
-          {value.map((u) => (
-            <span key={u} className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2 py-0.5 text-xs">
-              {u}
-              <button className="text-black/60 hover:text-black" onClick={() => onChange(value.filter((x) => x !== u))} aria-label={`remove ${u}`}>
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
+          {value.map((val) => {
+            const opt = options.find((o) => o.value === val);
+            return (
+              <span key={val} className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2 py-0.5 text-xs">
+                {opt?.label ?? val}
+                <button className="text-black/60 hover:text-black" onClick={() => onChange(value.filter((x) => x !== val))} aria-label={`remove ${val}`}>
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            );
+          })}
         </div>
       )}
     </div>
