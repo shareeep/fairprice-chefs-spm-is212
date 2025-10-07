@@ -17,20 +17,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
 import { supabase } from "@/lib/supabase";
 
-type Subtask = {
-  parentTaskId: string;
-  subtaskId: string;
-  title: string;
-  description?: string;
-  priority?: number;
-  tags?: string;
-  due_date?: string; // DD-MM-YYYY
-  creatorId?: string;
-  ownerId?: string;
-  assigned_users?: string[];
-  status?: ColumnKey | string;
-  datetime_created?: string;
-};
 
 const STATUS_LABELS: Record<string, string> = {
   to_do: "To Do",
@@ -48,6 +34,8 @@ export default function TaskBoard() {
   const currentUserRole = user.role;
 
   const [USERS, setUsers] = React.useState<any[]>([]);
+  const [ALLUSERS, setAllUsers] = React.useState<any[]>([]);
+  const [PROJUSERS, setProjUsers] = React.useState<any[]>([]);
   const [PROJECTS, setProjects] = React.useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
 
@@ -125,6 +113,41 @@ export default function TaskBoard() {
       .then(data => setUsers(data))
       .catch(err => console.error(err));
   }, [currentUserRole, currentUserId]);
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5710/get_all_users`)
+      .then(res => res.json())
+      .then(data => setAllUsers(data))
+      .catch(err => console.error(err));
+  });
+
+
+//XXX
+React.useEffect(() => {
+
+  if (showAddSubtask && openTask?.taskId) {
+    fetch(`http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Task members fetched:", data);
+        setProjUsers(data.task_users|| []);
+      })
+      .catch((err) => console.error("Error fetching task members:", err));
+  }
+}, [showAddSubtask, openTask?.taskId,currentUserId]);
+
+React.useEffect(() => {
+
+  if (showEditSubtask && openTask?.taskId) {
+    fetch(`http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Task members fetched:", data);
+        setProjUsers(data.task_users || []);
+      })
+      .catch((err) => console.error("Error fetching task members:", err));
+  }
+}, [showEditSubtask, openTask?.taskId,currentUserId]);
 
   React.useEffect(() => {
     fetch(`http://localhost:5769/projects/by-user/${currentUserId}`)
@@ -386,6 +409,8 @@ export default function TaskBoard() {
     setEditSubDraft(null);
   }
 
+
+
   // delete subtask (confirm)
   async function confirmDeleteNow() {
     if (!confirmDeleteSubtask) return;
@@ -584,15 +609,14 @@ export default function TaskBoard() {
                         </div>
                       </div>
 
-                      <div>
-                        <Label>Assigned Users</Label>
-                        <UserMultiSelect
+                                              <UserMultiSelect
                           value={newSubAssignees}
                           onChange={setNewSubAssignees}
-                          options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                          options={ALLUSERS.filter(u => 
+                            PROJUSERS.includes(u.user_id) && u.user_id !== selectedOwnerId
+                          ).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
                           placeholder="Search users…"
                         />
-                      </div>
 
                       <div className="flex items-center justify-between">
                         <div className="text-xs text-black/60">{isAddSubtaskDisabled ? "All fields are required" : "Ready to add"}</div>
@@ -792,12 +816,14 @@ export default function TaskBoard() {
 
             <div>
               <Label>Assigned Users</Label>
-              <UserMultiSelect
-                value={editSubDraft?.assigned_users ?? []}
-                onChange={(v) => setEditSubDraft((d) => d ? { ...d, assigned_users: v } : d)}
-                options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
-                placeholder="Search users…"
-              />
+                              <UserMultiSelect
+                  value={newSubAssignees}
+                  onChange={setNewSubAssignees}
+                  options={ALLUSERS.filter(u => 
+                    PROJUSERS.includes(u.user_id) && u.user_id !== selectedOwnerId
+                  ).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                  placeholder="Search users…"
+                />
             </div>
           </div>
 
@@ -807,9 +833,177 @@ export default function TaskBoard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+            {/* Create task */}
+            <Dialog open={showCreate} onOpenChange={setShowCreate}>
+        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Create New Task</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="title">Title</Label>
+              <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g., Fix homepage bug" />
+            </div>
+
+            <div>
+              <Label htmlFor="desc">Description</Label>
+              <Textarea id="desc" rows={3} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Details…" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label>Priority</Label>
+                <Select value={newPriority} onValueChange={(v: "Low" | "Medium" | "High") => setNewPriority(v)}>
+                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Low">Low</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="High">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Project</Label>
+                <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
+                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                  <SelectContent>
+                    {PROJARR.map((p) => (
+                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {currentUserRole === "Manager" && !/^OWN-/.test(newProject) && (
+              <div>
+                <Label>Main Assignee</Label>
+                <Select value={selectedOwnerId} onValueChange={(v) => setSelectedOwnerId(v)}>
+                  <SelectTrigger><SelectValue placeholder="Select owner" /></SelectTrigger>
+                  <SelectContent>
+                    {USERS.map((u) => (
+                      <SelectItem key={u.user_id} value={u.user_id}>{u.username} – {u.department}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            { !/^OWN-/.test(newProject) && (
+            <div>
+              <Label>Assigned Users</Label>
+              <UserMultiSelect
+                value={newAssignees}
+                onChange={setNewAssignees}
+                options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                placeholder="Search users…"
+              />
+            </div>)}
+
+            <div>
+              <Label htmlFor="tags">Tags (comma-separated)</Label>
+              <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
+            </div>
+
+            <div>
+              <Label htmlFor="due_date">Due Date</Label>
+              <Input
+                id="due_date"
+                type="date"
+                min={new Date().toISOString().split("T")[0]}
+                onChange={(e) => {
+                  const [yyyy, mm, dd] = e.target.value.split("-");
+                  setNewDueDate(`${dd}-${mm}-${yyyy}`);
+                }}
+                placeholder="DD-MM-YYYY"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="mt-2">
+            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+            <Button onClick={createTask} disabled={isCreateDisabled}>Create Task</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit task */}
+      <Dialog open={showEdit} onOpenChange={setShowEdit}>
+        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
+          <DialogHeader><DialogTitle>Edit Task</DialogTitle></DialogHeader>
+
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="e_title">Title</Label>
+              <Input id="e_title" value={editDraft?.title ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))} />
+            </div>
+
+            <div>
+              <Label htmlFor="e_desc">Description</Label>
+              <Textarea id="e_desc" rows={3} value={editDraft?.description ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, description: e.target.value } : d))} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label>Priority</Label>
+                <Select value={editDraft?.priority ?? "Low"} onValueChange={(v: "Low" | "Medium" | "High") => setEditDraft((d) => (d ? { ...d, priority: v } : d))}>
+                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Low">Low</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="High">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Project</Label>
+                <Select value={editDraft?.project ?? PROJECTS[0]} onValueChange={(v) => setEditDraft((d) => (d ? { ...d, project: v } : d))}>
+                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                  <SelectContent>
+                    {PROJARR.map((p) => (
+                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {editDraft?.creatorId === currentUserId && (
+              <div>
+                <Label>Assigned Users</Label>
+                <UserMultiSelect
+                  value={editAssignees}
+                  onChange={setEditAssignees}
+                  options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                  placeholder="Search users…"
+                />
+              </div>
+            )}
+
+            <div>
+              <Label htmlFor="e_tags">Tags (comma-separated)</Label>
+              <Input id="e_tags" value={editDraft?.tags ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))} />
+            </div>
+
+            <div>
+              <Label htmlFor="e_due">Due Date</Label>
+              <Input id="e_due" type="date" onChange={(e) => { const [yyyy, mm, dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }} placeholder="DD-MM-YYYY" />
+              {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {editDraft.due_date}</div>}
+            </div>
+          </div>
+
+          <DialogFooter className="mt-2">
+            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+            <Button onClick={saveEdit} disabled={isEditDisabled}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+
 
 function UserMultiSelect({
   value,

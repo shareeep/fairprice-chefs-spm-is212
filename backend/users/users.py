@@ -51,5 +51,23 @@ def get_user(user_id):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+
+
+@app.route('/get_all_users', methods=['GET'])
+def get_all_users():
+    try:
+        response = supabase.table("user_profiles").select(
+            "user_id, username, role, department, team"
+        ).execute()
+
+        if not response.data:
+            return jsonify([]), 200
+
+        users = response.data
+
+        return jsonify(users), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 if __name__ == "__main__":
     app.run(port=5710) 
