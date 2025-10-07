@@ -68,21 +68,67 @@ class ProjectService:
         - no members list; only owner and HR can access
         - Each user should have exactly one personal project
         """
-        # Find all personal projects for this user
+        # Find all personal projects for this user (oldest first for stable selection)
         docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}).sort("created_date", 1))
-        
-        # If we found personal projects, return the oldest one
-        if docs:
-            logging.info(f"Found {len(docs)} personal project(s) for user {owner_id}, returning the oldest one")
-            try:
-                return Project(**docs[0])
-            except ValidationError:
-                # Malformed legacy doc; fall through to recreate
-                logging.warning(f"Malformed personal project found for user {owner_id}, creating a new one")
-                pass
     
-        # No valid personal project found, create one
-        logging.info(f"No valid personal project found for user {owner_id}, creating a new one")
+        # If found, attempt to return a valid/normalized one instead of creating new
+        if docs:
+            logging.info(f"Found {len(docs)} personal project(s) for user {owner_id}; validating/normalizing")
+            now = datetime.utcnow()
+            for raw in docs:
+                # Happy path: if it validates, return immediately
+                try:
+                    return Project(**raw)
+                except ValidationError:
+                    # Normalize legacy/malformed doc in-place and return the fixed one
+                    try:
+                        pid = str(raw.get("project_id", "") or "")
+                        if not pid:
+                            # Skip documents without project_id
+                            continue
+    
+                        # Start with enforcing policy: personal projects should not track members
+                        set_fields: dict = {}
+                        set_fields["members"] = []  # enforce empty members for personal projects
+    
+                        # Ensure correct type/status
+                        set_fields["type"] = "personal"
+                        status = raw.get("status") or "active"
+                        set_fields["status"] = str(status).lower()
+    
+                        # Ensure dates and audit fields exist
+                        created_date = raw.get("created_date") or now
+                        set_fields["created_date"] = created_date
+                        set_fields["updated_date"] = now
+    
+                        # Ensure audit fields
+                        set_fields["created_by"] = raw.get("created_by") or owner_id
+                        set_fields["updated_by"] = owner_id
+    
+                        # Apply normalization atomically
+                        self.collection.update_one(
+                            {"project_id": pid},
+                            {"$set": set_fields}
+                        )
+    
+                        # Re-fetch and validate again
+                        updated = self.collection.find_one({"project_id": pid})
+                        if updated:
+                            try:
+                                logging.info(f"Normalized and using existing personal project {pid} for user {owner_id}")
+                                return Project(**updated)
+                            except ValidationError:
+                                # If still invalid, continue to next doc
+                                logging.warning(f"Post-normalization validation failed for personal project {pid}; trying next")
+                                continue
+                    except Exception as e:
+                        logging.warning(f"Failed to normalize personal project for user {owner_id}: {e}")
+                        continue
+    
+            # If we got here, none of the existing docs could be normalized; proceed to create a new one
+            logging.warning(f"No existing personal project could be normalized for user {owner_id}; creating a new one")
+    
+        # Create a new personal project (only when no valid/normalizable doc exists)
         now = datetime.utcnow()
         project_id = generate_project_id(is_personal=True)
         project_doc = {
@@ -111,10 +157,33 @@ class ProjectService:
             # Race: created concurrently; fetch and return by owner/type
             logging.warning(f"Race condition detected while creating personal project for user {owner_id}, fetching existing")
             docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}).sort("created_date", 1))
-            if not docs:
-                raise
-            logging.info(f"Returning existing personal project {docs[0]['project_id']} for user {owner_id}")
-            return Project(**docs[0])
+            if docs:
+                # Try to return a valid/normalized one (same logic as above but short-circuited)
+                for raw in docs:
+                    try:
+                        return Project(**raw)
+                    except ValidationError:
+                        try:
+                            pid = str(raw.get("project_id", "") or "")
+                            if not pid:
+                                continue
+                            self.collection.update_one(
+                                {"project_id": pid},
+                                {"$set": {
+                                    "members": [],
+                                    "type": "personal",
+                                    "status": "active",
+                                    "updated_date": datetime.utcnow(),
+                                    "updated_by": owner_id,
+                                }}
+                            )
+                            updated = self.collection.find_one({"project_id": pid})
+                            if updated:
+                                return Project(**updated)
+                        except Exception:
+                            continue
+            # If nothing is found, re-raise
+            raise
 
     def get_projects(
         self,
