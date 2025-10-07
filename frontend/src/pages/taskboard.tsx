@@ -76,6 +76,7 @@ export default function TaskBoard() {
   const [newTags, setNewTags] = useState("");
   const [newProject, setNewProject] = useState<any>(PROJECTS[0]);
   const [newDueDate, setNewDueDate] = useState("");
+  const [newDueDateISO, setNewDueDateISO] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
 // Recurring task fields
 const [isRecurring, setIsRecurring] = useState(false);
@@ -143,6 +144,7 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
         setNewProject(PROJECTS[0]);
         setNewColumn("to_do");
         setNewDueDate("");
+        setNewDueDateISO("");
         // Reset recurring fields
         setIsRecurring(false);
         setRecurrenceInterval('1');
@@ -412,9 +414,20 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
                 id="due_date"
                 type="date"
                 min={new Date().toISOString().split("T")[0]}
+                value={newDueDateISO}
                 onChange={(e) => {
-                  const [yyyy, mm, dd] = e.target.value.split("-");
+                  const iso = e.target.value;
+                  setNewDueDateISO(iso);
+                  const [yyyy, mm, dd] = iso.split("-");
                   setNewDueDate(`${dd}-${mm}-${yyyy}`);
+                  if (isRecurring) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const sel = new Date(iso + "T00:00:00");
+                    sel.setHours(0, 0, 0, 0);
+                    const diffDays = Math.max(1, Math.round((sel.getTime() - today.getTime()) / 86400000));
+                    setRecurrenceInterval(String(diffDays));
+                  }
                 }}
                 placeholder="DD-MM-YYYY"
               />
@@ -425,7 +438,19 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
                 id="is_recurring"
                 type="checkbox"
                 checked={isRecurring}
-                onChange={(e) => setIsRecurring(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIsRecurring(checked);
+                  // If a due date was already selected, auto-fill interval when enabling recurring
+                  if (checked && newDueDateISO) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const sel = new Date(newDueDateISO + "T00:00:00");
+                    sel.setHours(0, 0, 0, 0);
+                    const diffDays = Math.max(1, Math.round((sel.getTime() - today.getTime()) / 86400000));
+                    setRecurrenceInterval(String(diffDays));
+                  }
+                }}
               />
               <Label htmlFor="is_recurring">Recurring Task</Label>
             </div>
@@ -452,6 +477,25 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
                   onChange={(e) => {
                     const v = e.target.value.replace(/\\D/g, '');
                     setRecurrenceInterval(v);
+                    // When user manually sets interval, auto-update due date (DD-MM-YYYY) and ISO field
+                    if (isRecurring) {
+                      if (v === '') {
+                        setNewDueDate('');
+                        setNewDueDateISO('');
+                      } else {
+                        const days = parseInt(v, 10);
+                        if (!isNaN(days) && days >= 1) {
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          const target = new Date(today.getTime() + days * 86400000);
+                          const yyyy = target.getFullYear();
+                          const mm = String(target.getMonth() + 1).padStart(2, '0');
+                          const dd = String(target.getDate()).padStart(2, '0');
+                          setNewDueDateISO(`${yyyy}-${mm}-${dd}`);
+                          setNewDueDate(`${dd}-${mm}-${yyyy}`);
+                        }
+                      }
+                    }
                   }}
                 />
               </div>
