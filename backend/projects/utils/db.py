@@ -44,6 +44,8 @@ def init_db(app: Flask) -> None:
             partialFilterExpression={"project_id": {"$type": "string"}},
         )
         projects.create_index([("owner_id", ASCENDING)])
+        projects.create_index([("type", ASCENDING)])
+        projects.create_index([("owner_id", ASCENDING), ("type", ASCENDING)])
         projects.create_index([("members.user_id", ASCENDING)])
         projects.create_index([("deleted", ASCENDING)])
         projects.create_index([("permanent_deletion_date", ASCENDING)])
