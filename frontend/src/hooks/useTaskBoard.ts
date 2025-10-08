@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
-import { Task } from "@/components/taskcard";
+import { Task } from "@/components/taskboard/taskcard";
 import { useAuth } from "./useAuth";
 export type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 export type BoardState = Record<ColumnKey, Task[]>;
