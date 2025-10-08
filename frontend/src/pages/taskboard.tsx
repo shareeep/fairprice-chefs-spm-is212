@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import TaskCard, { Task } from "@/components/taskcard";
+import TaskCard, { Task } from "@/components/taskboard/taskcard";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,11 @@ import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
 import { useSubtasks } from "@/hooks/useSubtasks";
-import { SubtasksSection } from "@/components/SubtasksSection";
-import { SubtaskDetailDialog } from "@/components/SubtaskDetailDialog";
-import { EditSubtaskDialog } from "@/components/EditSubtaskDialog";
-import { DeleteSubtaskDialog } from "@/components/DeleteSubtaskDialog";
-import { UserMultiSelect } from "@/components/UserMultiSelect";
+import { SubtasksSection } from "@/components/taskboard/SubtasksSection";
+import { SubtaskDetailDialog } from "@/components/taskboard/SubtaskDetailDialog";
+import { EditSubtaskDialog } from "@/components/taskboard/EditSubtaskDialog";
+import { DeleteSubtaskDialog } from "@/components/taskboard/DeleteSubtaskDialog";
+import { UserMultiSelect } from "@/components/taskboard/UserMultiSelect";
 import { supabase } from "@/lib/supabase";
 
 
