@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import TaskCard, { Task } from "@/components/taskcard";
+import TaskCard, { Task } from "@/components/taskboard/taskcard";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,59 +15,28 @@ import { cn, formatDateDMY } from "@/lib/utils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
+import { useSubtasks } from "@/hooks/useSubtasks";
+import { SubtasksSection } from "@/components/taskboard/SubtasksSection";
+import { SubtaskDetailDialog } from "@/components/taskboard/SubtaskDetailDialog";
+import { EditSubtaskDialog } from "@/components/taskboard/EditSubtaskDialog";
+import { DeleteSubtaskDialog } from "@/components/taskboard/DeleteSubtaskDialog";
+import { UserMultiSelect } from "@/components/taskboard/UserMultiSelect";
 import { supabase } from "@/lib/supabase";
 
-// taskboard
+
+
 export default function TaskBoard() {
   const { user } = useAuth();
   const currentUserId = user.id;
   const currentUserRole = user.role;
 
-  // Data for selects (left as-is from your implementation)
   const [USERS, setUsers] = React.useState<any[]>([]);
+  const [ALLUSERS, setAllUsers] = React.useState<any[]>([]);
+  const [PROJUSERS, setProjUsers] = React.useState<any[]>([]);
   const [PROJECTS, setProjects] = React.useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
 
-  React.useEffect(() => {
-    fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
-      .then(res => res.json())
-      .then(data => setUsers(data))
-      .catch(err => console.error(err));
-  }, [currentUserRole, currentUserId]);
-
-  React.useEffect(() => {
-    fetch(`http://localhost:5769//projects/by-user/${currentUserId}`)
-      .then(res => res.json())
-      .then(data => setProjects(data.projects || []))
-      .catch(err => console.error(err));
-  }, [currentUserId]);
-
-  const PROJARR = Object.entries(PROJECTS).map(([id, name]) => ({ project_id: id, name }));
-  const projectMap = React.useMemo(() => {
-    const map: Record<string, string> = {};
-    PROJARR.forEach(p => { map[p.project_id] = p.name as string; });
-    return map;
-  }, [PROJARR]);
-  console.log(PROJARR)
-
-  React.useEffect(() => {
-    // remove ownerId from assignees when owner changes
-    setNewAssignees(prev => prev.filter(a => a !== selectedOwnerId));
-  }, [selectedOwnerId]);
-
-  const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
-  const [openTask, setOpenTask] = useState<Task | null>(null);
-  const allUserIds = [
-    ...new Set(
-      Object.values(filtered)
-        .flat()
-        .flatMap((t: Task) => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
-        .filter(Boolean) as string[]
-    )
-  ];
-  const userMap = useUserMap(allUserIds);
-
-  // Create
+  // Create task
   const [showCreate, setShowCreate] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
@@ -84,12 +53,79 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
   const parsedInterval = parseInt(recurrenceInterval || '0', 10);
   const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim() || (isRecurring && (!parsedInterval || parsedInterval < 1));
 
-  // Edit
+  // Edit task
   const [showEdit, setShowEdit] = useState(false);
   const [editDraft, setEditDraft] = useState<Task | null>(null);
   const [editDueDate, setEditDueDate] = useState("");
   const [editAssignees, setEditAssignees] = useState<string[]>([]);
   const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
+
+  const [openTask, setOpenTask] = useState<Task | null>(null);
+
+  // Use subtasks hook
+  const subtasks = useSubtasks({
+    openTaskId: openTask?.taskId || null,
+    currentUserId,
+    selectedOwnerId,
+  });
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
+      .then(res => res.json())
+      .then(data => setUsers(data))
+      .catch(err => console.error(err));
+  }, [currentUserRole, currentUserId]);
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5710/get_all_users`)
+      .then(res => res.json())
+      .then(data => setAllUsers(data))
+      .catch(err => console.error(err));
+  });
+
+
+// Fetch task users when showing add/edit subtask forms
+React.useEffect(() => {
+  if ((subtasks.showAddSubtask || subtasks.showEditSubtask) && openTask?.taskId) {
+    fetch(`http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Task members fetched:", data);
+        setProjUsers(data.task_users || []);
+      })
+      .catch((err) => console.error("Error fetching task members:", err));
+  }
+}, [subtasks.showAddSubtask, subtasks.showEditSubtask, openTask?.taskId, currentUserId]);
+
+  React.useEffect(() => {
+    fetch(`http://localhost:5769/projects/by-user/${currentUserId}`)
+      .then(res => res.json())
+      .then(data => setProjects(data.projects || []))
+      .catch(err => console.error(err));
+  }, [currentUserId]);
+
+  const PROJARR = Object.entries(PROJECTS).map(([id, name]) => ({ project_id: id, name }));
+  const projectMap = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    PROJARR.forEach(p => { map[p.project_id] = p.name as string; });
+    return map;
+  }, [PROJARR]);
+
+  React.useEffect(() => {
+    setNewAssignees(prev => prev.filter(a => a !== selectedOwnerId));
+  }, [selectedOwnerId]);
+
+  const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
+
+  const allUserIds = [
+    ...new Set(
+      Object.values(filtered)
+        .flat()
+        .flatMap((t: Task) => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
+        .filter(Boolean) as string[]
+    )
+  ];
+  const userMap = useUserMap(allUserIds);
 
   async function createTask() {
     if (isCreateDisabled) return;
@@ -196,18 +232,47 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
     }).catch((err) => console.error("Error updating task:", err));
   }
   
+
+  // Subtask handlers
+  const handleAddSubtask = async () => {
+    const result = await subtasks.addSubtask();
+    if (!result.success && result.error) {
+      alert(result.error);
+    }
+  };
+
+  const handleUpdateSubtaskStatus = async (subtaskId: string, status: ColumnKey) => {
+    const result = await subtasks.updateSubtaskStatus(subtaskId, status);
+    if (!result.success && result.error) {
+      alert(result.error);
+    }
+  };
+
+  const handleSaveEditSubtask = async () => {
+    const result = await subtasks.saveEditSubtask();
+    if (!result.success && result.error) {
+      alert(result.error);
+    }
+  };
+
+  const handleDeleteSubtask = async () => {
+    if (!subtasks.confirmDeleteSubtask) return;
+    const result = await subtasks.deleteSubtask(subtasks.confirmDeleteSubtask.subtaskId);
+    if (!result.success && result.error) {
+      alert(result.error);
+    }
+    subtasks.setConfirmDeleteSubtask(null);
+  };
+
   return (
     <div className="min-h-dvh">
       {/* Page container */}
       <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
-
         <Card className="shadow-soft min-h-[calc(100vh-150px)]">
           <CardHeader className="pb-3">
-            {/* Responsive header / toolbar */}
             <div className="flex flex-wrap items-center gap-3">
               <CardTitle className="shrink-0">Your Task Board</CardTitle>
 
-              {/* Search */}
               <form onSubmit={(e) => e.preventDefault()} className="order-3 w-full sm:order-none sm:flex-1 min-w-0 flex items-center gap-2">
                 <Input
                   type="search"
@@ -220,7 +285,6 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
               </form>
               <div className="hidden sm:block flex-1" />
 
-              {/* Right side */}
               <div className="ml-auto flex items-center gap-2">
                 <div className="hidden sm:block w-52 h-3 rounded-full bg-black/10" />
                 <Button className="cursor-pointer" variant="secondary" size="icon" onClick={() => setShowCreate(true)}>＋</Button>
@@ -240,7 +304,7 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
                         {...provided.droppableProps}
                         className={cn(
                           "bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3",
-                          snapshot.isDraggingOver && "outline outline-2 outline-dashed outline-black/15 -outline-offset-4"
+                          snapshot.isDraggingOver && "outline-2 outline-dashed outline-black/15 -outline-offset-4"
                         )}
                       >
                         <div className="font-bold mb-1">
@@ -285,59 +349,137 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
 
       {/* Details */}
       <Dialog open={!!openTask} onOpenChange={(o) => !o && setOpenTask(null)}>
-        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>{openTask?.title}</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl p-0">
+          <div className="max-h-[85vh] flex flex-col">
+            <div className="sticky top-0 z-20 bg-white border-b">
+              <div className="p-4">
+                <DialogHeader className="p-0">
+                  <DialogTitle className="mb-2">{openTask?.title}</DialogTitle>
+                </DialogHeader>
 
-          {openTask?.taskId && (
-            <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>
-          )}
+                {openTask?.taskId && (
+                  <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>
+                )}
 
-          <div className="text-sm text-black/70 mb-3">{openTask?.description || "No description."}</div>
+                <div className="text-sm text-black/70 mb-3">{openTask?.description || "No description."}</div>
 
-          <div className="text-sm text-black/80 space-y-1 mb-3">
-            {openTask?.creatorId && (
-              <div>
-                Created by: <span className="font-medium">{userMap[openTask.creatorId]?.username ?? openTask.creatorId}</span>
+                <div className="text-sm text-black/80 space-y-1 mb-1">
+                  {openTask?.creatorId && (
+                    <div>
+                      Created by: <span className="font-medium">{userMap[openTask.creatorId]?.username ?? openTask.creatorId}</span>
+                    </div>
+                  )}
+                  {openTask?.ownerId && (
+                    <div>
+                      Main assignment to: <span className="font-medium">{userMap[openTask.ownerId]?.username ?? openTask.ownerId}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-2 space-y-1 text-sm">
+                  {openTask?.priority && <div>Priority: {openTask.priority}</div>}
+                  {openTask?.project && (
+                    <div>Project: {PROJARR.find(p => p.project_id === openTask.project)?.name ?? openTask.project}</div>
+                  )}
+                  {!!openTask?.assigned_users?.length && (
+                    <div>Assignees: {openTask.assigned_users.map((id) => userMap[id]?.username ?? id).join(", ")}</div>
+                  )}
+                  {openTask?.tags && <div>Tags: {openTask.tags}</div>}
+                  {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
+                </div>
               </div>
-            )}
-            {openTask?.ownerId && (
-              <div>
-                Main assignment to: <span className="font-medium">{userMap[openTask.ownerId]?.username ?? openTask.ownerId}</span>
+            </div>
+
+            <div className="overflow-y-auto p-4 flex-1 space-y-4">
+              {/* Subtasks summary */}
+              <SubtasksSection
+                taskSubtasks={subtasks.taskSubtasks}
+                loadingSubtasks={subtasks.loadingSubtasks}
+                showAddSubtask={subtasks.showAddSubtask}
+                newSubTitle={subtasks.newSubTitle}
+                newSubDesc={subtasks.newSubDesc}
+                newSubPriority={subtasks.newSubPriority}
+                newSubDue={subtasks.newSubDue}
+                newSubAssignees={subtasks.newSubAssignees}
+                allUsers={ALLUSERS}
+                projUsers={PROJUSERS}
+                selectedOwnerId={selectedOwnerId}
+                isAddSubtaskDisabled={subtasks.isAddSubtaskDisabled}
+                userMap={userMap}
+                currentUserId={currentUserId}
+                onToggleAddSubtask={() => {
+                  subtasks.setShowAddSubtask(!subtasks.showAddSubtask);
+                  if (!subtasks.showAddSubtask) {
+                    subtasks.resetAddForm();
+                  }
+                }}
+                onTitleChange={subtasks.setNewSubTitle}
+                onDescChange={subtasks.setNewSubDesc}
+                onPriorityChange={subtasks.setNewSubPriority}
+                onDueChange={subtasks.setNewSubDue}
+                onAssigneesChange={subtasks.setNewSubAssignees}
+                onAddSubtask={handleAddSubtask}
+                onCancelAdd={() => {
+                  subtasks.setShowAddSubtask(false);
+                  subtasks.resetAddForm();
+                }}
+                onStatusChange={handleUpdateSubtaskStatus}
+                onViewSubtask={subtasks.openSubtaskDetail}
+                onEditSubtask={subtasks.openEditSubtask}
+                onDeleteSubtask={(subtask) => subtasks.setConfirmDeleteSubtask(subtask)}
+              />
+            </div>
+
+            <div className="border-t bg-white">
+              <div className="p-4">
+                <DialogFooter className="gap-2">
+                  <DialogClose asChild>
+                    <Button variant="outline">Close</Button>
+                  </DialogClose>
+                  {openTask && currentUserId === openTask.creatorId && (
+                    <Button onClick={() => openEdit(openTask)}>Edit</Button>
+                  )}
+                </DialogFooter>
               </div>
-            )}
+            </div>
           </div>
-
-          <div className="mt-2 space-y-1 text-sm">
-            {openTask?.priority && <div>Priority: {openTask.priority}</div>}
-            {openTask?.project && (
-              <div>
-                Project: {PROJARR.find(p => p.project_id === openTask.project)?.name ?? openTask.project}
-              </div>
-            )}
-            {!!openTask?.assigned_users?.length && (
-              <div>
-                Assignees: {openTask.assigned_users.map((id) => userMap[id]?.username ?? id).join(", ")}
-              </div>
-            )}
-            {openTask?.tags && <div>Tags: {openTask.tags}</div>}
-            {openTask?.due_date && <div>Due Date: {formatDateDMY(openTask.due_date)}</div>}
-          </div>
-
-          <DialogFooter className="gap-2">
-            <DialogClose asChild>
-              <Button variant="outline">Close</Button>
-            </DialogClose>
-            {openTask && currentUserId === openTask.creatorId && (
-  <Button onClick={() => openEdit(openTask)}>Edit</Button>
-)}
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Create task */}
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
+      {/* Subtask dialogs */}
+      <SubtaskDetailDialog
+        openSubtask={subtasks.openSubtask}
+        userMap={userMap}
+        currentUserId={currentUserId}
+        onClose={() => subtasks.setOpenSubtask(null)}
+        onEdit={subtasks.openEditSubtask}
+        onDelete={(subtask) => subtasks.setConfirmDeleteSubtask(subtask)}
+      />
+
+      <DeleteSubtaskDialog
+        confirmDeleteSubtask={subtasks.confirmDeleteSubtask}
+        onClose={() => subtasks.setConfirmDeleteSubtask(null)}
+        onConfirm={handleDeleteSubtask}
+      />
+
+      <EditSubtaskDialog
+        showEditSubtask={subtasks.showEditSubtask}
+        editSubDraft={subtasks.editSubDraft}
+        newSubAssignees={subtasks.newSubAssignees}
+        allUsers={ALLUSERS}
+        projUsers={PROJUSERS}
+        selectedOwnerId={selectedOwnerId}
+        onClose={() => {
+          subtasks.setShowEditSubtask(false);
+          subtasks.setEditSubDraft(null);
+        }}
+        onSave={handleSaveEditSubtask}
+        onDraftChange={subtasks.setEditSubDraft}
+        onAssigneesChange={subtasks.setNewSubAssignees}
+      />
+
+            {/* Create task */}
+            <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Create New Task</DialogTitle>
@@ -584,63 +726,4 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
   );
 }
 
-function UserMultiSelect({
-  value,
-  onChange,
-  options,
-  placeholder
-}: {
-  value: string[];
-  onChange: (v: string[]) => void;
-  options: { value: string; label: string }[];
-  placeholder?: string;
-}) {
-  const [open, setOpen] = useState(false);
 
-  function toggleUser(val: string) {
-    onChange(value.includes(val) ? value.filter((x) => x !== val) : [...value, val]);
-  }
-
-  return (
-    <div>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button variant="outline" role="combobox" className="w-full justify-between">
-            {value.length ? `${value.length} selected` : (placeholder || "Select users")}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[320px] p-0">
-          <Command>
-            <CommandInput placeholder={placeholder ?? "Search…"} />
-            <CommandEmpty>No users found.</CommandEmpty>
-            <CommandList>
-              <CommandGroup>
-                {options.map((u) => (
-                  <CommandItem key={u.value} onSelect={() => toggleUser(u.value)}>
-                    <div className={cn("mr-2 h-3 w-3 rounded border", value.includes(u.value) ? "bg-black" : "bg-transparent")} />
-                    {u.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-      {!!value.length && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {value.map((val) => {
-            const opt = options.find((o) => o.value === val);
-            return (
-              <span key={val} className="inline-flex items-center gap-1 rounded-full bg-black/10 px-2 py-0.5 text-xs">
-                {opt?.label ?? val}
-                <button className="text-black/60 hover:text-black" onClick={() => onChange(value.filter((x) => x !== val))} aria-label={`remove ${val}`}>
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}

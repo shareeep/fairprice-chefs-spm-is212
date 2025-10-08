@@ -216,6 +216,50 @@ def delete_task(taskId):
     return jsonify({'message': f'Task {taskId} deleted successfully'}), 200
 
 
+
+@app.route('/get_task_users/<taskId>/<currentUserId>', methods=['GET'])
+def get_task_users(taskId, currentUserId):
+    try:
+        print(f"📥 GET request received for taskId: {taskId}, currentUserId: {currentUserId}", flush=True)
+
+        if not taskId or not currentUserId:
+            return jsonify({'error': 'Missing required parameters'}), 400
+
+        # Find the task by its taskId
+        task = tasks.find_one({"taskId": taskId}, {"_id": 0, "ownerId": 1, "creatorId": 1, "assigned_users": 1})
+        
+        if not task:
+            print("❌ Task not found", flush=True)
+            return jsonify({'error': 'Task not found'}), 404
+
+        print(f"📄 Found task: {task}", flush=True)
+
+        # Collect IDs (owner, creator, assigned users)
+        user_ids = set()
+
+        if 'ownerId' in task and task['ownerId'] != currentUserId:
+            user_ids.add(task['ownerId'])
+
+        if 'creatorId' in task and task['creatorId'] != currentUserId:
+            user_ids.add(task['creatorId'])
+
+        if 'assigned_users' in task and isinstance(task['assigned_users'], list):
+            for uid in task['assigned_users']:
+                if uid != currentUserId:
+                    user_ids.add(uid)
+
+        print(f"👥 Unique user IDs involved (excluding current user): {list(user_ids)}", flush=True)
+
+        return jsonify({"task_users": list(user_ids)}), 200
+
+    except Exception as e:
+        print(f"💥 Error in get_task_users: {str(e)}", flush=True)
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': f'Internal server error: {str(e)}'}), 500
+
+
+
 if __name__ == '__main__':
     # For development only
     print("🔧 Running in development mode", flush=True)
