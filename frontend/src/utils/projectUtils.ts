@@ -79,26 +79,38 @@ export const formatTaskStatus = (status: string): string => {
 /**
  * Get CSS classes for task priority display
  */
-export const getTaskPriorityColor = (priority: string): string => {
-  switch (priority) {
-    case "Urgent": 
+export const getTaskPriorityColor = (priority: string | number | undefined): string => {
+  // Numeric priorities: 1-3 red, 4-6 orange, 7-10 green
+  if (priority !== undefined && priority !== null) {
+    const n = typeof priority === "number" ? priority : Number(priority);
+    if (!Number.isNaN(n)) {
+      if (n >= 1 && n <= 3) {
+        return "text-red-700 bg-red-50 border-red-200";
+      }
+      if (n >= 4 && n <= 6) {
+        return "text-amber-700 bg-amber-50 border-amber-200";
+      }
+      if (n >= 7 && n <= 10) {
+        return "text-emerald-700 bg-emerald-50 border-emerald-200";
+      }
+    }
+  }
+
+  // String priorities (backward compatibility)
+  switch ((priority as string) || "") {
+    case "Urgent":
+    case "urgent":
       return "text-red-600 border-red-200 bg-red-50";
-    case "High": 
+    case "High":
+    case "high":
       return "text-orange-600 border-orange-200 bg-orange-50";
-    case "Medium": 
+    case "Medium":
+    case "medium":
       return "text-yellow-600 border-yellow-200 bg-yellow-50";
-    case "Low": 
+    case "Low":
+    case "low":
       return "text-green-600 border-green-200 bg-green-50";
-    // Legacy support for lowercase
-    case "urgent": 
-      return "text-red-600 border-red-200 bg-red-50";
-    case "high": 
-      return "text-orange-600 border-orange-200 bg-orange-50";
-    case "medium": 
-      return "text-yellow-600 border-yellow-200 bg-yellow-50";
-    case "low": 
-      return "text-green-600 border-green-200 bg-green-50";
-    default: 
+    default:
       return "text-slate-600 border-slate-200 bg-slate-50";
   }
 };
