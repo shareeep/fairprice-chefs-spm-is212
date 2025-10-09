@@ -50,12 +50,13 @@ def init_mongodb():
             client = MongoClient(mongodb_uri, **attempt['config'])
             db = client[mongodb_db]
             tasks_collection = db['tasks']
+            subtasks=db['subtasks']
             
             # Test connection
             client.admin.command('ping')
             print(f"✅ Successfully connected to MongoDB using {attempt['name']}!", flush=True)
             
-            return client, db, tasks_collection
+            return client, db, tasks_collection, subtasks
             
         except Exception as e:
             print(f"❌ {attempt['name']} failed: {str(e)[:100]}...", flush=True)

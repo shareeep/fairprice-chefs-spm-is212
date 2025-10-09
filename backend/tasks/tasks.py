@@ -30,7 +30,7 @@ socketio = SocketIO(app, cors_allowed_origins="*")
 print("🔌 SocketIO initialized", flush=True)
 
 # Initialize MongoDB connection at startup
-client, db, tasks = get_mongodb_connection()
+client, db, tasks, subtasks = get_mongodb_connection()
 
 # Initialize recurring tasks service
 recurring_service = initialize_recurring_service(tasks, socketio)
@@ -212,8 +212,11 @@ def delete_task(taskId):
     result = tasks.delete_one({'taskId': taskId})
     if result.deleted_count == 0:
         return jsonify({'error': 'No task found with that taskId'}), 404
+    subtask_query = {'parentTaskId': taskId}
+    subtask_result = subtasks.delete_many(subtask_query)
+    deleted_subtasks = subtask_result.deleted_count
     socketio.emit("task_deleted", {"taskId": taskId})
-    return jsonify({'message': f'Task {taskId} deleted successfully'}), 200
+    return jsonify({'message': f'Task {taskId} deleted successfully','deleted_subtasks': deleted_subtasks}), 200
 
 
 
