@@ -37,7 +37,7 @@ export default function TaskBoard() {
   const [showCreate, setShowCreate] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
-  const [newPriority, setNewPriority] = useState<"Low" | "Medium" | "High">("Low");
+  const [newPriority, setNewPriority] = useState<number>(1);
   const [newAssignees, setNewAssignees] = useState<string[]>([]);
   const [newTags, setNewTags] = useState("");
   const [newProject, setNewProject] = useState<any>(PROJECTS[0]);
@@ -496,14 +496,21 @@ React.useEffect(() => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Priority</Label>
-                <Select value={newPriority} onValueChange={(v: "Low" | "Medium" | "High") => setNewPriority(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Select
+  value={newPriority ? String(newPriority) : ""}
+  onValueChange={(v) => setNewPriority(Number(v))}
+>
+  <SelectTrigger>
+    <SelectValue placeholder="Select priority" />
+  </SelectTrigger>
+  <SelectContent>
+    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+      <SelectItem key={n} value={String(n)}>
+        {n}
+      </SelectItem>
+    ))}
+  </SelectContent>
+</Select>
               </div>
               <div>
                 <Label>Project</Label>
@@ -667,14 +674,21 @@ React.useEffect(() => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Priority</Label>
-                <Select value={editDraft?.priority ?? "Low"} onValueChange={(v: "Low" | "Medium" | "High") => setEditDraft((d) => (d ? { ...d, priority: v } : d))}>
-                  <SelectTrigger><SelectValue placeholder="Select priority" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Select
+  value={newPriority ? String(newPriority) : ""}
+  onValueChange={(v) => setNewPriority(Number(v))}
+>
+  <SelectTrigger>
+    <SelectValue placeholder="Select priority" />
+  </SelectTrigger>
+  <SelectContent>
+    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+      <SelectItem key={n} value={String(n)}>
+        {n}
+      </SelectItem>
+    ))}
+  </SelectContent>
+</Select>
               </div>
               <div>
                 <Label>Project</Label>
