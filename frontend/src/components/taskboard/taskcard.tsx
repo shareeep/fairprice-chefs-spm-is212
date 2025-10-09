@@ -78,25 +78,19 @@ export default function TaskCard({
     >
           <CardHeader className="pb-2 pt-3">
         <div className="flex items-start gap-2">
-          {/* Status dropdown styled like your badge; click doesn't open the card */}
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
+          {/* 9/10, i disabled the dropdown feature cos it doent do anything*/}
+          <div className="relative">
             <select
               value={status}
+              disabled
               onChange={(e) => onStatusChange?.(task, e.target.value as ColumnKey)}
-              className={`appearance-none rounded-full px-2 py-0.5 pr-6 text-[10px] font-medium ${meta.badge} focus:outline-none`}
+              className={`appearance-none rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.badge} focus:outline-none`}
             >
               <option value="to_do">To-Do</option>
               <option value="in_progress">In Progress</option>
               <option value="done">Done</option>
               <option value="blocked">Blocked</option>
             </select>
-            {/* caret */}
-            <svg
-              className="pointer-events-none absolute right-1 top-1/2 h-3 w-3 -translate-y-1/2 opacity-60"
-              viewBox="0 0 20 20" fill="currentColor"
-            >
-              <path d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.24a.75.75 0 0 1-1.06 0L5.21 8.29a.75.75 0 0 1 .02-1.08z"/>
-            </svg>
           </div>
 
           {task.is_recurring && (
