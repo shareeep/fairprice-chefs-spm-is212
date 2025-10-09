@@ -12,7 +12,7 @@ export interface Task {
   title: string;
   description: string;
   status: "to_do" | "in_progress" | "done" | "blocked";
-  priority: "Low" | "Medium" | "High" | "Urgent"; // Capitalized to match their schema
+  priority: number | string; // Supports 1–10 (preferred) or legacy strings ("Low" | "Medium" | "High" | "Urgent")
   creatorId: string; // User ID who created the task
   ownerId: string; // User ID who owns the task
   assigned_users: string[]; // Array of assigned user IDs

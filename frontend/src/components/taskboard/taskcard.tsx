@@ -1,8 +1,9 @@
  // taskcard.tsx
-import * as React from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { formatDateDMY } from "@/lib/utils";
+ import * as React from "react";
+ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+ import { Button } from "@/components/ui/button";
+ import { formatDateDMY } from "@/lib/utils";
+ import { getTaskPriorityColor } from "@/utils/projectUtils";
 
 export type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 
@@ -12,7 +13,7 @@ export type Task = {
   description?: string;
   creatorId?: string;
   ownerId?: string;
-  priority?: "Low" | "Medium" | "High";
+  priority?: number | string;
   assigned_users?: string[];
   tags?: string;
   project?: string;
@@ -118,7 +119,14 @@ export default function TaskCard({
               Main Assignee: {ownerName ?? "loading…"}
             </span>
           )}
-          {task.priority && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Priority: {task.priority}</span>}
+          {typeof task.priority !== "undefined" && (
+            <span
+              className={`inline-flex items-center justify-center w-9 h-5 rounded-full border text-[10px] font-medium ${getTaskPriorityColor(task.priority)}`}
+              title="Task Priority"
+            >
+              {String(task.priority)}
+            </span>
+          )}
           {task.project && (
   <span className="rounded-md bg-black/[0.06] px-2 py-0.5">
     {projectMap?.[task.project] ?? task.project}

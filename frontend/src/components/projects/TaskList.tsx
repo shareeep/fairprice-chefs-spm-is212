@@ -90,8 +90,11 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTaskStatusColor(task.status)}`}>
                       {formatTaskStatus(task.status)}
                     </span>
-                    <span className={`px-2 py-1 rounded border text-xs font-medium ${getTaskPriorityColor(task.priority)}`}>
-                      {task.priority}
+                    <span
+                      className={`inline-flex items-center justify-center w-9 h-5 rounded-full border text-[10px] font-medium ${getTaskPriorityColor(task.priority)}`}
+                      title="Task Priority"
+                    >
+                      {String(task.priority)}
                     </span>
                   </div>
                 </div>
