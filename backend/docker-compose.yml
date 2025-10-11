@@ -2,6 +2,27 @@ version: '3.8'
 
 services:
 
+  subtasks-api:
+    build:
+      context: ./subtasks
+      dockerfile: Dockerfile
+    container_name: subtasks-api
+    env_file:
+      - ./.env
+    ports:
+      - "${SUBTASKS_API_PORT:-5799}:5799"
+    volumes:
+      - ./subtasks:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5799/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+
   project-utils-service:
     build:
       context: ./project_utils_service
