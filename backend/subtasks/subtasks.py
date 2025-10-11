@@ -41,7 +41,7 @@ def get_subtasks(taskId):
     try:
         print(f"📥 GET request received for taskId: {taskId}", flush=True)
         
-        if not taskId:
+        if not taskId or not taskId.strip():
             print("❌ Missing taskId parameter", flush=True)
             return jsonify({'error': 'Missing taskId parameter'}), 400
         
