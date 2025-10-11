@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2, CheckCircle2, XCircle, Trash2 } from 'lucide-react'
 import { uploadFiles } from '@/utils/attachmentUpload'
 
-export default function CommentsAttachmentDemo() {
+export default function CommentsDemo() {
   const [comments, setComments] = useState<Comment[]>([])
   const [uploading, setUploading] = useState(false)
   const [lastUploadResult, setLastUploadResult] = useState<{
