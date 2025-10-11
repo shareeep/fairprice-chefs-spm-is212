@@ -11,6 +11,7 @@ import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";
 import Users from "./pages/users"
 import CommentsDemo from "./pages/CommentsDemo"
+import NotFound from "./pages/NotFound"
 
 import "./index.css";
 
@@ -34,6 +35,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Route path="/users" element={<Users />} />
                   <Route path="/comments" element={<CommentsDemo />} />
                   <Route path="/" element={<Navigate to="/home" replace />} />
+                  {/* Catch-all route for 404 */}
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </Layout>
             </ProtectedRoute>
