@@ -92,6 +92,7 @@ export default function TaskCard({
               <option value="done">Done</option>
               <option value="blocked">Blocked</option>
             </select>
+
           </div>
 
           {task.is_recurring && (

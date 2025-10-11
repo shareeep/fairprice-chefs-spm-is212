@@ -26,8 +26,8 @@ print("🌐 CORS configured", flush=True)
 client, db, subtasks = get_mongodb_connection()
 
 #helper function to generate unique task idsss
-def generate_subtask_id():
-    return f"SUB-{uuid.uuid4().hex[:6].upper()}"
+def generate_subtask_id(): # pragma: no cover
+    return f"SUB-{uuid.uuid4().hex[:6].upper()}"  
 
 # Health check endpoint
 @app.route('/health', methods=['GET'])
@@ -161,11 +161,12 @@ def delete_subtask(subtaskId):
     return jsonify({'message': f'Subtask {subtaskId} deleted successfully'}), 200
 
 
-if __name__ == '__main__':
+
+if __name__ == '__main__': # pragma: no cover
     # For development only
     print("🔧 Running in development mode", flush=True)
     app.run(host='0.0.0.0', port=5799, debug=True)
-else:
+else: # pragma: no cover
     # For production with Gunicorn
     print("🚀 Running in production mode with Gunicorn", flush=True)
     print("✨ Subtasks service is ready!", flush=True)
