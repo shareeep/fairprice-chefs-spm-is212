@@ -10,7 +10,8 @@ import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";
 import Users from "./pages/users"
-import CommentsAttachmentDemo from "./pages/CommentsAttachmentDemo"
+import CommentsDemo from "./pages/CommentsDemo"
+
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -19,22 +20,25 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <Routes>
         {/* Login route without Layout */}
         <Route path="/login" element={<Login />} />
-        
+
         {/* All other routes with Layout and Protection */}
-        <Route path="*" element={
-          <ProtectedRoute>
-            <Layout>
-              <Routes>
-                <Route path="/home" element={<Home />} />
-                <Route path="/projects" element={<Projects />} />
-                <Route path="/board" element={<TaskBoard />} />
-                <Route path="/users" element={<Users />} />
-                <Route path="/comments-attachment" element={<CommentsAttachmentDemo />} />
-                <Route path="/" element={<Navigate to="/home" replace />} />
-              </Routes>
-            </Layout>
-          </ProtectedRoute>
-        } />
+        <Route
+          path="*"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <Routes>
+                  <Route path="/home" element={<Home />} />
+                  <Route path="/projects" element={<Projects />} />
+                  <Route path="/board" element={<TaskBoard />} />
+                  <Route path="/users" element={<Users />} />
+                  <Route path="/comments" element={<CommentsDemo />} />
+                  <Route path="/" element={<Navigate to="/home" replace />} />
+                </Routes>
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   </AuthProvider>
