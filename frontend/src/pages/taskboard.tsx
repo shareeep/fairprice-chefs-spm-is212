@@ -171,7 +171,7 @@ React.useEffect(() => {
         setShowCreate(false);
         setNewTitle("");
         setNewDesc("");
-        setNewPriority("Low");
+        setNewPriority(1);
         setNewAssignees([]);
         setNewTags("");
         setNewProject(PROJECTS[0]);
@@ -191,7 +191,7 @@ React.useEffect(() => {
     setShowEdit(true);
   }
 
-  function saveEdit() {
+  async function saveEdit() {
     if (!editDraft || isEditDisabled) return;
 
     const basePayload: any = {
@@ -207,9 +207,17 @@ React.useEffect(() => {
       basePayload.assigned_users = editAssignees;
     }
 
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const token = session?.access_token;
+
     fetch("http://localhost:5702/update_task_details", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(basePayload),
     })
       .then(async (res) => {
@@ -675,20 +683,23 @@ React.useEffect(() => {
               <div>
                 <Label>Priority</Label>
                 <Select
-  value={newPriority ? String(newPriority) : ""}
-  onValueChange={(v) => setNewPriority(Number(v))}
->
-  <SelectTrigger>
-    <SelectValue placeholder="Select priority" />
-  </SelectTrigger>
-  <SelectContent>
-    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-      <SelectItem key={n} value={String(n)}>
-        {n}
-      </SelectItem>
-    ))}
-  </SelectContent>
-</Select>
+                  value={String(editDraft?.priority ?? 1)}
+                  onValueChange={(v) =>
+                    setEditDraft((d) => (d ? { ...d, priority: Number(v) } : d))
+                  }
+                  disabled={currentUserId !== editDraft?.creatorId}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label>Project</Label>
