@@ -9,7 +9,9 @@ local implementation for standalone/local dev.
 """
 
 import os
+
 import jwt
+
 
 # Try to import the shared auth decoder provided by the auth service.
 # This keeps claim parsing consistent across services when running in Docker.
@@ -17,6 +19,7 @@ try:
     from shared.auth.supabase_auth import (  # type: ignore
         get_user_from_token as _shared_get_user_from_token,
     )
+
     _SHARED_AVAILABLE = True
 except Exception:
     _SHARED_AVAILABLE = False

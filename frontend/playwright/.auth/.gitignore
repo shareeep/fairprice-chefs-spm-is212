@@ -1,0 +1,2 @@
+# Ignore authentication state files - contain sensitive session data
+*.json

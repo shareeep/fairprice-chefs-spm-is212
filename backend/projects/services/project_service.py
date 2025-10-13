@@ -1,9 +1,6 @@
+import logging
 from datetime import datetime
 from typing import Optional
-import logging
-
-from pymongo.errors import DuplicateKeyError
-from pydantic import ValidationError  # tolerate legacy/partial docs
 
 from config import get_settings
 from models.project import (
@@ -12,6 +9,8 @@ from models.project import (
     ProjectUpdate,
     generate_project_id,
 )
+from pydantic import ValidationError  # tolerate legacy/partial docs
+from pymongo.errors import DuplicateKeyError
 from utils.db import get_db
 
 
@@ -27,7 +26,9 @@ class ProjectService:
         self.tasks_collection = db["tasks"]
         self.settings = get_settings()
 
-    def create_project(self, project_data: ProjectCreate, owner_id: str, owner_name: str) -> Project:
+    def create_project(
+        self, project_data: ProjectCreate, owner_id: str, owner_name: str
+    ) -> Project:
         """
         Create a project with only name (required) and description (optional).
         Members are not accepted at creation time. Status defaults to 'active'.
@@ -58,10 +59,12 @@ class ProjectService:
         except DuplicateKeyError:
             raise ValueError("Project ID collision, please try again")
 
-    def get_or_create_personal_project(self, owner_id: str, owner_name: Optional[str] = None) -> Project:
+    def get_or_create_personal_project(
+        self, owner_id: str, owner_name: Optional[str] = None
+    ) -> Project:
         """
         Get the personal project for a user, or create it if it doesn't exist.
-    
+
         Rules:
         - project_id format: OWN-XXXXXX
         - type: 'personal'
@@ -69,11 +72,17 @@ class ProjectService:
         - Each user should have exactly one personal project
         """
         # Find all personal projects for this user (oldest first for stable selection)
-        docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}).sort("created_date", 1))
-    
+        docs = list(
+            self.collection.find({"owner_id": owner_id, "type": "personal"}).sort(
+                "created_date", 1
+            )
+        )
+
         # If found, attempt to return a valid/normalized one instead of creating new
         if docs:
-            logging.info(f"Found {len(docs)} personal project(s) for user {owner_id}; validating/normalizing")
+            logging.info(
+                f"Found {len(docs)} personal project(s) for user {owner_id}; validating/normalizing"
+            )
             now = datetime.utcnow()
             for raw in docs:
                 # Happy path: if it validates, return immediately
@@ -86,48 +95,57 @@ class ProjectService:
                         if not pid:
                             # Skip documents without project_id
                             continue
-    
+
                         # Start with enforcing policy: personal projects should not track members
                         set_fields: dict = {}
-                        set_fields["members"] = []  # enforce empty members for personal projects
-    
+                        set_fields["members"] = (
+                            []
+                        )  # enforce empty members for personal projects
+
                         # Ensure correct type/status
                         set_fields["type"] = "personal"
                         status = raw.get("status") or "active"
                         set_fields["status"] = str(status).lower()
-    
+
                         # Ensure dates and audit fields exist
                         created_date = raw.get("created_date") or now
                         set_fields["created_date"] = created_date
                         set_fields["updated_date"] = now
-    
+
                         # Ensure audit fields
                         set_fields["created_by"] = raw.get("created_by") or owner_id
                         set_fields["updated_by"] = owner_id
-    
+
                         # Apply normalization atomically
                         self.collection.update_one(
-                            {"project_id": pid},
-                            {"$set": set_fields}
+                            {"project_id": pid}, {"$set": set_fields}
                         )
-    
+
                         # Re-fetch and validate again
                         updated = self.collection.find_one({"project_id": pid})
                         if updated:
                             try:
-                                logging.info(f"Normalized and using existing personal project {pid} for user {owner_id}")
+                                logging.info(
+                                    f"Normalized and using existing personal project {pid} for user {owner_id}"
+                                )
                                 return Project(**updated)
                             except ValidationError:
                                 # If still invalid, continue to next doc
-                                logging.warning(f"Post-normalization validation failed for personal project {pid}; trying next")
+                                logging.warning(
+                                    f"Post-normalization validation failed for personal project {pid}; trying next"
+                                )
                                 continue
                     except Exception as e:
-                        logging.warning(f"Failed to normalize personal project for user {owner_id}: {e}")
+                        logging.warning(
+                            f"Failed to normalize personal project for user {owner_id}: {e}"
+                        )
                         continue
-    
+
             # If we got here, none of the existing docs could be normalized; proceed to create a new one
-            logging.warning(f"No existing personal project could be normalized for user {owner_id}; creating a new one")
-    
+            logging.warning(
+                f"No existing personal project could be normalized for user {owner_id}; creating a new one"
+            )
+
         # Create a new personal project (only when no valid/normalizable doc exists)
         now = datetime.utcnow()
         project_id = generate_project_id(is_personal=True)
@@ -148,15 +166,23 @@ class ProjectService:
             "created_by": owner_id,
             "updated_by": owner_id,
         }
-    
+
         try:
             self.collection.insert_one(project_doc)
-            logging.info(f"Successfully created personal project {project_id} for user {owner_id}")
+            logging.info(
+                f"Successfully created personal project {project_id} for user {owner_id}"
+            )
             return Project(**project_doc)
         except DuplicateKeyError:
             # Race: created concurrently; fetch and return by owner/type
-            logging.warning(f"Race condition detected while creating personal project for user {owner_id}, fetching existing")
-            docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}).sort("created_date", 1))
+            logging.warning(
+                f"Race condition detected while creating personal project for user {owner_id}, fetching existing"
+            )
+            docs = list(
+                self.collection.find({"owner_id": owner_id, "type": "personal"}).sort(
+                    "created_date", 1
+                )
+            )
             if docs:
                 # Try to return a valid/normalized one (same logic as above but short-circuited)
                 for raw in docs:
@@ -169,13 +195,15 @@ class ProjectService:
                                 continue
                             self.collection.update_one(
                                 {"project_id": pid},
-                                {"$set": {
-                                    "members": [],
-                                    "type": "personal",
-                                    "status": "active",
-                                    "updated_date": datetime.utcnow(),
-                                    "updated_by": owner_id,
-                                }}
+                                {
+                                    "$set": {
+                                        "members": [],
+                                        "type": "personal",
+                                        "status": "active",
+                                        "updated_date": datetime.utcnow(),
+                                        "updated_by": owner_id,
+                                    }
+                                },
                             )
                             updated = self.collection.find_one({"project_id": pid})
                             if updated:
@@ -196,18 +224,15 @@ class ProjectService:
     ) -> dict:
         # Build query robustly, including docs where "deleted" field may be missing
         and_clauses: list[dict] = []
-    
+
         if not include_deleted:
-            and_clauses.append({
-                "$or": [
-                    {"deleted": False},
-                    {"deleted": {"$exists": False}}
-                ]
-            })
-    
+            and_clauses.append(
+                {"$or": [{"deleted": False}, {"deleted": {"$exists": False}}]}
+            )
+
         if status:
             and_clauses.append({"status": status})
-    
+
         # Role access filters
         if user_role == self.settings.role_hr:
             role_clause = {}  # HR sees everything (subject to deleted filter)
@@ -218,7 +243,7 @@ class ProjectService:
                 "$or": [
                     {"owner_id": user_id},
                     {"members.user_id": user_id},  # Object format
-                    {"members": user_id},           # String format (legacy)
+                    {"members": user_id},  # String format (legacy)
                     {"owner_id": user_id, "type": "personal"},
                 ]
             }
@@ -228,21 +253,21 @@ class ProjectService:
             role_clause = {
                 "$or": [
                     {"members.user_id": user_id},  # Object format
-                    {"members": user_id},           # String format (legacy)
+                    {"members": user_id},  # String format (legacy)
                     {"owner_id": user_id, "type": "personal"},
                 ]
             }
-    
+
         if role_clause:
             and_clauses.append(role_clause)
-    
+
         if len(and_clauses) == 0:
             query: dict = {}
         elif len(and_clauses) == 1:
             query = and_clauses[0]
         else:
             query = {"$and": and_clauses}
-    
+
         # Helper to convert a raw doc to an accessible Project (or allowed dict fallback), else None
         def _convert_if_accessible(doc: dict):
             try:
@@ -256,27 +281,41 @@ class ProjectService:
                         for m in members:
                             if isinstance(m, dict):
                                 uid = str(m.get("user_id", "") or "")
-                                uname = str(m.get("user_name", f"User {uid}") if uid else m.get("user_name", ""))
+                                uname = str(
+                                    m.get("user_name", f"User {uid}")
+                                    if uid
+                                    else m.get("user_name", "")
+                                )
                                 role = str(m.get("role", "staff") or "staff").lower()
                                 if role not in {"staff", "manager", "hr", "admin"}:
                                     role = "staff"
-                                fixed = {"user_id": uid, "user_name": uname, "role": role}
+                                fixed = {
+                                    "user_id": uid,
+                                    "user_name": uname,
+                                    "role": role,
+                                }
                                 if "added_date" in m:
                                     fixed["added_date"] = m["added_date"]
                                 fixed_members.append(fixed)
                             elif isinstance(m, str):
                                 uid = str(m)
-                                fixed_members.append({"user_id": uid, "user_name": f"User {uid}", "role": "staff"})
+                                fixed_members.append(
+                                    {
+                                        "user_id": uid,
+                                        "user_name": f"User {uid}",
+                                        "role": "staff",
+                                    }
+                                )
                             else:
                                 continue
                         doc["members"] = fixed_members
-    
+
                     # Ensure type is sane
                     t = doc.get("type", "regular") or "regular"
                     doc["type"] = str(t).lower()
                     if doc["type"] not in {"regular", "personal"}:
                         doc["type"] = "regular"
-    
+
                     proj = Project(**doc)
                 except ValidationError:
                     # Final fallback: include legacy doc if user has raw access
@@ -287,15 +326,23 @@ class ProjectService:
                         is_personal = (ptype == "personal") or pid.startswith("OWN-")
                         raw_members = doc.get("members") or []
                         has_membership = any(
-                            str(getattr(m, "get", lambda k, d=None: d)("user_id", "")) == user_id
-                            if isinstance(m, dict) else False
+                            (
+                                str(
+                                    getattr(m, "get", lambda k, d=None: d)(
+                                        "user_id", ""
+                                    )
+                                )
+                                == user_id
+                                if isinstance(m, dict)
+                                else False
+                            )
                             for m in raw_members
                         )
                         allowed = False
                         if user_role == self.settings.role_hr:
                             allowed = True
                         elif is_personal:
-                            allowed = (uid == user_id)
+                            allowed = uid == user_id
                         elif user_role == self.settings.role_manager:
                             allowed = (uid == user_id) or has_membership
                         elif user_role == self.settings.role_staff:
@@ -305,36 +352,35 @@ class ProjectService:
                     except Exception:
                         pass
                     return None
-    
+
             # Access check for valid Project model
             if hasattr(proj, "can_access") and proj.can_access(user_id, user_role):
                 return proj
             return None
-    
+
         # Accurate total: count only accessible/valid docs (prevents UI mismatch where total > visible)
         accessible_total = 0
         for d in self.collection.find(query):
             if _convert_if_accessible(d) is not None:
                 accessible_total += 1
-    
+
         # Page slice
         skip = (page - 1) * limit
         cursor = (
-            self.collection
-            .find(query)
+            self.collection.find(query)
             .sort("created_date", -1)  # newest first
             .skip(skip)
             .limit(limit)
         )
-    
+
         projects = []
         for doc in cursor:
             converted = _convert_if_accessible(doc)
             if converted is not None:
                 projects.append(converted)
-    
+
         pages = (accessible_total + limit - 1) // limit
-    
+
         return {
             "projects": projects,
             "pagination": {
@@ -345,7 +391,9 @@ class ProjectService:
             },
         }
 
-    def get_project_by_id(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:
+    def get_project_by_id(
+        self, project_id: str, user_id: str, user_role: str
+    ) -> Optional[Project]:
         doc = self.collection.find_one({"project_id": project_id})
         if not doc:
             return None
@@ -372,7 +420,11 @@ class ProjectService:
                     for m in members:
                         if isinstance(m, dict):
                             uid = str(m.get("user_id", "") or "")
-                            uname = str(m.get("user_name", f"User {uid}") if uid else m.get("user_name", ""))
+                            uname = str(
+                                m.get("user_name", f"User {uid}")
+                                if uid
+                                else m.get("user_name", "")
+                            )
                             role = str(m.get("role", "staff") or "staff").lower()
                             if role not in {"staff", "manager", "hr", "admin"}:
                                 role = "staff"
@@ -386,11 +438,13 @@ class ProjectService:
                             fixed_members.append(fixed)
                         elif isinstance(m, str):
                             uid = str(m)
-                            fixed_members.append({
-                                "user_id": uid,
-                                "user_name": f"User {uid}",
-                                "role": "staff",
-                            })
+                            fixed_members.append(
+                                {
+                                    "user_id": uid,
+                                    "user_name": f"User {uid}",
+                                    "role": "staff",
+                                }
+                            )
                         else:
                             continue
                     doc["members"] = fixed_members
@@ -419,11 +473,13 @@ class ProjectService:
 
         # Build update payload (allow only specific fields)
         payload = update_data.model_dump(exclude_unset=True)
-        allowed = {k: v for k, v in payload.items() if k in {"name", "description", "status"}}
- 
+        allowed = {
+            k: v for k, v in payload.items() if k in {"name", "description", "status"}
+        }
+
         update_dict = {"updated_date": datetime.utcnow(), "updated_by": user_id}
         update_dict.update(allowed)
- 
+
         self.collection.update_one({"project_id": project_id}, {"$set": update_dict})
 
         return self.get_project_by_id(project_id, user_id, user_role)
@@ -519,7 +575,9 @@ class ProjectService:
         )
         return True
 
-    def restore_project(self, project_id: str, user_id: str, user_role: str) -> Optional[Project]:
+    def restore_project(
+        self, project_id: str, user_id: str, user_role: str
+    ) -> Optional[Project]:
         if user_role != self.settings.role_hr:
             return None
 
@@ -555,42 +613,50 @@ class ProjectService:
         # Find all personal projects grouped by owner_id
         pipeline = [
             {"$match": {"type": "personal"}},
-            {"$group": {
-                "_id": "$owner_id",
-                "projects": {"$push": {
-                    "project_id": "$project_id",
-                    "created_date": "$created_date"
-                }},
-                "count": {"$sum": 1}
-            }},
-            {"$match": {"count": {"$gt": 1}}}
+            {
+                "$group": {
+                    "_id": "$owner_id",
+                    "projects": {
+                        "$push": {
+                            "project_id": "$project_id",
+                            "created_date": "$created_date",
+                        }
+                    },
+                    "count": {"$sum": 1},
+                }
+            },
+            {"$match": {"count": {"$gt": 1}}},
         ]
-        
+
         duplicates = list(self.collection.aggregate(pipeline))
         stats = {
             "users_with_duplicates": len(duplicates),
             "total_duplicates": 0,
-            "deleted_projects": 0
+            "deleted_projects": 0,
         }
-        
+
         # For each user with duplicates, keep only the oldest project
         for user_data in duplicates:
             owner_id = user_data["_id"]
             projects = sorted(user_data["projects"], key=lambda x: x["created_date"])
-            
+
             # Keep the oldest project (first in sorted list)
             keep_project_id = projects[0]["project_id"]
             # Delete all others
             project_ids_to_delete = [p["project_id"] for p in projects[1:]]
-            
+
             stats["total_duplicates"] += len(project_ids_to_delete)
-            
+
             # Delete the duplicate projects
-            result = self.collection.delete_many({"project_id": {"$in": project_ids_to_delete}})
+            result = self.collection.delete_many(
+                {"project_id": {"$in": project_ids_to_delete}}
+            )
             stats["deleted_projects"] += result.deleted_count
-            
-            logging.info(f"Cleaned up {len(project_ids_to_delete)} duplicate personal projects for user {owner_id}, kept project {keep_project_id}")
-        
+
+            logging.info(
+                f"Cleaned up {len(project_ids_to_delete)} duplicate personal projects for user {owner_id}, kept project {keep_project_id}"
+            )
+
         return stats
 
     def verify_single_personal_project(self, owner_id: str) -> bool:
