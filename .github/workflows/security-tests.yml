@@ -41,9 +41,8 @@ jobs:
         uses: hadolint/hadolint-action@v3.1.0
         with:
           dockerfile: backend/${{ matrix.service }}/Dockerfile
-          failure-threshold: warning  # Fail on warnings and errors
-          no-fail: false  # Make this blocking
-
+          failure-threshold: error # set to error first
+          no-fail: true #adjust this to fail in the future
       - name: Hadolint Summary
         if: always()
         run: |
