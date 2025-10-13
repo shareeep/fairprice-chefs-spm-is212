@@ -70,7 +70,7 @@ The `/comments-attachment` demo now shows the full workflow:
 ### Basic Comment Box
 
 ```tsx
-import { CommentBox } from '@/components/CommentBox'
+import { CommentBox } from '@/components/comments/CommentBox'
 
 function MyComponent() {
   const handleSubmit = (data) => {
@@ -91,7 +91,7 @@ function MyComponent() {
 ### Display Comments
 
 ```tsx
-import { CommentDisplay } from '@/components/CommentDisplay'
+import { CommentDisplay } from '@/components/comments/CommentDisplay'
 
 function MyComponent() {
   const comments = [

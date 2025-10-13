@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { Paperclip, X, Image as ImageIcon, FileText, File } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,6 +15,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { validateFiles, createPreview } from '@/utils/attachmentUpload'
+import { MentionableUser } from '@/types/comment'
+import { MentionAutocomplete } from '@/components/comments/MentionAutocomplete'
 
 export interface CommentAttachment {
   id: string
@@ -23,17 +25,23 @@ export interface CommentAttachment {
 }
 
 interface CommentBoxProps {
-  onSubmit: (comment: { text: string; attachments: CommentAttachment[] }) => void
+  onSubmit: (comment: { 
+    text: string
+    attachments: CommentAttachment[]
+    mentionedUserIds: Array<{ user_id: string; username: string }>
+  }) => void
   placeholder?: string
   maxFiles?: number
   disabled?: boolean
+  mentionableUsers?: MentionableUser[] // Users that can be mentioned
 }
 
 export function CommentBox({
   onSubmit,
   placeholder = 'Write a comment...',
   maxFiles = 3,
-  disabled = false
+  disabled = false,
+  mentionableUsers = []
 }: CommentBoxProps) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<CommentAttachment[]>([])
@@ -43,6 +51,99 @@ export function CommentBox({
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dropZoneRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  
+  // Mention autocomplete state
+  const [showMentions, setShowMentions] = useState(false)
+  const [mentionQuery, setMentionQuery] = useState('')
+  const [mentionStartPos, setMentionStartPos] = useState(0)
+
+  // Detect @ mentions in text
+  useEffect(() => {
+    if (!textareaRef.current) return
+
+    const textarea = textareaRef.current
+    const cursorPos = textarea.selectionStart
+    const textBeforeCursor = text.substring(0, cursorPos)
+    
+    // Find the last @ before cursor that's not part of a completed mention
+    const lastAtIndex = textBeforeCursor.lastIndexOf('@')
+    
+    if (lastAtIndex !== -1 && lastAtIndex === cursorPos - 1) {
+      // User just typed @
+      setShowMentions(true)
+      setMentionQuery('')
+      setMentionStartPos(lastAtIndex)
+    } else if (lastAtIndex !== -1 && cursorPos > lastAtIndex) {
+      // Check if there's text after @ (the mention query)
+      const afterAt = textBeforeCursor.substring(lastAtIndex + 1)
+      
+      // Show mentions if: no spaces after @ and query is reasonable length
+      if (!afterAt.includes(' ') && afterAt.length <= 30) {
+        setShowMentions(true)
+        setMentionQuery(afterAt)
+        setMentionStartPos(lastAtIndex)
+      } else {
+        setShowMentions(false)
+      }
+    } else {
+      setShowMentions(false)
+    }
+  }, [text])
+
+  // Handle mention selection
+  const handleMentionSelect = (user: MentionableUser) => {
+    if (!textareaRef.current) return
+
+    const cursorPos = textareaRef.current.selectionStart
+    const beforeMention = text.substring(0, mentionStartPos)
+    const afterMention = text.substring(cursorPos)
+    
+    // Insert @username and add a space
+    const newText = `${beforeMention}@${user.username} ${afterMention}`
+    setText(newText)
+    
+    // Close autocomplete
+    setShowMentions(false)
+    setMentionQuery('')
+    
+    // Set cursor position after the mention
+    const newCursorPos = mentionStartPos + user.username.length + 2
+    setTimeout(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus()
+        textareaRef.current.setSelectionRange(newCursorPos, newCursorPos)
+      }
+    }, 0)
+  }
+
+  // Extract mentioned users (user_id and username) from text
+  const extractMentionedUsers = (commentText: string): Array<{ user_id: string; username: string }> => {
+    const mentionedUsers: Array<{ user_id: string; username: string }> = []
+    
+    // For each mentionable user, check if their username appears after @ in the text
+    // Sort by username length (longest first) to match "John Doe" before "John"
+    const sortedUsers = [...mentionableUsers].sort((a, b) => b.username.length - a.username.length)
+    
+    for (const user of sortedUsers) {
+      // Escape special regex characters in username
+      const escapedUsername = user.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      // Match @username followed by a space, punctuation, or end of string
+      const regex = new RegExp(`@${escapedUsername}(?=\\s|[.,!?]|$)`, 'g')
+      
+      if (regex.test(commentText)) {
+        // Check if not already added
+        if (!mentionedUsers.some(m => m.user_id === user.user_id)) {
+          mentionedUsers.push({
+            user_id: user.user_id,
+            username: user.username
+          })
+        }
+      }
+    }
+    
+    return mentionedUsers
+  }
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(event.target.files || [])
@@ -163,15 +264,21 @@ export function CommentBox({
       return
     }
 
+    // Extract mentioned users from the text
+    const mentionedUsers = extractMentionedUsers(text)
+
     onSubmit({
       text: text.trim(),
-      attachments
+      attachments,
+      mentionedUserIds: mentionedUsers,
     })
 
     // Reset form
     setText('')
     setAttachments([])
     setError(null)
+    setShowMentions(false)
+    setMentionQuery('')
   }
 
   const getFileIcon = (file: File) => {
@@ -194,30 +301,106 @@ export function CommentBox({
 
   return (
     <div className="space-y-3">
-      {/* Text Input with Drag & Drop */}
+      {/* Unified Container with Single Border */}
       <div
         ref={dropZoneRef}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
-        className={`relative transition-all ${
-          isDragging ? 'ring-2 ring-primary ring-offset-2' : ''
+        className={`border rounded-md transition-all ${
+          isDragging ? 'ring-2 ring-primary ring-offset-2' : 'border-input'
         }`}
       >
+        {/* Textarea - No border, fills container top portion */}
         <Textarea
+          ref={textareaRef}
           placeholder={placeholder}
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Submit on Enter (unless Shift+Enter for new line or mention dropdown is open)
+            if (e.key === 'Enter' && !e.shiftKey && !showMentions) {
+              e.preventDefault()
+              handleSubmit()
+            }
+          }}
           disabled={disabled}
-          className="min-h-[80px] resize-none"
+          className="min-h-[80px] resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-b-none"
         />
+        
+        {/* File Input (Hidden) */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          onChange={handleFileSelect}
+          className="hidden"
+          disabled={disabled || !canAddMore}
+          accept="*/*"
+        />
+        
+        {/* Action Bar - Separated from textarea with border-top */}
+        <div className="flex items-center justify-between border-t border-input bg-muted/30 px-3 py-2">
+          <div className="flex items-center gap-2">
+            {/* Attach Button */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                fileInputRef.current?.click()
+              }}
+              disabled={disabled || !canAddMore}
+              className="h-8 w-8 p-0 cursor-pointer"
+              title="Attach files"
+            >
+              <Paperclip className="h-4 w-4" />
+            </Button>
+
+            {/* File Count Badge */}
+            {attachments.length > 0 && (
+              <Badge variant="secondary" className="text-xs h-6">
+                {attachments.length} / {maxFiles}
+              </Badge>
+            )}
+          </div>
+
+          {/* Submit Button */}
+          <Button
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              handleSubmit()
+            }}
+            disabled={disabled || (!text.trim() && attachments.length === 0)}
+            size="sm"
+            className="h-8 cursor-pointer"
+          >
+            Post Comment
+          </Button>
+        </div>
+
         {isDragging && (
           <div className="absolute inset-0 flex items-center justify-center bg-primary/10 border-2 border-dashed border-primary rounded-md pointer-events-none">
             <p className="text-sm font-medium text-primary">Drop files here</p>
           </div>
         )}
       </div>
+
+      {/* Mention Autocomplete - Portal-based positioning */}
+      {showMentions && mentionableUsers.length > 0 && textareaRef.current && (
+        <MentionAutocomplete
+          users={mentionableUsers}
+          query={mentionQuery}
+          onSelect={handleMentionSelect}
+          onClose={() => setShowMentions(false)}
+          textareaRef={textareaRef.current}
+          cursorPosition={mentionStartPos}
+        />
+      )}
 
       {/* Error Message */}
       {error && (
@@ -272,48 +455,6 @@ export function CommentBox({
           ))}
         </div>
       )}
-
-      {/* Actions */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {/* Attach Button */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            onChange={handleFileSelect}
-            className="hidden"
-            disabled={disabled || !canAddMore}
-            accept="*/*"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={disabled || !canAddMore}
-            className="gap-1 h-8"
-          >
-            <Paperclip className="h-4 w-4" />
-          </Button>
-
-          {/* File Count Badge */}
-          {attachments.length > 0 && (
-            <Badge variant="secondary" className="text-xs">
-              {attachments.length} / {maxFiles}
-            </Badge>
-          )}
-        </div>
-
-        {/* Submit Button */}
-        <Button
-          onClick={handleSubmit}
-          disabled={disabled || (!text.trim() && attachments.length === 0)}
-          size="sm"
-        >
-          Post Comment
-        </Button>
-      </div>
 
       {/* Remove Confirmation Dialog */}
       <AlertDialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
