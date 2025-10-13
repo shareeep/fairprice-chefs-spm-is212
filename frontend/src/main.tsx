@@ -11,6 +11,7 @@ import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";
 import Users from "./pages/users"
 import NotFound from "./pages/NotFound"
+import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
