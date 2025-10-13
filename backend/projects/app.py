@@ -1,8 +1,10 @@
 import os
 from datetime import datetime
+
+from dotenv import find_dotenv, load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
-from dotenv import load_dotenv, find_dotenv
+
 
 # Local imports
 # utils.db: init_db(app) sets up Mongo client and stores in app context
@@ -19,8 +21,8 @@ def create_app() -> Flask:
 
     # Init DB
     # (JWT auth is enforced per-route via decorators in auth_helper.py)
-    from utils.db import init_db  # type: ignore
     from routes.projects import projects_bp  # type: ignore
+    from utils.db import init_db  # type: ignore
 
     # Allow tests to provide their own mock DB without connecting to real Mongo
     testing_env = os.getenv("FLASK_TESTING", "false").lower() == "true"
@@ -31,7 +33,7 @@ def create_app() -> Flask:
         init_db(app)
     else:
         # Tests will assign app.mongo_db themselves
-        setattr(app, "mongo_db", None)
+        app.mongo_db = None
 
     # Note: JWT auth is enforced per-route via decorators in auth_helper.py
 
@@ -41,13 +43,16 @@ def create_app() -> Flask:
     # Health endpoint
     @app.get("/health")
     def health():
-        return jsonify(
-            {
-                "status": "ok",
-                "service": "projects-api",
-                "time": datetime.utcnow().isoformat() + "Z",
-            }
-        ), 200
+        return (
+            jsonify(
+                {
+                    "status": "ok",
+                    "service": "projects-api",
+                    "time": datetime.utcnow().isoformat() + "Z",
+                }
+            ),
+            200,
+        )
 
     # Database connectivity health check
     @app.get("/health/db")
@@ -59,23 +64,29 @@ def create_app() -> Flask:
             db = get_db()
             # MongoDB ping command
             result = db.command("ping")
-            return jsonify(
-                {
-                    "status": "ok",
-                    "db": "connected",
-                    "ping": result.get("ok", 0) == 1,
-                    "time": datetime.utcnow().isoformat() + "Z",
-                }
-            ), 200
+            return (
+                jsonify(
+                    {
+                        "status": "ok",
+                        "db": "connected",
+                        "ping": result.get("ok", 0) == 1,
+                        "time": datetime.utcnow().isoformat() + "Z",
+                    }
+                ),
+                200,
+            )
         except Exception as e:
-            return jsonify(
-                {
-                    "status": "error",
-                    "db": "unreachable",
-                    "error": str(e),
-                    "time": datetime.utcnow().isoformat() + "Z",
-                }
-            ), 500
+            return (
+                jsonify(
+                    {
+                        "status": "error",
+                        "db": "unreachable",
+                        "error": str(e),
+                        "time": datetime.utcnow().isoformat() + "Z",
+                    }
+                ),
+                500,
+            )
 
     # Error handlers (consistent API error envelope)
     @app.errorhandler(400)
@@ -88,14 +99,23 @@ def create_app() -> Flask:
     @app.errorhandler(401)
     def unauthorized(e):
         return (
-            jsonify({"error": {"code": "UNAUTHORIZED", "message": "Authentication required"}}),
+            jsonify(
+                {
+                    "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "Authentication required",
+                    }
+                }
+            ),
             401,
         )
 
     @app.errorhandler(403)
     def forbidden(e):
         return (
-            jsonify({"error": {"code": "FORBIDDEN", "message": "Insufficient permissions"}}),
+            jsonify(
+                {"error": {"code": "FORBIDDEN", "message": "Insufficient permissions"}}
+            ),
             403,
         )
 
@@ -116,7 +136,14 @@ def create_app() -> Flask:
     @app.errorhandler(500)
     def server_error(e):
         return (
-            jsonify({"error": {"code": "INTERNAL_SERVER_ERROR", "message": "Unexpected error"}}),
+            jsonify(
+                {
+                    "error": {
+                        "code": "INTERNAL_SERVER_ERROR",
+                        "message": "Unexpected error",
+                    }
+                }
+            ),
             500,
         )
 
