@@ -5,23 +5,41 @@ A clean, simplified authentication system with Supabase + Flask + React.
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Docker and Docker Compose installed
 - Git
+- For CI/Testing: Bun (frontend), Python 3.11+ (backend)
 
 ### 1. Clone and Setup
+
 ```bash
 git clone <repository-url>
 cd fairprice-chefs-spm-is212
 ```
 
+### 2. **NEW** - Run Local CI Checks
+
+Want to test your code before pushing? Check out our CI setup:
+
+- **[Get Started with CI](ci/GET-STARTED.md)** - Simple guide for running local tests
+- **[CI Pipeline Overview](ci/cipipeline.md)** - Full CI/CD roadmap and implementation plan
+
+```bash
+# Quick test (Windows)
+cd ci
+.\verify-local.ps1 all
+
+# Quick test (Mac/Linux)
+cd ci
+./verify-local.sh all
+```
+
 ### 2. Start the Application
+
 ```bash
 # Development environment
 docker-compose up --build
 
-# Production environment
-docker-compose -f docker-compose.prod.yml up -d
-```
 
 ### 3. Access the API
 - **API Base URL**: http://localhost:5000
@@ -40,6 +58,7 @@ docker exec flask-app python test_basic.py
 ## 📋 Features
 
 ### Core Functionality
+
 - ✅ **Full CRUD Operations** for Projects
 - ✅ **Role-Based Access Control** (Staff, Manager, HR/Admin)
 - ✅ **Soft Delete** with 30-day retention period
@@ -49,6 +68,7 @@ docker exec flask-app python test_basic.py
 - ✅ **Comprehensive Error Handling**
 
 ### Technical Features
+
 - 🐳 **Docker Containerization**
 - 🔒 **JWT-based Authentication** (header-based for development)
 - 📊 **MongoDB Integration** with proper indexing
@@ -106,6 +126,7 @@ X-User-Role: manager  # staff | manager | hr
 ## 📚 API Endpoints
 
 ### Projects Management
+
 - `POST /api/projects` - Create new project
 - `GET /api/projects` - List projects (with pagination)
 - `GET /api/projects/{id}` - Get single project
@@ -114,11 +135,13 @@ X-User-Role: manager  # staff | manager | hr
 - `POST /api/projects/{id}/restore` - Restore deleted project (HR only)
 
 ### System
+
 - `GET /health` - Health check endpoint
 
 ## 🧪 Testing
 
 ### Run Tests
+
 ```bash
 # Run all tests
 docker exec flask-app pytest
@@ -131,7 +154,9 @@ docker exec flask-app pytest tests/test_projects.py
 ```
 
 ### Test Data
+
 The application includes test fixtures with sample users:
+
 - **Staff**: User ID 10001
 - **Manager**: User ID 20001
 - **HR/Admin**: User ID 30001
@@ -139,6 +164,7 @@ The application includes test fixtures with sample users:
 ## 🐳 Docker Commands
 
 ### Development
+
 ```bash
 # Start services
 docker-compose up --build
@@ -154,6 +180,7 @@ docker-compose down
 ```
 
 ### Production
+
 ```bash
 # Start production services
 docker-compose -f docker-compose.prod.yml up -d
@@ -166,6 +193,7 @@ docker-compose -f docker-compose.prod.yml down
 ```
 
 ### Database Management
+
 ```bash
 # Access MongoDB shell
 docker exec -it mongodb mongosh -u admin -p admin123 --authenticationDatabase admin
@@ -192,7 +220,9 @@ docker cp mongodb:/backup ./mongodb-backup
 | `SOFT_DELETE_RETENTION_DAYS` | 30 | Days to keep deleted projects |
 
 ### MongoDB Indexes
+
 The application automatically creates the following indexes:
+
 - `projects.project_id` (unique)
 - `projects.owner_id`
 - `projects.members.user_id`
@@ -209,11 +239,13 @@ The application automatically creates the following indexes:
 ## 🏥 Health Checks
 
 ### Application Health
+
 ```bash
 curl http://localhost:5000/health
 ```
 
 Response:
+
 ```json
 {
   "status": "ok",
@@ -223,6 +255,7 @@ Response:
 ```
 
 ### Database Health
+
 ```bash
 docker exec mongodb mongosh --eval "db.adminCommand('ping')"
 ```
@@ -230,6 +263,7 @@ docker exec mongodb mongosh --eval "db.adminCommand('ping')"
 ## 🔍 Monitoring and Logging
 
 ### Application Logs
+
 ```bash
 # View Flask application logs
 docker-compose logs -f flask-app
@@ -239,6 +273,7 @@ docker-compose logs -f mongodb
 ```
 
 ### Performance Monitoring
+
 - Response times are logged for all API endpoints
 - Database query performance can be monitored via MongoDB logs
 - Health checks run every 30 seconds
@@ -246,19 +281,24 @@ docker-compose logs -f mongodb
 ## 🚀 Deployment
 
 ### Development Deployment
+
 ```bash
 docker-compose up --build
 ```
 
 ### Production Deployment
+
 1. Set environment variables in `.env` file
 2. Use production Docker Compose file:
+
 ```bash
 docker-compose -f docker-compose.prod.yml up -d
 ```
 
 ### Scaling
+
 The production setup includes:
+
 - Gunicorn with 4 workers
 - Resource limits (1 CPU, 512MB RAM)
 - Health checks for automatic restarts
@@ -267,6 +307,7 @@ The production setup includes:
 ## 🛠️ Development
 
 ### Local Development Setup
+
 ```bash
 # Install dependencies
 pip install -r backend/requirements.txt
@@ -280,6 +321,7 @@ python backend/app.py
 ```
 
 ### Code Quality
+
 ```bash
 # Run tests
 pytest
@@ -312,6 +354,7 @@ This project is part of the IS212 Software Project Management course at Singapor
 ### Common Issues
 
 **Port 5000 already in use:**
+
 ```bash
 # Find process using port
 netstat -ano | findstr :5000
@@ -321,15 +364,18 @@ taskkill /PID <PID> /F
 ```
 
 **MongoDB connection failed:**
+
 - Ensure MongoDB container is running: `docker ps`
 - Check connection string in environment variables
 - Verify network connectivity: `docker network ls`
 
 **Permission denied errors:**
+
 - Ensure Docker is running as administrator
 - Check file permissions in the project directory
 
 **Container won't start:**
+
 ```bash
 # View detailed logs
 docker-compose logs flask-app
