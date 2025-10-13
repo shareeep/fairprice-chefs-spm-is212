@@ -1,6 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import path from 'path';
-import { TEST_USERS, type UserRole } from '../../../e2e/fixtures/test-users';
+import { TEST_USERS, type UserRole } from './test-users';
 
 /**
  * Authentication helper function
