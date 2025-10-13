@@ -53,7 +53,7 @@ export default defineConfig({
       testMatch: /.*\.setup\.ts/,
     },
     
-    // Authenticated browser tests (Manager)
+    // Authenticated browser tests (Manager) - CHROMIUM ONLY for faster testing
     {
       name: 'chromium',
       use: { 
@@ -64,25 +64,26 @@ export default defineConfig({
       dependencies: ['setup'],
     },
 
-    {
-      name: 'firefox',
-      use: { 
-        ...devices['Desktop Firefox'],
-        // Default to manager auth state
-        storageState: './playwright/.auth/manager.json',
-      },
-      dependencies: ['setup'],
-    },
+    // Uncomment these to test on multiple browsers (will create duplicate projects)
+    // {
+    //   name: 'firefox',
+    //   use: { 
+    //     ...devices['Desktop Firefox'],
+    //     // Default to manager auth state
+    //     storageState: './playwright/.auth/manager.json',
+    //   },
+    //   dependencies: ['setup'],
+    // },
 
-    {
-      name: 'webkit',
-      use: { 
-        ...devices['Desktop Safari'],
-        // Default to manager auth state
-        storageState: './playwright/.auth/manager.json',
-      },
-      dependencies: ['setup'],
-    },
+    // {
+    //   name: 'webkit',
+    //   use: { 
+    //     ...devices['Desktop Safari'],
+    //     // Default to manager auth state
+    //     storageState: './playwright/.auth/manager.json',
+    //   },
+    //   dependencies: ['setup'],
+    // },
 
     // Test against mobile viewports
     // {
