@@ -5,6 +5,7 @@ name: Core CI
 on:
   push:
     branches: 
+      - main
       - 'dev/ci-test'
       - 'dev/ci-**'  # Any branch starting with dev/ci-
   pull_request:
@@ -40,7 +41,7 @@ jobs:
       - name: Run ESLint
         working-directory: frontend
         run: bun run lint
-        continue-on-error: true  # Don't block for now - you have 38 errors to fix
+        continue-on-error: true  # Don't block for now - you have xx errors to fix
 
       - name: Type check
         working-directory: frontend
@@ -55,7 +56,7 @@ jobs:
         if: always()
         run: |
           echo "### 🎨 Frontend Checks" >> $GITHUB_STEP_SUMMARY
-          echo "- ESLint: ⚠️ Has issues (non-blocking)" >> $GITHUB_STEP_SUMMARY
+          echo "- ESLint: ⚠️ Has issues" >> $GITHUB_STEP_SUMMARY
           echo "- Build: ✅ Passed" >> $GITHUB_STEP_SUMMARY
 
   backend-checks:
