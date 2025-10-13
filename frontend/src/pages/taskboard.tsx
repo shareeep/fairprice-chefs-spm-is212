@@ -19,6 +19,8 @@ import { EditSubtaskDialog } from "@/components/taskboard/EditSubtaskDialog";
 import { DeleteSubtaskDialog } from "@/components/taskboard/DeleteSubtaskDialog";
 import { UserMultiSelect } from "@/components/taskboard/UserMultiSelect";
 import { supabase } from "@/lib/supabase";
+import { CommentSection } from "@/components/comments/CommentSection";
+import { MentionableUser } from "@/types/comment";
 
 
 
@@ -425,6 +427,44 @@ React.useEffect(() => {
                 onEditSubtask={subtasks.openEditSubtask}
                 onDeleteSubtask={(subtask) => subtasks.setConfirmDeleteSubtask(subtask)}
               />
+
+              {/* Comments Section */}
+              {openTask && openTask.taskId && (
+                <div className="mt-6 pt-6 border-t">
+                  <CommentSection
+                    taskId={openTask.taskId}
+                    currentUserId={currentUserId}
+                    currentUsername={userMap[currentUserId]?.username || 'Unknown User'}
+                    mentionableUsers={
+                      // Create mentionable users list from creator, owner, and assigned users
+                      // Remove duplicates using a Map
+                      Array.from(
+                        new Map(
+                          [
+                            openTask.creatorId && userMap[openTask.creatorId] ? {
+                              user_id: openTask.creatorId,
+                              username: userMap[openTask.creatorId].username,
+                            } : null,
+                            openTask.ownerId && userMap[openTask.ownerId] ? {
+                              user_id: openTask.ownerId,
+                              username: userMap[openTask.ownerId].username,
+                            } : null,
+                            ...(openTask.assigned_users || []).map((userId) => {
+                              const user = userMap[userId];
+                              return user ? {
+                                user_id: userId,
+                                username: user.username,
+                              } : null;
+                            })
+                          ]
+                          .filter((user): user is MentionableUser => user !== null)
+                          .map(user => [user.user_id, user])
+                        ).values()
+                      )
+                    }
+                  />
+                </div>
+              )}
             </div>
 
             <div className="border-t bg-white">

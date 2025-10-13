@@ -109,6 +109,25 @@ services:
     depends_on:
       - auth-api
 
+  comments-api:
+    build:
+      context: ./comments
+      dockerfile: Dockerfile
+    env_file:
+      - ./.env
+    ports:
+      - "${COMMENTS_API_PORT:-5703}:5703"
+    volumes:
+      - ./comments:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5703/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
 networks:
   default:
     driver: bridge
