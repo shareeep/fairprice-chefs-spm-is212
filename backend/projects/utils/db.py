@@ -1,7 +1,8 @@
-import os
 import logging
+import os
+
 from flask import Flask, current_app
-from pymongo import MongoClient, ASCENDING
+from pymongo import ASCENDING, MongoClient
 from pymongo.database import Database
 from pymongo.errors import PyMongoError
 
@@ -61,14 +62,18 @@ def init_db(app: Flask) -> None:
         tasks.create_index([("project_id", ASCENDING)])
 
         # Log success
-        getattr(app, "logger", logging.getLogger(__name__)).info("MongoDB connected and indexes ensured")
+        getattr(app, "logger", logging.getLogger(__name__)).info(
+            "MongoDB connected and indexes ensured"
+        )
     except PyMongoError as e:
         # Do not crash the app; expose connectivity via /health/db
-        getattr(app, "logger", logging.getLogger(__name__)).error(f"MongoDB initialization failed: {e}")
+        getattr(app, "logger", logging.getLogger(__name__)).error(
+            f"MongoDB initialization failed: {e}"
+        )
     finally:
         # Attach to app for global access (db may be None if connection failed)
         app.mongo_client = client  # type: ignore[attr-defined]
-        app.mongo_db = db          # type: ignore[attr-defined]
+        app.mongo_db = db  # type: ignore[attr-defined]
 
 
 def get_db() -> Database:
@@ -77,5 +82,7 @@ def get_db() -> Database:
     """
     db: Database = getattr(current_app, "mongo_db", None)  # type: ignore[assignment]
     if db is None:
-        raise RuntimeError("MongoDB is not initialized. Call init_db(app) during app startup.")
+        raise RuntimeError(
+            "MongoDB is not initialized. Call init_db(app) during app startup."
+        )
     return db

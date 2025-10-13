@@ -6,14 +6,15 @@ to validate Supabase JWTs and enforce role-based access.
 It is a simplified copy of backend/auth/auth_helper.py with minor normalizations.
 """
 
+from collections.abc import Iterable
 from functools import wraps
-from typing import Iterable, Tuple, Optional
+from typing import Optional
 
-from flask import request, jsonify
+from flask import jsonify, request
 from supabase_auth import get_user_from_token
 
 
-def get_authenticated_user() -> Tuple[Optional[dict], Optional[tuple]]:
+def get_authenticated_user() -> tuple[Optional[dict], Optional[tuple]]:
     """
     Authenticate and extract user data from the Authorization header (Bearer token).
 
@@ -26,11 +27,17 @@ def get_authenticated_user() -> Tuple[Optional[dict], Optional[tuple]]:
         return None, (jsonify({"error": "Authorization header missing"}), 401)
 
     if not auth_header.startswith("Bearer "):
-        return None, (jsonify({"error": "Invalid authorization format. Use: Bearer <token>"}), 401)
+        return None, (
+            jsonify({"error": "Invalid authorization format. Use: Bearer <token>"}),
+            401,
+        )
 
     token = auth_header.split(" ", 1)[1].strip()
     if not token:
-        return None, (jsonify({"error": "Token missing from authorization header"}), 401)
+        return None, (
+            jsonify({"error": "Token missing from authorization header"}),
+            401,
+        )
 
     user_data = get_user_from_token(token)
     if not user_data:
@@ -68,7 +75,10 @@ def require_role(required_role: str):
 
             user_role = str(user_data.get("role", "")).lower()
             if user_role != required:
-                return jsonify({"error": f"Access denied. Required role: {required}"}), 403
+                return (
+                    jsonify({"error": f"Access denied. Required role: {required}"}),
+                    403,
+                )
 
             # Pass user_data to the route
             return f(user_data, *args, **kwargs)
@@ -98,9 +108,14 @@ def require_any_role(allowed_roles: Iterable[str]):
 
             user_role = str(user_data.get("role", "")).lower()
             if user_role not in allowed:
-                return jsonify(
-                    {"error": f"Access denied. Required roles: {', '.join(sorted(allowed))}"}
-                ), 403
+                return (
+                    jsonify(
+                        {
+                            "error": f"Access denied. Required roles: {', '.join(sorted(allowed))}"
+                        }
+                    ),
+                    403,
+                )
 
             # Pass user_data to the route
             return f(user_data, *args, **kwargs)

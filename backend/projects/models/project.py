@@ -1,9 +1,8 @@
 from datetime import datetime
-from typing import List, Optional
-
-from pydantic import BaseModel, Field, field_validator
+from typing import Optional
 
 from config import get_settings
+from pydantic import BaseModel, Field, field_validator
 
 
 class ProjectMember(BaseModel):
@@ -32,9 +31,9 @@ class ProjectCreate(BaseModel):
 class ProjectUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = Field(None, min_length=1, max_length=500)
-    status: Optional[str] = Field(None, pattern=r"^(active|completed|on_hold|cancelled)$")
-
-
+    status: Optional[str] = Field(
+        None, pattern=r"^(active|completed|on_hold|cancelled)$"
+    )
 
 
 class Project(BaseModel):
@@ -45,7 +44,7 @@ class Project(BaseModel):
     owner_id: str
     owner_name: str
     type: str = Field(default="regular", pattern=r"^(regular|personal)$")
-    members: List[ProjectMember] = Field(default_factory=list)
+    members: list[ProjectMember] = Field(default_factory=list)
     created_date: datetime
     updated_date: datetime
     deleted: bool = False
@@ -128,5 +127,6 @@ class Project(BaseModel):
 def generate_project_id(is_personal: bool = False) -> str:
     """Generate unique project ID: PRJ-XXXXXX for regular, OWN-XXXXXX for personal"""
     import uuid
+
     prefix = "OWN" if is_personal else "PRJ"
     return f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
