@@ -171,7 +171,7 @@ React.useEffect(() => {
         setShowCreate(false);
         setNewTitle("");
         setNewDesc("");
-        setNewPriority("Low");
+        setNewPriority(1);
         setNewAssignees([]);
         setNewTags("");
         setNewProject(PROJECTS[0]);
