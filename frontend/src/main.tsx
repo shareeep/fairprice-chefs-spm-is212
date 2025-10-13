@@ -10,7 +10,6 @@ import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";
 import Users from "./pages/users"
-import CommentsAttachmentDemo from "./pages/CommentsAttachmentDemo"
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -29,7 +28,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="/projects" element={<Projects />} />
                 <Route path="/board" element={<TaskBoard />} />
                 <Route path="/users" element={<Users />} />
-                <Route path="/comments-attachment" element={<CommentsAttachmentDemo />} />
                 <Route path="/" element={<Navigate to="/home" replace />} />
               </Routes>
             </Layout>
