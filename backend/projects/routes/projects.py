@@ -213,8 +213,26 @@ def get_project(user_data, project_id):
             )
 
         # Also include tasks for this project (dynamic, no denormalized IDs stored)
-        query = {"$or": [{"project_id": project_id}, {"project": project_id}]}
-        cursor = service.tasks_collection.find(query, {"_id": 0})
+        # Build base project filter
+        project_match = {"$or": [{"project_id": project_id}, {"project": project_id}]}
+        conditions = [project_match]
+
+        # Restrict visibility for staff: creator, owner, or in assigned_users
+        role = str(user["role"]).lower()
+        user_id = str(user["user_id"])
+        if role == settings.role_staff:
+            visibility = {
+                "$or": [
+                    {"ownerId": user_id},
+                    {"creatorId": user_id},
+                    {"assigned_users": {"$in": [user_id]}},
+                ]
+            }
+            conditions.append(visibility)
+
+        final_query = {"$and": conditions} if len(conditions) > 1 else conditions[0]
+
+        cursor = service.tasks_collection.find(final_query, {"_id": 0})
         tasks = list(cursor)
 
         project_json = project.model_dump(mode="json")
@@ -617,17 +635,34 @@ def get_project_tasks(user_data, project_id):
             )
 
         # Basic filtering by project id (be lenient to current tasks schema)
-        query = {"$or": [{"project_id": project_id}, {"project": project_id}]}
+        # Basic filtering by project id (be lenient to current tasks schema)
+        project_match = {"$or": [{"project_id": project_id}, {"project": project_id}]}
+        conditions = [project_match]
+
+        # Restrict visibility for staff: creator, owner, or in assigned_users
+        role = str(user["role"]).lower()
+        user_id = str(user["user_id"])
+        if role == settings.role_staff:
+            visibility = {
+                "$or": [
+                    {"ownerId": user_id},
+                    {"creatorId": user_id},
+                    {"assigned_users": {"$in": [user_id]}},
+                ]
+            }
+            conditions.append(visibility)
 
         # Optional filters: assignee/status (kept simple)
         assigned_to = request.args.get("assigned_to")
         status = request.args.get("status")
         if assigned_to:
-            query["assigned_users"] = {"$in": [assigned_to]}
+            conditions.append({"assigned_users": {"$in": [assigned_to]}})
         if status:
-            query["status"] = status
+            conditions.append({"status": status})
 
-        cursor = service.tasks_collection.find(query, {"_id": 0})
+        final_query = {"$and": conditions} if len(conditions) > 1 else conditions[0]
+
+        cursor = service.tasks_collection.find(final_query, {"_id": 0})
         tasks = list(cursor)
 
         return jsonify({"success": True, "data": {"tasks": tasks}}), 200
