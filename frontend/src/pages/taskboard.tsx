@@ -173,7 +173,7 @@ React.useEffect(() => {
         setShowCreate(false);
         setNewTitle("");
         setNewDesc("");
-        setNewPriority("Low");
+        setNewPriority(1);
         setNewAssignees([]);
         setNewTags("");
         setNewProject(PROJECTS[0]);
@@ -196,15 +196,17 @@ React.useEffect(() => {
   function saveEdit() {
     if (!editDraft || isEditDisabled) return;
 
-    const basePayload: any = {
-      taskId: editDraft.taskId,
-      title: editDraft.title?.trim(),
-      description: editDraft.description?.trim(),
-      priority: editDraft.priority,
-      tags: editDraft.tags?.trim(),
-      project: editDraft.project,
-      due_date: editDueDate,
-    };
+        const basePayload: any = {
+          taskId: editDraft.taskId,
+          title: editDraft.title?.trim(),
+          description: editDraft.description?.trim(),
+          tags: editDraft.tags?.trim(),
+          project: editDraft.project,
+          // Preserve existing due_date if user didn't edit it
+          due_date: editDueDate || editDraft.due_date || "",
+          // Always include priority, coerced to number when possible
+          priority: Number.isNaN(Number(editDraft.priority)) ? editDraft.priority : Number(editDraft.priority),
+        };
     if (editDraft.creatorId === currentUserId) {
       basePayload.assigned_users = editAssignees;
     }
@@ -537,20 +539,20 @@ React.useEffect(() => {
               <div>
                 <Label>Priority</Label>
                 <Select
-  value={newPriority ? String(newPriority) : ""}
-  onValueChange={(v) => setNewPriority(Number(v))}
->
-  <SelectTrigger>
-    <SelectValue placeholder="Select priority" />
-  </SelectTrigger>
-  <SelectContent>
-    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-      <SelectItem key={n} value={String(n)}>
-        {n}
-      </SelectItem>
-    ))}
-  </SelectContent>
-</Select>
+                  value={newPriority ? String(newPriority) : ""}
+                  onValueChange={(v) => setNewPriority(Number(v))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label>Project</Label>
@@ -715,20 +717,22 @@ React.useEffect(() => {
               <div>
                 <Label>Priority</Label>
                 <Select
-  value={newPriority ? String(newPriority) : ""}
-  onValueChange={(v) => setNewPriority(Number(v))}
->
-  <SelectTrigger>
-    <SelectValue placeholder="Select priority" />
-  </SelectTrigger>
-  <SelectContent>
-    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-      <SelectItem key={n} value={String(n)}>
-        {n}
-      </SelectItem>
-    ))}
-  </SelectContent>
-</Select>
+                  value={typeof editDraft?.priority !== "undefined" ? String(editDraft.priority) : ""}
+                  onValueChange={(v) =>
+                    setEditDraft((d) => (d ? { ...d, priority: Number(v) } : d))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label>Project</Label>
