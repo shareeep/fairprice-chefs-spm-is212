@@ -6,8 +6,6 @@ from datetime import datetime
 import json
 import uuid
 import sys
-import os
-import jwt
 from connection import get_mongodb_connection
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -44,50 +42,6 @@ client, db, tasks, subtasks = get_mongodb_connection()
 
 # Initialize recurring tasks service
 recurring_service = initialize_recurring_service(tasks, socketio)
-
-# --- Minimal auth helpers (local) ---
-def _get_user_from_token(token: str):
-    try:
-        jwt_secret = os.getenv('SUPABASE_JWT_SECRET')
-        if not jwt_secret:
-            return None
-        payload = jwt.decode(
-            token,
-            jwt_secret,
-            algorithms=['HS256'],
-            audience='authenticated'
-        )
-        return {
-            "id": payload.get('sub'),
-            "email": payload.get('email'),
-            "role": payload.get('user_role'),
-            "username": payload.get('username'),
-            "team": payload.get('team'),
-            "department": payload.get('department')
-        }
-    except Exception:
-        return None
-
-def get_authenticated_user():
-    """
-    Extract and validate Bearer token from Authorization header.
-    Returns (user_dict, None) on success; (None, (json_response, status_code)) on failure.
-    """
-    auth_header = request.headers.get('Authorization')
-    if not auth_header:
-        return None, (jsonify({'error': 'Authorization header missing'}), 401)
-    if not auth_header.startswith('Bearer '):
-        return None, (jsonify({'error': 'Invalid authorization format. Use: Bearer <token>'}), 401)
-    token = auth_header.split(' ', 1)[1].strip()
-    if not token:
-        return None, (jsonify({'error': 'Token missing from authorization header'}), 401)
-    user = _get_user_from_token(token)
-    if not user:
-        return None, (jsonify({'error': 'Invalid or expired token'}), 401)
-    # Normalize id to str
-    if 'id' in user and user['id'] is not None:
-        user['id'] = str(user['id'])
-    return user, None
 
 #helper function to generate unique task idsss
 def generate_task_id():
@@ -243,53 +197,18 @@ def update_task_details():
         data = request.get_json()
         if "taskId" not in data:
             return jsonify({"error": "Missing taskId"}), 400
-
+            
         allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date']
         update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
             return jsonify({"error": "No valid fields given"}), 400
-
-        # Build query (supports either Mongo _id or our custom taskId)
         try:
             query = {"_id": ObjectId(data["taskId"])}
-        except Exception:
+        except:
             query = {"taskId": data["taskId"]}
-
-        # If client is attempting to update priority, enforce auth + ownership and validate range
-        if 'priority' in update_fields:
-            # Validate numeric and range 1–10
-            try:
-                prio_val = int(update_fields['priority'])
-            except (TypeError, ValueError):
-                return jsonify({"error": "priority must be an integer 1–10"}), 400
-            if prio_val < 1 or prio_val > 10:
-                return jsonify({"error": "priority must be between 1 and 10"}), 400
-
-            # Fetch task to check creator ownership
-            task_doc = tasks.find_one(query, {"creatorId": 1})
-            if not task_doc:
-                return jsonify({"error": "Task not found"}), 404
-
-            # Authenticate caller
-            user, error = get_authenticated_user()
-            if error:
-                return error
-
-            if str(user.get('id')) != str(task_doc.get('creatorId')):
-                # Not authorized to change priority: drop the field
-                update_fields.pop('priority', None)
-            else:
-                # Use validated integer
-                update_fields['priority'] = prio_val
-
-        # If nothing left to update, return forbidden if priority was the only attempted change
-        if not update_fields:
-            return jsonify({"error": "Only the task creator can change priority"}), 403
-
         result = tasks.update_one(query, {"$set": update_fields})
         if result.matched_count == 0:
             return jsonify({"error": "Task not found"}), 404
-
         emit_data = {"taskId": data["taskId"], **update_fields}
         socketio.emit("task_updated", emit_data)
         return jsonify({"message": "Task details updated successfully"})
