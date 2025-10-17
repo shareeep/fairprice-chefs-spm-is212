@@ -12,6 +12,8 @@ import Layout from "./components/Layout";
 import Users from "./pages/users"
 import NotFound from "./pages/NotFound"
 import "./index.css";
+import "react-toastify/dist/ReactToastify.css";
+import { io } from "socket.io-client";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>

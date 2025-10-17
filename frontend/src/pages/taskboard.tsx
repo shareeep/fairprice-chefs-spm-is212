@@ -207,8 +207,18 @@ React.useEffect(() => {
           // Always include priority, coerced to number when possible
           priority: Number.isNaN(Number(editDraft.priority)) ? editDraft.priority : Number(editDraft.priority),
         };
+    // Allow Managers to change main assignee if not an OWN project
+    if (
+      currentUserRole === "Manager" &&
+      editDraft.project &&
+      !/^OWN-/.test(editDraft.project) &&
+      editDraft.ownerId
+    ) {
+      basePayload.ownerId = editDraft.ownerId;
+    }
     if (editDraft.creatorId === currentUserId) {
-      basePayload.assigned_users = editAssignees;
+      const ownerToExclude = (editDraft.ownerId ?? selectedOwnerId);
+      basePayload.assigned_users = editAssignees.filter((u) => u !== ownerToExclude);
     }
 
     fetch("http://localhost:5702/update_task_details", {
@@ -747,13 +757,30 @@ React.useEffect(() => {
               </div>
             </div>
 
-            {editDraft?.creatorId === currentUserId && (
+            {currentUserRole === "Manager" && editDraft?.project && !/^OWN-/.test(editDraft.project) && (
+              <div>
+                <Label>Main Assignee</Label>
+                <Select
+                  value={editDraft?.ownerId ?? ""}
+                  onValueChange={(v) => setEditDraft((d) => (d ? { ...d, ownerId: v } : d))}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select owner" /></SelectTrigger>
+                  <SelectContent>
+                    {USERS.map((u) => (
+                      <SelectItem key={u.user_id} value={u.user_id}>{u.username} – {u.department}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {editDraft?.creatorId === currentUserId && editDraft?.project && !/^OWN-/.test(editDraft.project) && (
               <div>
                 <Label>Assigned Users</Label>
                 <UserMultiSelect
                   value={editAssignees}
                   onChange={setEditAssignees}
-                  options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                  options={USERS.filter(u => u.user_id !== (editDraft?.ownerId ?? selectedOwnerId)).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
                   placeholder="Search users…"
                 />
               </div>
