@@ -47,7 +47,7 @@ def get_user(user_id):
     try:
         response = (
             supabase.table("user_profiles")
-            .select("username, role, department, team")
+            .select("username, role, department, team,email")
             .eq("user_id", user_id)
             .execute()
         )

@@ -198,7 +198,7 @@ def update_task_details():
         if "taskId" not in data:
             return jsonify({"error": "Missing taskId"}), 400
             
-        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date']
+        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date', 'ownerId']
         update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
             return jsonify({"error": "No valid fields given"}), 400
