@@ -361,15 +361,15 @@ def watch_tasks():
 @app.route("/send_test_email")
 def send_test_email():
     try:
-        message = Mail(
-            from_email='mohamedfayaz.email@gmail.com',
+    message = Mail(
+    from_email='mohamedfayaz.email@gmail.com',
             to_emails='kusugaming@gmail.com',
-            subject='Sending with Twilio SendGrid is Fun',
+    subject='Sending with Twilio SendGrid is Fun',
             html_content='<strong>and easy to do anywhere, even with Python</strong>'
         )
         
-        sg = SendGridAPIClient(os.getenv('SENDGRID_API_KEY'))
-        response = sg.send(message)
+    sg = SendGridAPIClient(os.getenv('SENDGRID_API_KEY'))
+    response = sg.send(message)
         
         print(f"Status Code: {response.status_code}")
         print(f"Response Body: {response.body}")
@@ -381,7 +381,7 @@ def send_test_email():
             "message": "Email sent successfully"
         }), 200
         
-    except Exception as e:
+except Exception as e:
         print(f"Error sending email: {str(e)}")
         return jsonify({
             "status": "error",
