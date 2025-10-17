@@ -4,9 +4,11 @@ from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 from dotenv import load_dotenv
 from notificationapi_python_server_sdk import notificationapi
+from datetime import datetime
 import os
 import requests
 import asyncio
+import uuid
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -37,6 +39,30 @@ def health_check():
         "service": "notification-test-service"
     }), 200
 
+def insert_notification_to_db(user_ids, task_id, task_name, task_status, change_type, additional_info=None):
+    """
+    Insert notification record into notifications collection
+    """
+    try:
+        notification_doc = {
+            "notificationId": f"NOTIF-{uuid.uuid4().hex[:8].upper()}",
+            "users": user_ids,
+            "taskId": task_id,
+            "taskName": task_name,
+            "taskStatus": task_status,
+            "changeType": change_type,
+            "additionalInfo": additional_info or {},
+            "isRead": False,
+            "createdAt": datetime.utcnow(),
+            "updatedAt": datetime.utcnow()
+        }
+        
+        result = notifications.insert_one(notification_doc)
+        print(f"✅ Notification saved to DB: {result.inserted_id}")
+        return str(result.inserted_id)
+    except Exception as e:
+        print(f"❌ Error saving notification to DB: {str(e)}")
+        return None
 
 async def send_email_notification(email, username, subject, html_content, notification_type="task_update"):
     """
@@ -86,6 +112,7 @@ def watch_tasks():
                 creator_id = full_document.get('creatorId', '')
                 assigned_users = full_document.get('assigned_users', [])
                 title = full_document.get('title', '')
+                status = full_document.get('status', 'Unknown')  # ADDED THIS LINE
                 
                 
                 # Case 1: New document added
@@ -115,7 +142,25 @@ def watch_tasks():
                     owner_username = user_details.get(owner_id, {}).get('username', 'Unknown')
                     creator_username = user_details.get(creator_id, {}).get('username', 'Unknown')
                     assigned_usernames = [user_details.get(uid, {}).get('username', 'Unknown') for uid in assigned_users]
-                    
+
+                    # DB Insert
+                    insert_notification_to_db(
+                        user_ids=user_ids,
+                        task_id=task_id,
+                        task_name=title,
+                        task_status=status,
+                        change_type="new_task",
+                        additional_info={
+                            "owner_username": owner_username,
+                            "owner_id": owner_id,
+                            "creator_username": creator_username,
+                            "creator_id": creator_id,
+                            "assigned_usernames": assigned_usernames,
+                            "assigned_userid": assigned_users
+                        }
+                    )
+                    print(f"📝 New task notification saved to DB")
+
                     for user_id, details in user_details.items():
                         email = details.get('email')
                         username = details.get('username')
@@ -185,6 +230,26 @@ def watch_tasks():
                         creator_username = user_details.get(creator_id, {}).get('username', 'Unknown')
                         assigned_usernames = [user_details.get(uid, {}).get('username', 'Unknown') for uid in assigned_users]
                         
+                        # DB Insert
+                        insert_notification_to_db(
+                            user_ids=user_ids,
+                            task_id=task_id,
+                            task_name=title,
+                            task_status=new_status,
+                            change_type="status_change",
+                            additional_info={
+                                "old_status": old_status,
+                                "new_status": new_status,
+                                "owner_username": owner_username,
+                                "owner_id": owner_id,
+                                "creator_username": creator_username,
+                                "creator_id": creator_id,
+                                "assigned_usernames": assigned_usernames,
+                                "assigned_userid": assigned_users
+                            }
+                        )
+                        print(f"🔄 Status change notification saved to DB")
+                        
                         for user_id, details in user_details.items():
                             email = details.get('email')
                             username = details.get('username')
@@ -253,6 +318,26 @@ def watch_tasks():
                         new_owner_username = user_details.get(new_owner_id, {}).get('username', 'Unknown')
                         creator_username = user_details.get(creator_id, {}).get('username', 'Unknown')
                         assigned_usernames = [user_details.get(uid, {}).get('username', 'Unknown') for uid in assigned_users]
+                        
+                        # DB Insert
+                        insert_notification_to_db(
+                            user_ids=user_ids,
+                            task_id=task_id,
+                            task_name=title,
+                            task_status=status,
+                            change_type="owner_change",
+                            additional_info={
+                                "old_owner_username": old_owner_username,
+                                "old_owner_id": old_owner_id,
+                                "new_owner_username": new_owner_username,
+                                "new_owner_id": new_owner_id,
+                                "creator_username": creator_username,
+                                "creator_id": creator_id,
+                                "assigned_usernames": assigned_usernames,
+                                "assigned_userid": assigned_users
+                            }
+                        )
+                        print(f"👤 Owner change notification saved to DB")
                         
                         for user_id, details in user_details.items():
                             email = details.get('email')
@@ -328,6 +413,25 @@ def watch_tasks():
                         creator_username = user_details.get(creator_id, {}).get('username', 'Unknown')
                         assigned_usernames = [user_details.get(uid, {}).get('username', 'Unknown') for uid in assigned_users]
                         
+                        # DB Insert
+                        insert_notification_to_db(
+                            user_ids=user_ids,
+                            task_id=task_id,
+                            task_name=title,
+                            task_status=status,
+                            change_type="task_deleted",
+                            additional_info={
+                                "owner_username": owner_username,
+                                "owner_id": owner_id,
+                                "creator_username": creator_username,
+                                "creator_id": creator_id,
+                                "assigned_usernames": assigned_usernames,
+                                "assigned_userid": assigned_users,
+                                "status_at_deletion": status
+                            }
+                        )
+                        print(f"🗑️ Task deletion notification saved to DB")
+                        
                         # Send email to each affected user
                         for user_id, details in user_details.items():
                             email = details.get('email')
@@ -352,7 +456,6 @@ def watch_tasks():
                                 </html>
                                 """
                                 
-                                # Send via NotificationAPI
                                 asyncio.run(send_email_notification(
                                     email=email,
                                     username=username,
@@ -369,24 +472,25 @@ def watch_tasks():
     
     return True
 
-
+##EDIT SEPERATE THIS INTO TEST FILE
 @app.route("/send_test_email")
-async def send_test_email():
+def send_test_email():
     """
     Test endpoint for NotificationAPI
     """
     try:
-        response = await notificationapi.send({
+        # Use asyncio.run to handle the async call
+        response = asyncio.run(notificationapi.send({
             "type": "migration_test",
             "to": {
-                "id": "kusugaming@gmail.com",
+                "id": "kusugaming@gmail.com", #REPLACE WITH PRIVATE EMAIL
                 "email": "kusugaming@gmail.com"
             },
             "email": {
                 "subject": "Test Email from NotificationAPI",
                 "html": "<strong>This is a test email sent via NotificationAPI</strong>"
             }
-        })
+        }))
         
         return jsonify({
             "status": "success",
@@ -401,6 +505,6 @@ async def send_test_email():
         }), 500
 
 
-if __name__ == "__main__":
-    watch_tasks()
-    app.run(host="0.0.0.0", port=5952, debug=True)
+if __name__ == "__main__": 
+    # Run the Flask app
+    app.run(host="0.0.0.0", port=5952)
