@@ -2,17 +2,18 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { 
-  Home, 
-  FolderOpen, 
-  Kanban, 
-  Bell, 
-  Menu, 
+import {
+  Home,
+  FolderOpen,
+  Kanban,
+  Bell,
+  Menu,
   User,
   Settings,
   ChevronDown,
   ChartGantt,
-  LogOut
+  LogOut,
+  FileText
 } from "lucide-react";
 
 const Navigation = () => {
@@ -52,7 +53,7 @@ const Navigation = () => {
     },
     {
       name: "Projects",
-      path: "/projects", 
+      path: "/projects",
       icon: FolderOpen,
       description: "Manage and view projects"
     },
@@ -61,6 +62,13 @@ const Navigation = () => {
       path: "/board",
       icon: Kanban,
       description: "Kanban-style task management"
+    },
+    {
+      name: "Reports",
+      path: "/reports",
+      icon: FileText,
+      description: "Task performance reports",
+      roles: ["Manager", "HR"]
     }
   ];
 
@@ -120,26 +128,35 @@ const Navigation = () => {
 
             {/* Main Navigation Links */}
             <div className="hidden md:ml-8 md:flex md:space-x-1">
-              {navigationItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = isActivePage(item.path);
-                
-                return (
-                  <button
-                    key={item.name}
-                    onClick={() => handleNavigation(item.path)}
-                    className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                      isActive
-                        ? "bg-blue-50 text-blue-700 border border-blue-200"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                    }`}
-                    title={item.description}
-                  >
-                    <Icon className="w-4 h-4 mr-2" />
-                    {item.name}
-                  </button>
-                );
-              })}
+              {navigationItems
+                .filter((item) => {
+                  // Filter out Reports if user doesn't have required role
+                  if (item.roles) {
+                    const userRole = user?.role;
+                    return item.roles.includes(userRole || "");
+                  }
+                  return true;
+                })
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isActivePage(item.path);
+
+                  return (
+                    <button
+                      key={item.name}
+                      onClick={() => handleNavigation(item.path)}
+                      className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                        isActive
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                      }`}
+                      title={item.description}
+                    >
+                      <Icon className="w-4 h-4 mr-2" />
+                      {item.name}
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
@@ -230,28 +247,37 @@ const Navigation = () => {
       {isMobileMenuOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white">
           <div className="px-4 py-3 space-y-1">
-            {navigationItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = isActivePage(item.path);
-              
-              return (
-                <button
-                  key={item.name}
-                  onClick={() => {
-                    handleNavigation(item.path);
-                    setIsMobileMenuOpen(false); // Close menu after navigation
-                  }}
-                  className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-50 text-blue-700 border border-blue-200"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 mr-3" />
-                  {item.name}
-                </button>
-              );
-            })}
+            {navigationItems
+              .filter((item) => {
+                // Filter out Reports if user doesn't have required role
+                if (item.roles) {
+                  const userRole = user?.role;
+                  return item.roles.includes(userRole || "");
+                }
+                return true;
+              })
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = isActivePage(item.path);
+
+                return (
+                  <button
+                    key={item.name}
+                    onClick={() => {
+                      handleNavigation(item.path);
+                      setIsMobileMenuOpen(false); // Close menu after navigation
+                    }}
+                    className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-blue-50 text-blue-700 border border-blue-200"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 mr-3" />
+                    {item.name}
+                  </button>
+                );
+              })}
           </div>
         </div>
       )}
