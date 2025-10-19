@@ -51,8 +51,10 @@ export const ProjectDetailSkeleton: React.FC<ProjectDetailSkeletonProps> = ({ cl
         {/* Tasks Section Skeleton */}
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-            <div className="h-5 md:h-6 bg-slate-200 rounded w-16"></div>
-            <div className="h-10 bg-slate-200 rounded w-20 md:w-24"></div>
+            {/* View toggles skeleton (Card View / Timeline View) */}
+            <div className="h-10 bg-slate-200 rounded-md w-64"></div>
+            {/* Add Task button skeleton */}
+            <div className="h-10 bg-slate-200 rounded-md w-24"></div>
           </div>
 
           {/* Task cards skeleton */}

@@ -31,8 +31,10 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
     return (
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
-          <div className="w-24 h-9 bg-slate-200 rounded-md animate-pulse"></div>
+          {/* View toggles skeleton */}
+          <div className="h-10 bg-slate-200 rounded-md w-64 animate-pulse"></div>
+          {/* Add Task button skeleton */}
+          <div className="w-24 h-10 bg-slate-200 rounded-md animate-pulse"></div>
         </div>
         <div className="space-y-3 pb-6">
           {[1, 2, 3].map((i) => (
@@ -117,41 +119,41 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
 
   return (
     <div>
-      <div className="flex items-center justify-end gap-3 mb-4">
-        <button 
-          onClick={handleGoToTaskboard}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
-          title="Head on over to the tasks page to create your first task for this project">
-          <span className="mr-1">+</span>
-          Add Task 
-        </button>
-      </div>
-
       {/* Tabs for switching between Card View and Timeline View */}
       <Tabs defaultValue={'cards' as const} className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value={'cards' as const}>
-            <span className="flex items-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <rect x="3" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
-                <rect x="14" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
-                <rect x="3" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
-                <rect x="14" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
-              </svg>
-              Card View
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value={'timeline' as const}>
-            <span className="flex items-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <rect x="3" y="4" width="18" height="4" rx="1" strokeWidth="2"/>
-                <rect x="3" y="10" width="12" height="4" rx="1" strokeWidth="2"/>
-                <rect x="3" y="16" width="15" height="4" rx="1" strokeWidth="2"/>
-              </svg>
-              Timeline View
-            </span>
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <TabsList>
+            <TabsTrigger value={'cards' as const}>
+              <span className="flex items-center gap-2">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
+                  <rect x="14" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
+                  <rect x="14" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
+                </svg>
+                Card View
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value={'timeline' as const}>
+              <span className="flex items-center gap-2">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="4" rx="1" strokeWidth="2"/>
+                  <rect x="3" y="10" width="12" height="4" rx="1" strokeWidth="2"/>
+                  <rect x="3" y="16" width="15" height="4" rx="1" strokeWidth="2"/>
+                </svg>
+                Timeline View
+              </span>
+            </TabsTrigger>
+          </TabsList>
+          
+          <button 
+            onClick={handleGoToTaskboard}
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
+            title="Head on over to the tasks page to create your first task for this project">
+            <span className="mr-1">+</span>
+            Add Task 
+          </button>
+        </div>
 
         <TabsContents>
           <TabsContent value={'cards' as const}>

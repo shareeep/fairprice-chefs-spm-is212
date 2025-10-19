@@ -101,7 +101,6 @@ export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({
       ? parseInt(task.priority, 10) 
       : task.priority;
     const displayName = getTaskDisplayName(task);
-    const isRecurring = isRecurringTask(task);
 
     return (
       <div 
@@ -139,18 +138,6 @@ export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({
         >
           {displayName}
         </span>
-        
-        {/* Spacer to fill remaining width - this makes the entire bar hoverable */}
-        <span className="flex-1" />
-        
-        {/* Recurring indicator - very compact */}
-        {isRecurring && (
-          <span 
-            className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-1.5 py-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            ↻
-          </span>
-        )}
       </div>
     );
   };
