@@ -135,22 +135,26 @@ export function createGanttStatus(task: Task): GanttStatus {
  * 
  * Filter tasks to show only those assigned to the current user.
  * A task is included if:
- * 1. User is the task owner (ownerId matches currentUserId), OR
- * 2. User is in the assigned_users array
+ * 1. User is the task creator (creatorId matches currentUserId), OR
+ * 2. User is the task owner/main assignee (ownerId matches currentUserId), OR
+ * 3. User is in the assigned_users array
  * 
- * This matches the backend query logic in tasks.py:
- * query = {"$or": [{"ownerId": ownerId}, {"assigned_users": {"$in": [ownerId]}}]}
+ * This matches the backend query logic in projects/routes/projects.py:
+ * {"$or": [{"creatorId": user_id}, {"ownerId": user_id}, {"assigned_users": {"$in": [user_id]}}]}
  */
 export function filterUserTasks(tasks: Task[], currentUserId: string): Task[] {
   return tasks.filter(task => {
-    // Check if user is the owner
+    // Check if user is the creator
+    const isCreator = task.creatorId === currentUserId;
+    
+    // Check if user is the owner (main assignee)
     const isOwner = task.ownerId === currentUserId;
     
     // Check if user is in assigned_users array
     const isAssigned = task.assigned_users?.includes(currentUserId) ?? false;
     
-    // Include task if user is either owner OR assigned
-    return isOwner || isAssigned;
+    // Include task if user is creator, owner, OR assigned
+    return isCreator || isOwner || isAssigned;
   });
 }
 

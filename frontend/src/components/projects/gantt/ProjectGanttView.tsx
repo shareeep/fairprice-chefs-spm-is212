@@ -59,8 +59,8 @@ export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({
    * 🔍 TASK FILTERING LOGIC
    * 
    * Convert tasks to GanttFeatures, applying user filter.
-   * Only tasks where current user is owner OR in assigned_users array will be shown.
-   * This is handled in the tasksToGanttFeatures utility function.
+   * Only tasks where current user is creator, owner, OR in assigned_users array will be shown.
+   * This matches the backend filtering logic for staff users.
    */
   const ganttFeatures = React.useMemo(() => {
     if (!tasks || tasks.length === 0) return [];
@@ -71,8 +71,9 @@ export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({
   const userTasks = React.useMemo(() => {
     if (!tasks || tasks.length === 0) return [];
     
-    // 🔍 Filter for current user
+    // 🔍 Filter for current user (creator, owner, or assigned)
     return tasks.filter(task => 
+      task.creatorId === currentUserId ||
       task.ownerId === currentUserId || 
       task.assigned_users?.includes(currentUserId)
     );
