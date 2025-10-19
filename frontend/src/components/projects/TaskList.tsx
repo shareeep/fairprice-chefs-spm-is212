@@ -12,14 +12,16 @@ import {
   TabsContent 
 } from '@/components/ui/shadcn-io/tabs';
 import { ProjectGanttView } from './gantt/ProjectGanttView';
+import { TeamWorkloadCalendarContainer } from './calendar/TeamWorkloadCalendarContainer';
 
 interface TaskListProps {
   tasks?: Task[];
   isLoading?: boolean;
   onCreateTask?: () => void; // Made optional since we're not using it
+  projectId?: string; // For workload calendar
 }
 
-export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) => {
+export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId }) => {
   const navigate = useNavigate();
 
   const handleGoToTaskboard = () => {
@@ -119,7 +121,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
 
   return (
     <div>
-      {/* Tabs for switching between Card View and Timeline View */}
+      {/* Tabs for switching between Card View, Timeline View, and Workload Calendar */}
       <Tabs defaultValue={'cards' as const} className="w-full">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <TabsList>
@@ -144,6 +146,17 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
                 Timeline View
               </span>
             </TabsTrigger>
+            <TabsTrigger value={'calendar' as const}>
+              <span className="flex items-center gap-2">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="18" rx="2" strokeWidth="2"/>
+                  <line x1="3" y1="9" x2="21" y2="9" strokeWidth="2"/>
+                  <line x1="9" y1="4" x2="9" y2="9" strokeWidth="2"/>
+                  <line x1="15" y1="4" x2="15" y2="9" strokeWidth="2"/>
+                </svg>
+                Workload Calendar
+              </span>
+            </TabsTrigger>
           </TabsList>
           
           <button 
@@ -162,6 +175,16 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
 
           <TabsContent value={'timeline' as const}>
             <ProjectGanttView tasks={tasks} />
+          </TabsContent>
+
+          <TabsContent value={'calendar' as const}>
+            {projectId ? (
+              <TeamWorkloadCalendarContainer projectId={projectId} />
+            ) : (
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-8 text-center">
+                <p className="text-slate-600">Project ID is required to view workload calendar</p>
+              </div>
+            )}
           </TabsContent>
         </TabsContents>
       </Tabs>

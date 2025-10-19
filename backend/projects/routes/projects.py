@@ -1005,3 +1005,88 @@ def service_verify_single_personal_project(user_id):
             ),
             500,
         )
+
+
+@projects_bp.get("/<project_id>/calendar-workload")
+@require_any_role(["hr", "manager", "staff"])
+def get_project_workload_calendar(user_data, project_id):
+    """
+    Get workload calendar data showing task counts per user per date.
+    Includes project tasks, subtasks, and recurring tasks.
+    
+    Query params:
+      - start_date: Start date in ISO format (YYYY-MM-DD) - optional
+      - end_date: End date in ISO format (YYYY-MM-DD) - optional
+    If dates not provided, defaults to current month +/- 6 months
+    """
+    try:
+        from datetime import datetime, timedelta
+        
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
+        
+        # Get date range from query params or use defaults
+        start_date = request.args.get("start_date")
+        end_date = request.args.get("end_date")
+        
+        if not start_date or not end_date:
+            # Default to 6 months before and after current date
+            now = datetime.now()
+            start = now - timedelta(days=180)
+            end = now + timedelta(days=180)
+            start_date = start.strftime("%Y-%m-%d")
+            end_date = end.strftime("%Y-%m-%d")
+        
+        service = ProjectService()
+        calendar_data = service.get_project_calendar_data(
+            project_id=project_id,
+            user_id=user["user_id"],
+            user_role=user["role"],
+            start_date=start_date,
+            end_date=end_date
+        )
+        
+        # Transform to frontend-expected format
+        team_members = []
+        for member in calendar_data["members"]:
+            team_members.append({
+                "user_id": member["user_id"],
+                "user_name": member["user_name"]
+            })
+        
+        # Flatten calendar_data to task_counts list
+        task_counts = []
+        for date, users in calendar_data["calendar_data"].items():
+            for user_id, count in users.items():
+                # Get user name from members
+                user_name = next(
+                    (m["user_name"] for m in calendar_data["members"] if m["user_id"] == user_id),
+                    f"User {user_id}"
+                )
+                task_counts.append({
+                    "user_id": user_id,
+                    "user_name": user_name,
+                    "count": count,
+                    "date": date
+                })
+        
+        response_data = {
+            "team_members": team_members,
+            "task_counts": task_counts
+        }
+        
+        return jsonify({"success": True, "data": response_data}), 200
+        
+    except ValueError as e:
+        return jsonify({"error": {"code": "VALIDATION_ERROR", "message": str(e)}}), 400
+    except Exception as e:
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": f"Failed to get calendar data: {str(e)}",
+                    }
+                }
+            ),
+            500,
+        )
