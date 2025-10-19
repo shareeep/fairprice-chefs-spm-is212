@@ -4,6 +4,14 @@ import type { Task } from '@/types/project';
 import { getTaskStatusColor, formatTaskStatus, getTaskPriorityColor } from '@/utils/projectUtils';
 import { AssignedUsers } from './AssignedUsers';
 import { formatDateDMY } from '@/lib/utils';
+import { 
+  Tabs, 
+  TabsList, 
+  TabsTrigger, 
+  TabsContents, 
+  TabsContent 
+} from '@/components/ui/shadcn-io/tabs';
+import { ProjectGanttView } from './gantt/ProjectGanttView';
 
 interface TaskListProps {
   tasks?: Task[];
@@ -66,10 +74,50 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
     );
   }
 
+  // Render card view (existing implementation)
+  const renderCardView = () => (
+    <div className="space-y-3 pb-6">
+      {tasks.map((task) => (
+        <div key={task.taskId} className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col">
+            <div className="flex-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+                <h3 className="font-medium text-slate-900 flex-1">{task.title}</h3>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTaskStatusColor(task.status)}`}>
+                    {formatTaskStatus(task.status)}
+                  </span>
+                  <span
+                    className={`inline-flex items-center justify-center w-9 h-5 rounded-full border text-[10px] font-medium ${getTaskPriorityColor(task.priority)}`}
+                    title="Task Priority"
+                  >
+                    {String(task.priority)}
+                  </span>
+                </div>
+              </div>
+              <p className="text-sm text-slate-600 mb-3">{task.description}</p>
+              <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs text-slate-500">
+                {task.assigned_users && task.assigned_users.length > 0 && (
+                  <AssignedUsers userIds={task.assigned_users} />
+                )}
+                {task.due_date && (
+                  <span>Due: {formatDateDMY(task.due_date)}</span>
+                )}
+                <span>Created: {formatDateDMY((task.datetime_created as string) || (task.created_date as string))}</span>
+                {task.tags && (
+                  <span className="text-blue-600">Tags: {task.tags}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-        <h2 className="text-lg font-semibold text-slate-900">Tasks</h2>
+      <div className="flex items-center justify-end gap-3 mb-4">
         <button 
           onClick={handleGoToTaskboard}
           className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm w-fit"
@@ -79,43 +127,42 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false }) 
         </button>
       </div>
 
-      <div className="space-y-3 pb-6">
-        {tasks.map((task) => (
-          <div key={task.taskId} className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
-            <div className="flex flex-col">
-              <div className="flex-1">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
-                  <h3 className="font-medium text-slate-900 flex-1">{task.title}</h3>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTaskStatusColor(task.status)}`}>
-                      {formatTaskStatus(task.status)}
-                    </span>
-                    <span
-                      className={`inline-flex items-center justify-center w-9 h-5 rounded-full border text-[10px] font-medium ${getTaskPriorityColor(task.priority)}`}
-                      title="Task Priority"
-                    >
-                      {String(task.priority)}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-sm text-slate-600 mb-3">{task.description}</p>
-                <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs text-slate-500">
-                  {task.assigned_users && task.assigned_users.length > 0 && (
-                    <AssignedUsers userIds={task.assigned_users} />
-                  )}
-                  {task.due_date && (
-                    <span>Due: {formatDateDMY(task.due_date)}</span>
-                  )}
-                  <span>Created: {formatDateDMY((task.datetime_created as string) || (task.created_date as string))}</span>
-                  {task.tags && (
-                    <span className="text-blue-600">Tags: {task.tags}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Tabs for switching between Card View and Timeline View */}
+      <Tabs defaultValue={'cards' as const} className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value={'cards' as const}>
+            <span className="flex items-center gap-2">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
+                <rect x="14" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
+                <rect x="3" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
+                <rect x="14" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
+              </svg>
+              Card View
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value={'timeline' as const}>
+            <span className="flex items-center gap-2">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="4" rx="1" strokeWidth="2"/>
+                <rect x="3" y="10" width="12" height="4" rx="1" strokeWidth="2"/>
+                <rect x="3" y="16" width="15" height="4" rx="1" strokeWidth="2"/>
+              </svg>
+              Timeline View
+            </span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContents>
+          <TabsContent value={'cards' as const}>
+            {renderCardView()}
+          </TabsContent>
+
+          <TabsContent value={'timeline' as const}>
+            <ProjectGanttView tasks={tasks} />
+          </TabsContent>
+        </TabsContents>
+      </Tabs>
     </div>
   );
 };
