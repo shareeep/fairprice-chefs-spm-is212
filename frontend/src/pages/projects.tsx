@@ -10,6 +10,7 @@ import { ProjectStats } from '@/components/projects/ProjectStats';
 import { TaskList } from '@/components/projects/TaskList';
 import { ProjectDetailSkeleton, ProjectSidebarSkeleton } from '@/components/projects/ProjectDetailSkeleton';
 import { Card } from '@/components/ui/card';
+import { UserName } from '@/components/projects/UserName';
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -353,7 +354,7 @@ export default function Projects() {
                       </span>
                       <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs lg:text-sm text-slate-600">
                         <span>
-                          Owner: <span className="font-medium">{selectedProject.owner_name}</span>
+                          Owner: <UserName userId={selectedProject.owner_id} className="font-medium" />
                         </span>
                         <span>
                           Created: {new Date(selectedProject.created_date).toLocaleDateString()}

@@ -13,13 +13,13 @@ import {
 import { getDaysInMonth, getDay } from 'date-fns';
 
 export interface TeamMember {
-  userId: number;
+  userId: string;
   userName: string;
   color: string;
 }
 
 export interface TaskCount {
-  userId: number;
+  userId: string;
   userName: string;
   count: number;
   color: string;
