@@ -126,7 +126,7 @@ function MotionHighlight<T extends string>({
   } = props;
 
   const localRef = React.useRef<HTMLDivElement>(null);
-  React.useImperativeHandle(ref, () => localRef.current as HTMLDivElement);
+  React.useImperativeHandle(ref as React.Ref<HTMLDivElement> | undefined, () => localRef.current as HTMLDivElement);
 
   const [activeValue, setActiveValue] = React.useState<T | null>(
     value ?? defaultValue ?? null,
@@ -299,9 +299,9 @@ function MotionHighlight<T extends string>({
               React.Children.map(children, (child, index) => (
                 <MotionHighlightItem
                   key={index}
-                  className={props?.itemsClassName}
+                  className={(props as UncontrolledParentModeMotionHighlightProps<T> | UncontrolledChildrenModeMotionHighlightProps<T>)?.itemsClassName}
                 >
-                  {child}
+                  {React.isValidElement(child) ? child : <span>{child}</span>}
                 </MotionHighlightItem>
               )),
             )
@@ -388,7 +388,7 @@ function MotionHighlightItem({
   const itemTransition = transition ?? contextTransition;
 
   const localRef = React.useRef<HTMLDivElement>(null);
-  React.useImperativeHandle(ref, () => localRef.current as HTMLDivElement);
+  React.useImperativeHandle(ref as React.Ref<HTMLDivElement> | undefined, () => localRef.current as HTMLDivElement);
 
   React.useEffect(() => {
     if (mode !== 'parent') return;
