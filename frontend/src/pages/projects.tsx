@@ -388,6 +388,7 @@ export default function Projects() {
                   tasks={selectedProject.tasks}
                   isLoading={loadingDetails}
                   onCreateTask={createDemoTask}
+                  projectId={selectedProject.project_id}
                 />
               </div>
             </div>

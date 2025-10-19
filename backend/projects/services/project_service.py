@@ -666,3 +666,132 @@ class ProjectService:
         """
         docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}))
         return len(docs) == 1
+
+    def get_project_calendar_data(
+        self, project_id: str, user_id: str, user_role: str, start_date: str, end_date: str
+    ) -> dict:
+        """
+        Get calendar data showing task counts per user per date for a project.
+        Includes project tasks, subtasks, and recurring tasks.
+        
+        Args:
+            project_id: The project ID
+            user_id: The requesting user's ID
+            user_role: The requesting user's role
+            start_date: Start date in ISO format (YYYY-MM-DD)
+            end_date: End date in ISO format (YYYY-MM-DD)
+            
+        Returns:
+            dict: Calendar data with user task counts per date
+        """
+        # Verify project access
+        project = self.get_project_by_id(project_id, user_id, user_role)
+        if not project:
+            raise ValueError("Project not found or access denied")
+
+        # Get all project members including owner
+        members = {}
+        
+        # Add owner
+        members[project.owner_id] = {
+            "user_id": project.owner_id,
+            "user_name": project.owner_name,
+            "role": "owner"
+        }
+        
+        # Add members
+        for member in project.members:
+            members[member.user_id] = {
+                "user_id": member.user_id,
+                "user_name": member.user_name,
+                "role": member.role
+            }
+        
+        # IMPORTANT: Add the current user if they're not already in members
+        # This ensures the viewing user sees their own tasks even if they haven't been 
+        # explicitly added as a member yet (they have access to view, so show their tasks)
+        if user_id not in members:
+            members[user_id] = {
+                "user_id": user_id,
+                "user_name": f"You (User {user_id})",  # TODO: fetch real name from user service
+                "role": user_role
+            }
+
+        # Build query for tasks in date range
+        from datetime import datetime
+        
+        try:
+            start_dt = datetime.fromisoformat(start_date.replace('Z', '+00:00'))
+            end_dt = datetime.fromisoformat(end_date.replace('Z', '+00:00'))
+        except (ValueError, AttributeError):
+            raise ValueError("Invalid date format. Use ISO format (YYYY-MM-DD)")
+
+        # Query tasks for this project
+        project_match = {"$or": [{"project_id": project_id}, {"project": project_id}]}
+        
+        # Query all tasks (tasks collection includes subtasks and recurring instances)
+        all_tasks = list(self.tasks_collection.find(project_match, {"_id": 0}))
+
+        # Aggregate task counts by user and date
+        calendar_data = {}  # date -> user_id -> count
+        
+        for task in all_tasks:
+            # Parse due date - handle multiple formats
+            due_date = task.get("due_date")
+            if not due_date:
+                continue
+            
+            # Convert due date to datetime
+            task_date = None
+            if isinstance(due_date, datetime):
+                task_date = due_date
+            elif isinstance(due_date, str):
+                # Try different date formats
+                for fmt in ["%Y-%m-%d", "%d-%m-%Y", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S.%fZ"]:
+                    try:
+                        task_date = datetime.strptime(due_date.split('T')[0] if 'T' in due_date else due_date, fmt.split('T')[0])
+                        break
+                    except (ValueError, AttributeError):
+                        continue
+            
+            if not task_date:
+                continue
+            
+            # Check if date is in range
+            if not (start_dt.date() <= task_date.date() <= end_dt.date()):
+                continue
+            
+            # Get assigned users
+            assigned_users = task.get("assigned_users", [])
+            if isinstance(assigned_users, str):
+                assigned_users = [assigned_users]
+            
+            # Count task for each assigned user
+            date_key = task_date.strftime("%Y-%m-%d")
+            if date_key not in calendar_data:
+                calendar_data[date_key] = {}
+            
+            for assigned_user_id in assigned_users:
+                # Add user to members if not already there (they have tasks assigned)
+                if assigned_user_id not in members:
+                    members[assigned_user_id] = {
+                        "user_id": assigned_user_id,
+                        "user_name": f"User {assigned_user_id}",  # TODO: fetch real name
+                        "role": "contributor"  # Not formally a member but has tasks
+                    }
+                
+                if assigned_user_id not in calendar_data[date_key]:
+                    calendar_data[date_key][assigned_user_id] = 0
+                calendar_data[date_key][assigned_user_id] += 1
+
+        # Format response
+        result = {
+            "project_id": project_id,
+            "project_name": project.name,
+            "start_date": start_date,
+            "end_date": end_date,
+            "members": list(members.values()),
+            "calendar_data": calendar_data
+        }
+
+        return result
