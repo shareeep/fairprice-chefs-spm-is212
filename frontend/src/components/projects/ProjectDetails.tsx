@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getMemberCount } from "@/utils/projectUtils";
+import { UserName } from "./UserName";
 
 // Types (duplicated for now - we'll clean this up later)
 interface Task {
@@ -112,7 +113,7 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
                   {formatStatus(project.status)}
                 </span>
                 <span className="text-sm text-slate-600">
-                  Owner: <span className="font-medium">{project.owner_name}</span>
+                  Owner: <UserName userId={String(project.owner_id)} className="font-medium" />
                 </span>
                 <span className="text-sm text-slate-600">
                   Created: {new Date(project.created_date).toLocaleDateString()}

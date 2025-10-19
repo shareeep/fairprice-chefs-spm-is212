@@ -104,7 +104,7 @@ export const useUserNames = (userIds: string[]) => {
   const { getUsersByIds } = useUserService();
 
   // Create a stable key for the dependency array
-  const userIdsKey = userIds.join(',');
+  const userIdsKey = userIds.sort().join(',');
 
   useEffect(() => {
     if (userIds.length === 0) {
@@ -136,7 +136,9 @@ export const useUserNames = (userIds: string[]) => {
     };
 
     fetchUsers();
-  }, [userIdsKey, getUsersByIds, userIds]); // Re-run when userIds change
+    // Only depend on userIdsKey (stable string) to prevent infinite loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userIdsKey]);
 
   return { userNames, loading };
 };

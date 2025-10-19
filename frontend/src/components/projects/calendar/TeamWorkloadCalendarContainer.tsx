@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { TeamWorkloadCalendar, type WorkloadData } from './TeamWorkloadCalendar';
 import { supabase } from '@/lib/supabase';
 import { getServiceUrl } from '@/services/apiRoutes';
+import { useUserService } from '@/hooks/useUserService';
 
 interface TeamWorkloadCalendarContainerProps {
   projectId: string;
@@ -27,6 +28,7 @@ export const TeamWorkloadCalendarContainer: React.FC<TeamWorkloadCalendarContain
   const [workloadData, setWorkloadData] = useState<WorkloadData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { getUsersByIds } = useUserService();
 
   useEffect(() => {
     const fetchWorkloadData = async () => {
@@ -62,37 +64,54 @@ export const TeamWorkloadCalendarContainer: React.FC<TeamWorkloadCalendarContain
         const json = await response.json();
         
         if (json.success && json.data) {
-          // Assign colors to team members
+          // Extract unique user IDs from team members and task counts
+          const userIds = Array.from(new Set([
+            ...json.data.team_members.map((m: { user_id: string }) => String(m.user_id)),
+            ...json.data.task_counts.map((t: { user_id: string }) => String(t.user_id))
+          ]));
+
+          // Fetch actual usernames from user service
+          const usersMap = await getUsersByIds(userIds);
+
+          // Assign colors to team members and use fetched usernames
           const teamMembersWithColors = json.data.team_members.map(
-            (member: { user_id: number; user_name: string }, index: number) => ({
-              userId: member.user_id,
-              userName: member.user_name,
-              color: COLOR_PALETTE[index % COLOR_PALETTE.length],
-            })
+            (member: { user_id: string; user_name?: string }, index: number) => {
+              const userId = String(member.user_id);
+              const userProfile = usersMap.get(userId);
+              return {
+                userId,
+                userName: userProfile?.username || member.user_name || userId,
+                color: COLOR_PALETTE[index % COLOR_PALETTE.length],
+              };
+            }
           );
 
           // Create a color map for quick lookup
           const colorMap = new Map(
-            teamMembersWithColors.map((member: { userId: number; color: string }) => [
+            teamMembersWithColors.map((member: { userId: string; color: string }) => [
               member.userId,
               member.color,
             ])
           );
 
-          // Add colors to task counts
+          // Add colors to task counts and use fetched usernames
           const taskCountsWithColors = json.data.task_counts.map(
             (taskCount: {
-              user_id: number;
-              user_name: string;
+              user_id: string;
+              user_name?: string;
               count: number;
               date: string;
-            }) => ({
-              userId: taskCount.user_id,
-              userName: taskCount.user_name,
-              count: taskCount.count,
-              color: colorMap.get(taskCount.user_id) || COLOR_PALETTE[0],
-              date: taskCount.date,
-            })
+            }) => {
+              const userId = String(taskCount.user_id);
+              const userProfile = usersMap.get(userId);
+              return {
+                userId,
+                userName: userProfile?.username || taskCount.user_name || userId,
+                count: taskCount.count,
+                color: colorMap.get(userId) || COLOR_PALETTE[0],
+                date: taskCount.date,
+              };
+            }
           );
 
           setWorkloadData({
@@ -113,7 +132,8 @@ export const TeamWorkloadCalendarContainer: React.FC<TeamWorkloadCalendarContain
     };
 
     fetchWorkloadData();
-  }, [projectId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]); // Only depend on projectId to prevent infinite loops
 
   if (isLoading) {
     return (
