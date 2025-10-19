@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { projectsApi } from "@/services/projectsApi";
 import { getUserReport } from "@/services/reportsApi";
-import type { Project, Task } from "@/types/project";
+import type { Project, Task, ProjectMember } from "@/types/project";
 import type { ReportMetrics, UserReportResponse } from "@/types/report";
 import {
   calculateMetrics,
@@ -20,6 +20,8 @@ import {
 } from "@/utils/reportUtils";
 import { useUserNames } from "@/hooks/useUserService";
 import { Search, Users, ArrowLeft } from "lucide-react";
+import { toPng } from 'html-to-image';
+import jsPDF from 'jspdf';
 
 /**
  * Task Performance Reports Page
@@ -51,6 +53,7 @@ export default function ReportsPage() {
 
   // UI state
   const [error, setError] = React.useState<string | null>(null);
+  const [exporting, setExporting] = React.useState<boolean>(false);
 
   // Load projects on mount
   React.useEffect(() => {
@@ -82,16 +85,37 @@ export default function ReportsPage() {
   }, [projectSearch, projects]);
 
   // Prepare member IDs for name resolution
-  const memberIds = React.useMemo(() => {
-    if (!selectedProject) return [] as string[];
-    const m = selectedProject.members as any[];
-    if (!Array.isArray(m) || m.length === 0) return [];
-    // members can be array of strings (user_id) or objects { user_id, user_name, ... }
-    return typeof m[0] === "string" ? (m as string[]) : (m as any[]).map((x) => x.user_id);
+  const memberIds = React.useMemo<string[]>(() => {
+    if (!selectedProject) return [];
+    const members = selectedProject.members as Project["members"];
+    if (!Array.isArray(members) || members.length === 0) return [];
+    return typeof members[0] === "string"
+      ? (members as string[])
+      : (members as ProjectMember[]).map((x) => x.user_id);
   }, [selectedProject]);
 
   // Resolve user names for current project's members
   const { userNames } = useUserNames(memberIds);
+
+  // Normalize members to a consistent shape for rendering
+  const normalizedMembers = React.useMemo(
+    () =>
+      memberIds.map((id) => {
+        // Try to find a ProjectMember entry if available to get role hint
+        let role: ProjectMember["role"] | "staff" = "staff";
+        const members = selectedProject?.members as Project["members"] | undefined;
+        if (members && Array.isArray(members) && members.length > 0 && typeof members[0] !== "string") {
+          const found = (members as ProjectMember[]).find((m) => m.user_id === id);
+          if (found?.role) role = found.role;
+        }
+        return {
+          user_id: id,
+          user_name: userNames.get(id) || id,
+          role,
+        };
+      }),
+    [memberIds, selectedProject, userNames]
+  );
 
   // Handle project selection
   const handleProjectSelect = (project: Project) => {
@@ -144,9 +168,74 @@ export default function ReportsPage() {
     setError(null);
   };
 
-  const handleExportPdf = () => {
-    window.print();
-  };
+  const handleExportPdf = async () => {
+    setError(null);
+    setExporting(true);
+
+    const reportElement = document.querySelector('.report-container') as HTMLElement | null;
+    if (!reportElement) {
+        setError("Report content not found.");
+        setExporting(false);
+        return;
+    }
+
+    try {
+        console.log("[Export] Starting PDF generation with html-to-image...");
+        const dataUrl = await toPng(reportElement, {
+            quality: 0.98,
+            pixelRatio: 2,
+            
+        });
+        console.log("[Export] Image data URL created successfully.");
+
+        const safe = (s?: string) =>
+            (s || "")
+                .toString()
+                .trim()
+                .replace(/\s+/g, "_")
+                .replace(/[^\w.-]/g, "");
+        const filename = `task-report_${safe(selectedUserName || selectedUserId || "user")}_${safe(
+            selectedProject?.name || "project"
+        )}_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'mm',
+            format: 'a4',
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const imgProps = pdf.getImageProperties(dataUrl);
+        const imgWidth = imgProps.width;
+        const imgHeight = imgProps.height;
+        const ratio = imgWidth / imgHeight;
+
+        let finalImgWidth = pdfWidth - 20; // with margin
+        let finalImgHeight = finalImgWidth / ratio;
+
+        // If the image is too tall for the page, we'll scale it down
+        // and adjust the width accordingly
+        if (finalImgHeight > pdfHeight - 20) {
+            finalImgHeight = pdfHeight - 20; // with margin
+            finalImgWidth = finalImgHeight * ratio;
+        }
+
+        const x = (pdfWidth - finalImgWidth) / 2;
+        const y = 10; // 10mm margin from top
+
+        pdf.addImage(dataUrl, 'PNG', x, y, finalImgWidth, finalImgHeight);
+        pdf.save(filename);
+        console.log(`[Export] PDF "${filename}" saved.`);
+
+    } catch (e: unknown) {
+        const error = e as Error;
+        console.error("[Export] PDF export failed", error);
+        setError(`Failed to export PDF: ${error.message}`);
+    } finally {
+        setExporting(false);
+    }
+};
 
   const roleText = (user?.role || "").toString();
 
@@ -220,7 +309,7 @@ export default function ReportsPage() {
               >
                 <CardHeader>
                   <CardTitle className="text-lg">{project.name}</CardTitle>
-                  <Badge variant={project.status === 'active' ? 'default' : 'secondary'}>
+                  <Badge variant={project.status === 'active' ? 'info' : project.status === 'completed' ? 'success' : 'secondary'}>
                     {project.status}
                   </Badge>
                 </CardHeader>
@@ -230,7 +319,6 @@ export default function ReportsPage() {
                   </p>
                   <div className="flex justify-between text-xs text-slate-500">
                     <span>{project.members?.length || 0} members</span>
-                    <span>{project.status}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -274,35 +362,27 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {selectedProject.members?.map((m) => {
-                  const memberId = typeof m === "string" ? m : m.user_id;
-                  const memberRole = typeof m === "string" ? "staff" : String(m.role || "staff");
-                  const memberName =
-                    userNames.get(memberId) ||
-                    (typeof m === "string" ? memberId : (m.user_name || memberId));
-
-                  return (
-                    <Card
-                      key={memberId}
-                      className="cursor-pointer hover:shadow-md transition-shadow"
-                      onClick={() => handleUserSelect(memberId)}
-                    >
-                      <CardContent className="pt-6">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center">
-                            <Users className="h-5 w-5 text-slate-600" />
-                          </div>
-                          <div>
-                            <div className="font-medium">{memberName}</div>
-                            <div className="text-sm text-slate-500">
-                              {memberId} • {memberRole}
-                            </div>
+                {normalizedMembers.map((member) => (
+                  <Card
+                    key={member.user_id}
+                    className="cursor-pointer hover:shadow-md transition-shadow"
+                    onClick={() => handleUserSelect(member.user_id)}
+                  >
+                    <CardContent className="pt-6">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center">
+                          <Users className="h-5 w-5 text-slate-600" />
+                        </div>
+                        <div>
+                          <div className="font-medium">{member.user_name}</div>
+                          <div className="text-sm text-slate-500">
+                            {member.user_id} • {member.role}
                           </div>
                         </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
 
               {(!selectedProject.members || selectedProject.members.length === 0) && (
@@ -339,12 +419,24 @@ export default function ReportsPage() {
             </div>
             <div className="flex gap-2">
               <Button
-                className="export-button"
+                className="export-button transition-all hover:opacity-90 active:scale-95 disabled:opacity-60"
                 onClick={handleExportPdf}
-                disabled={!metrics || tasks.length === 0}
+                disabled={exporting || !metrics || tasks.length === 0}
+                aria-busy={exporting}
+                title={exporting ? "Exporting..." : "Export report to PDF"}
                 variant="default"
               >
-                Export to PDF
+                {exporting ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    Exporting...
+                  </span>
+                ) : (
+                  "Export to PDF"
+                )}
               </Button>
             </div>
           </div>
