@@ -1,33 +1,11 @@
 'use client';
 
+
 import * as React from 'react';
 import { motion, type Transition, type HTMLMotionProps } from 'motion/react';
-
 import { cn } from '@/lib/utils';
-import {
-  MotionHighlight,
-  MotionHighlightItem,
-} from '../motion-highlight';
-
-// Tabs Component
-type TabsContextType<T extends string> = {
-  activeValue: T;
-  handleValueChange: (value: T) => void;
-  registerTrigger: (value: T, node: HTMLElement | null) => void;
-};
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const TabsContext = React.createContext<TabsContextType<any> | undefined>(
-  undefined,
-);
-
-function useTabs<T extends string = string>(): TabsContextType<T> {
-  const context = React.useContext(TabsContext);
-  if (!context) {
-    throw new Error('useTabs must be used within a TabsProvider');
-  }
-  return context;
-}
+import { MotionHighlight, MotionHighlightItem } from '../motion-highlight';
+import { useTabs, TabsContext } from './useTabs';
 
 type BaseTabsProps = React.ComponentProps<'div'> & {
   children: React.ReactNode;
@@ -281,8 +259,6 @@ export {
   TabsTrigger,
   TabsContents,
   TabsContent,
-  useTabs,
-  type TabsContextType,
   type TabsProps,
   type TabsListProps,
   type TabsTriggerProps,
