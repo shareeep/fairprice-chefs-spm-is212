@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { projectsApi } from "@/services/projectsApi";
 import { getUserReport, getProjectReport } from "@/services/reportsApi";
@@ -45,6 +46,7 @@ export default function ReportsPage() {
   const [projects, setProjects] = React.useState<Project[]>([]);
   const [filteredProjects, setFilteredProjects] = React.useState<Project[]>([]);
   const [projectSearch, setProjectSearch] = React.useState("");
+  const [projectStatusFilter, setProjectStatusFilter] = React.useState<string>("all");
 
 
   // Report data state
@@ -78,18 +80,25 @@ export default function ReportsPage() {
     loadProjects();
   }, []);
 
-  // Filter projects based on search
+  // Filter projects based on search and status
   React.useEffect(() => {
-    if (!projectSearch.trim()) {
-      setFilteredProjects(projects);
-    } else {
-      const filtered = projects.filter(project =>
+    let filtered = projects;
+
+    // Apply search filter
+    if (projectSearch.trim()) {
+      filtered = filtered.filter(project =>
         project.name.toLowerCase().includes(projectSearch.toLowerCase()) ||
         project.description.toLowerCase().includes(projectSearch.toLowerCase())
       );
-      setFilteredProjects(filtered);
     }
-  }, [projectSearch, projects]);
+
+    // Apply status filter
+    if (projectStatusFilter !== "all") {
+      filtered = filtered.filter(project => project.status === projectStatusFilter);
+    }
+
+    setFilteredProjects(filtered);
+  }, [projectSearch, projectStatusFilter, projects]);
 
   // Prepare member IDs for name resolution, now sourced from either the project report or the project details
   const memberIds = React.useMemo<string[]>(() => {
@@ -361,14 +370,29 @@ export default function ReportsPage() {
               <div className="font-semibold">Search Projects</div>
             </CardHeader>
             <CardContent>
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <Input
-                  placeholder="Search projects by name or description..."
-                  value={projectSearch}
-                  onChange={(e) => setProjectSearch(e.target.value)}
-                  className="pl-10"
-                />
+              <div className="space-y-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Input
+                    placeholder="Search projects by name or description..."
+                    value={projectSearch}
+                    onChange={(e) => setProjectSearch(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">Status:</label>
+                  <Select value={projectStatusFilter} onValueChange={setProjectStatusFilter}>
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="completed">Done</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardContent>
           </Card>
