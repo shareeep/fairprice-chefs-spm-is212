@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Project } from '@/types/project';
-import { getMemberCount } from '@/utils/projectUtils';
+import { getTaskBasedMemberCount } from '@/utils/projectUtils';
 
 interface ProjectStatsProps {
   project: Project;
@@ -10,7 +10,8 @@ const ProjectStats: React.FC<ProjectStatsProps> = ({ project }) => {
   const totalTasks = project.tasks?.length || 0;
   const completedTasks = project.tasks?.filter(t => t.status === "done").length || 0;
   const inProgressTasks = project.tasks?.filter(t => t.status === "in_progress").length || 0;
-  const memberCount = getMemberCount(project.members, project.owner_id);
+  // Member count is based on who has tasks (creator, owner, or assigned)
+  const memberCount = getTaskBasedMemberCount(project.tasks);
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">

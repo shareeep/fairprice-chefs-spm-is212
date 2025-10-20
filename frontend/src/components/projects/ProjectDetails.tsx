@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getMemberCount } from "@/utils/projectUtils";
+import { getTaskBasedMemberCount } from "@/utils/projectUtils";
 import { UserName } from "./UserName";
 
 // Types (duplicated for now - we'll clean this up later)
@@ -151,9 +151,9 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
             </Card>
             <Card className="p-4">
               <div className="text-2xl font-bold text-slate-900">
-                  {getMemberCount(project.members, project.owner_id)}
+                  {getTaskBasedMemberCount(project.tasks)}
                 </div>
-                <div className="text-sm text-slate-600">{getMemberCount(project.members, project.owner_id) === 1 ? 'Team Member' : 'Team Members'}</div>
+                <div className="text-sm text-slate-600">{getTaskBasedMemberCount(project.tasks) === 1 ? 'Team Member' : 'Team Members'}</div>
             </Card>
           </div>
         </div>

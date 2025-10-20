@@ -4,9 +4,7 @@ name: Security - Tests
 on:
   push:
     branches: 
-      - main
-      - 'dev/ci-test'
-      - 'dev/ci-**'  # Any branch starting with dev/ci-
+      - 'dev/ci'
   pull_request:
     branches: [main]
   workflow_dispatch:  # Manual trigger
