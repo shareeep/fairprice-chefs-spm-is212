@@ -128,17 +128,17 @@ services:
       retries: 3
       start_period: 40s
 
-  export-report-user-api:
+  reports-service:
     build:
-      context: ./export-report-user
+      context: ./reports-service
       dockerfile: Dockerfile
-    container_name: export-report-user-api
+    container_name: reports-service
     env_file:
       - ./.env
     ports:
-      - "${EXPORT_REPORT_USER_API_PORT:-5704}:5704"
+      - "${REPORTS_SERVICE_PORT:-5704}:5704"
     volumes:
-      - ./export-report-user:/app
+      - ./reports-service:/app
       - /app/__pycache__
     restart: unless-stopped
     healthcheck:

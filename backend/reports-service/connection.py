@@ -23,8 +23,8 @@ def get_mongodb_connection():
         tasks = db["tasks"]
         subtasks = db["subtasks"]
 
-        print(f"✅ Connected to MongoDB database: {MONGODB_DB}", flush=True)
+        print(f"Connected to MongoDB database: {MONGODB_DB}", flush=True)
         return client, db, tasks, subtasks
     except Exception as e:
-        print(f"❌ MongoDB connection failed: {str(e)}", flush=True)
+        print(f"MongoDB connection failed: {str(e)}", flush=True)
         raise
