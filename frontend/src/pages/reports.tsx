@@ -584,7 +584,7 @@ export default function ReportsPage() {
                     <div className="metric-card border rounded p-3">
                       <div className="text-xs text-slate-500">Time Taken (hrs)</div>
                       <div className="text-2xl font-bold">
-                        {typeof projectTimeHours === 'number' ? projectTimeHours : 'Invalid data'}
+                        {typeof projectTimeHours === 'number' ? projectTimeHours.toFixed(1) : '0.0'}
                       </div>
                     </div>
                   </>

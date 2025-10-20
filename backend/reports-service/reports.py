@@ -24,9 +24,10 @@ print("CORS configured", flush=True)
 
 # Initialize MongoDB connection at startup
 client, db, tasks, subtasks = get_mongodb_connection()
-# Access projects collection via db for project-level reports
+# Access projects and timesheets collections via db for project-level reports
 projects = db["projects"]
-print("Mongo collections ready (tasks, subtasks, projects)", flush=True)
+timesheets = db["timesheets"]
+print("Mongo collections ready (tasks, subtasks, projects, timesheets)", flush=True)
 
 
 def _parse_date_input(value: Optional[str]) -> Optional[str]:
@@ -96,7 +97,7 @@ def _get_unique_staff_ids(project: Optional[Dict[str, Any]], tasks_list: list) -
     staff_ids.discard("")
     return staff_ids
 
-def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any]) -> Dict[str, Any]:
+def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], project_id: str) -> Dict[str, Any]:
     total_tasks = len(tasks_list)
     completed_tasks = sum(1 for t in tasks_list if str(t.get("status")) == "done")
 
@@ -125,6 +126,23 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any]) -
         completed_subtasks += sum(1 for s in subs if str(s.get("status")) == "done")
     subtask_completion_rate = round((completed_subtasks / total_subtasks) * 100, 2) if total_subtasks > 0 else None
 
+    # Calculate total hours from timesheets for this project
+    time_taken_hours = None
+    try:
+        if timesheets is not None:
+            pipeline = [
+                {"$match": {"project_id": project_id}},
+                {"$group": {"_id": None, "total_hours": {"$sum": "$hours"}}}
+            ]
+            result = list(timesheets.aggregate(pipeline))
+            if result and len(result) > 0:
+                time_taken_hours = round(result[0].get("total_hours", 0), 2)
+            else:
+                time_taken_hours = 0.0
+    except Exception as e:
+        print(f"Warning: Failed to calculate timesheet hours for project {project_id}: {e}", flush=True)
+        time_taken_hours = None
+
     return {
         "total_tasks": total_tasks,
         "completed_tasks": completed_tasks,
@@ -135,7 +153,7 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any]) -
         "subtask_completion_rate": subtask_completion_rate,
         "regular_tasks_count": regular_tasks_count,
         "recurring_tasks_count": recurring_tasks_count,
-        "time_taken_hours": None,
+        "time_taken_hours": time_taken_hours,
     }
 
 @app.route("/health", methods=["GET"])
@@ -248,8 +266,8 @@ def get_project_report(project_id: str):
             st_list = list(subtasks.find({"parentTaskId": tid}, {"_id": 0}))
             subtasks_map[tid] = st_list
 
-        # Calculate metrics
-        metrics = _calculate_project_metrics(tasks_list, subtasks_map)
+        # Calculate metrics (now includes timesheet hours)
+        metrics = _calculate_project_metrics(tasks_list, subtasks_map, project_id)
 
         # Get unique staff IDs and count
         staff_ids = _get_unique_staff_ids(project_doc, tasks_list)

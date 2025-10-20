@@ -12,7 +12,8 @@ import {
   ChevronDown,
   ChartGantt,
   LogOut,
-  FileText
+  FileText,
+  Clock
 } from "lucide-react";
 
 const Navigation = () => {
@@ -55,6 +56,12 @@ const Navigation = () => {
       path: "/board",
       icon: Kanban,
       description: "Kanban-style task management"
+    },
+    {
+      name: "Timesheet",
+      path: "/timesheet",
+      icon: Clock,
+      description: "Log project hours"
     },
     {
       name: "Reports",
