@@ -87,23 +87,39 @@ jobs:
         working-directory: backend
         run: |
           ruff check ${{ matrix.service }}/ --config ../ci/.ruff.toml
-        continue-on-error: true  # Non-blocking for now
-
+        continue-on-error: false
       - name: Black Format Check
         working-directory: backend/${{ matrix.service }}
         run: |
           black --check --diff .
-        continue-on-error: true  # Non-blocking for now
+        continue-on-error: false
 
-      - name: Run Tests (if exist)
+      - name: Run Tests with Coverage
         working-directory: backend/${{ matrix.service }}
         run: |
-          if [ -d "tests" ] || [ -f "test_*.py" ]; then
-            pytest -v --tb=short || echo "::warning::Tests failed for ${{ matrix.service }}"
+          # Check if there are actual test files (not just empty tests/ directory)
+          if find tests -name 'test_*.py' -type f 2>/dev/null | grep -q . || ls test_*.py 2>/dev/null | grep -q .; then
+            echo "Running tests with coverage for ${{ matrix.service }}..."
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-report=html --cov-fail-under=70
+            TEST_EXIT_CODE=$?
+            
+            if [ $TEST_EXIT_CODE -ne 0 ]; then
+              echo "::error::Tests failed or coverage below 70% for ${{ matrix.service }}"
+              exit 1
+            fi
           else
-            echo "No tests found for ${{ matrix.service }}"
+            echo "No tests found for ${{ matrix.service }} - skipping"
           fi
-        continue-on-error: true
+        continue-on-error: false  # Fail build if tests fail or coverage < 70%
+
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.service }}
+          path: backend/${{ matrix.service }}/htmlcov/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Service Summary
         if: always()

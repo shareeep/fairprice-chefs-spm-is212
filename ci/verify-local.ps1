@@ -90,8 +90,12 @@ function Test-Backend {
         # 2. Ruff
         if (Get-Command ruff -ErrorAction SilentlyContinue) {
             Write-Host "  Running Ruff linter..."
-            ruff check .
-            if ($LASTEXITCODE -eq 0) {
+            # Use same config as CI
+            Push-Location ..
+            ruff check "$service/" --config ../ci/.ruff.toml
+            $ruffExitCode = $LASTEXITCODE
+            Pop-Location
+            if ($ruffExitCode -eq 0) {
                 Print-Success "Ruff passed for $service"
             } else {
                 Print-Error "Ruff failed for $service"
@@ -113,14 +117,24 @@ function Test-Backend {
             Print-Warning "Black not installed (run: pip install black)"
         }
         
-        # 4. Pytest
-        if ((Test-Path "tests") -or (Get-ChildItem "test_*.py" -ErrorAction SilentlyContinue)) {
-            Write-Host "  Running pytest..."
-            pytest -v --tb=short
+        # 4. Pytest with Coverage
+        # Check if there are actual test files (not just empty tests/ directory)
+        $hasTests = $false
+        if (Test-Path "tests") {
+            $hasTests = (Get-ChildItem "tests\test_*.py" -Recurse -ErrorAction SilentlyContinue).Count -gt 0
+        }
+        if (!$hasTests) {
+            $hasTests = (Get-ChildItem "test_*.py" -ErrorAction SilentlyContinue).Count -gt 0
+        }
+        
+        if ($hasTests) {
+            Write-Host "  Running pytest with coverage (70% minimum)..."
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-report=html --cov-fail-under=70
             if ($LASTEXITCODE -eq 0) {
-                Print-Success "Tests passed for $service"
+                Print-Success "Tests passed with sufficient coverage for $service"
+                Write-Host "    Coverage report: backend\$service\htmlcov\index.html" -ForegroundColor Cyan
             } else {
-                Print-Error "Tests failed for $service"
+                Print-Error "Tests failed or coverage below 70% for $service"
             }
         } else {
             Print-Warning "No tests found for $service"

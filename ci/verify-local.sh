@@ -117,17 +117,15 @@ run_backend_tests() {
         # 2. Ruff (if available)
         if command -v ruff &> /dev/null; then
             echo "  Running Ruff linter..."
-            if ruff check . 2>&1 | grep -q "All checks passed"; then
+            # Use same config as CI
+            cd ..
+            if ruff check "$service/" --config ../ci/.ruff.toml; then
                 print_success "Ruff passed for $service"
             else
-                # Ruff might return errors but we want to see them
-                if ruff check .; then
-                    print_success "Ruff passed for $service"
-                else
-                    print_error "Ruff failed for $service"
-                    FAILURES=$((FAILURES + 1))
-                fi
+                print_error "Ruff failed for $service"
+                FAILURES=$((FAILURES + 1))
             fi
+            cd "$service"
         else
             print_warning "Ruff not installed (run: pip install ruff)"
         fi
