@@ -13,6 +13,8 @@ from pydantic import ValidationError  # tolerate legacy/partial docs
 from pymongo.errors import DuplicateKeyError
 from utils.db import get_db
 
+logger = logging.getLogger(__name__)
+
 
 class ProjectService:
     """
@@ -233,30 +235,68 @@ class ProjectService:
         if status:
             and_clauses.append({"status": status})
 
+        # Find project IDs where user has tasks (creator, owner, or assigned)
+        # This ensures users see projects they're working on even if not in members array
+        task_project_ids = set()
+        if user_role != self.settings.role_hr:  # HR already sees everything
+            task_query = {
+                "$or": [
+                    {"creatorId": user_id},
+                    {"ownerId": user_id},
+                    {"assigned_users": {"$in": [user_id]}},
+                ]
+            }
+            
+            logger.info(f"🔍 Querying tasks for user {user_id} with query: {task_query}")
+            
+            tasks_with_projects = self.tasks_collection.find(
+                task_query, 
+                {"project_id": 1, "project": 1, "_id": 0}
+            )
+            
+            task_count = 0
+            for task_doc in tasks_with_projects:
+                task_count += 1
+                proj_id = task_doc.get("project_id") or task_doc.get("project")
+                if proj_id:
+                    task_project_ids.add(proj_id)
+                    logger.info(f"  ✓ Found task with project_id: {proj_id}")
+                else:
+                    logger.warning(f"  ⚠️ Task missing project_id/project field: {task_doc}")
+            
+            logger.info(f"🔍 Found {task_count} tasks for user {user_id} across {len(task_project_ids)} projects: {list(task_project_ids)}")
+            
+            if not task_project_ids:
+                logger.warning(f"⚠️ User {user_id} has no tasks in any projects")
+
         # Role access filters
         if user_role == self.settings.role_hr:
             role_clause = {}  # HR sees everything (subject to deleted filter)
         elif user_role == self.settings.role_manager:
-            # Managers: own projects, membership projects, and personal
+            # Managers: own projects, membership projects, personal, OR projects with their tasks
             # Support both member formats: array of strings ["user_id"] OR array of objects [{"user_id": "..."}]
-            role_clause = {
-                "$or": [
-                    {"owner_id": user_id},
-                    {"members.user_id": user_id},  # Object format
-                    {"members": user_id},  # String format (legacy)
-                    {"owner_id": user_id, "type": "personal"},
-                ]
-            }
+            or_conditions = [
+                {"owner_id": user_id},
+                {"members.user_id": user_id},  # Object format
+                {"members": user_id},  # String format (legacy)
+                {"owner_id": user_id, "type": "personal"},
+            ]
+            # Add projects where user has tasks
+            if task_project_ids:
+                or_conditions.append({"project_id": {"$in": list(task_project_ids)}})
+            role_clause = {"$or": or_conditions}
         else:
-            # Staff: membership projects and personal
+            # Staff: membership projects, personal, OR projects with their tasks
             # Support both member formats: array of strings ["user_id"] OR array of objects [{"user_id": "..."}]
-            role_clause = {
-                "$or": [
-                    {"members.user_id": user_id},  # Object format
-                    {"members": user_id},  # String format (legacy)
-                    {"owner_id": user_id, "type": "personal"},
-                ]
-            }
+            or_conditions = [
+                {"members.user_id": user_id},  # Object format
+                {"members": user_id},  # String format (legacy)
+                {"owner_id": user_id, "type": "personal"},
+            ]
+            # Add projects where user has tasks
+            if task_project_ids:
+                or_conditions.append({"project_id": {"$in": list(task_project_ids)}})
+            role_clause = {"$or": or_conditions}
 
         if role_clause:
             and_clauses.append(role_clause)
@@ -267,6 +307,9 @@ class ProjectService:
             query = and_clauses[0]
         else:
             query = {"$and": and_clauses}
+        
+        logger.info(f"🔍 Final MongoDB query: {query}")
+        logger.info(f"🔍 Task project IDs to include: {list(task_project_ids) if task_project_ids else 'None'}")
 
         # Helper to convert a raw doc to an accessible Project (or allowed dict fallback), else None
         def _convert_if_accessible(doc: dict):
@@ -347,6 +390,12 @@ class ProjectService:
                             allowed = (uid == user_id) or has_membership
                         elif user_role == self.settings.role_staff:
                             allowed = has_membership
+                        
+                        # Also allow if user has tasks in this project
+                        if not allowed and pid in task_project_ids:
+                            allowed = True
+                            logger.info(f"  🔓 Granting access to {pid} via task-based membership")
+                        
                         if allowed:
                             return doc  # dict fallback
                     except Exception:
@@ -354,8 +403,16 @@ class ProjectService:
                     return None
 
             # Access check for valid Project model
+            # Allow if user has tasks in this project, OR if can_access returns True
+            proj_id = doc.get("project_id", "")
+            if proj_id in task_project_ids:
+                logger.info(f"  🔓 Granting access to {proj_id} via task-based membership")
+                return proj
+            
             if hasattr(proj, "can_access") and proj.can_access(user_id, user_role):
                 return proj
+            
+            logger.warning(f"  🔒 Access denied to {proj_id} (not in members, not owner, no tasks)")
             return None
 
         # Accurate total: count only accessible/valid docs (prevents UI mismatch where total > visible)
@@ -363,6 +420,8 @@ class ProjectService:
         for d in self.collection.find(query):
             if _convert_if_accessible(d) is not None:
                 accessible_total += 1
+        
+        logger.info(f"📊 Found {accessible_total} accessible projects (user: {user_id}, role: {user_role})")
 
         # Page slice
         skip = (page - 1) * limit
@@ -378,6 +437,11 @@ class ProjectService:
             converted = _convert_if_accessible(doc)
             if converted is not None:
                 projects.append(converted)
+                logger.info(f"  ✓ Including project: {doc.get('project_id')} - {doc.get('name')}")
+            else:
+                logger.warning(f"  ✗ Filtered out project: {doc.get('project_id')} - {doc.get('name')} (access denied)")
+
+        logger.info(f"📦 Returning {len(projects)} projects to frontend")
 
         pages = (accessible_total + limit - 1) // limit
 
@@ -407,6 +471,31 @@ class ProjectService:
         )
         if is_marked_deleted and user_role != self.settings.role_hr:
             return None
+        
+        # Check if user has tasks in this project (task-based membership)
+        has_tasks_in_project = False
+        if user_role != self.settings.role_hr:  # HR already has access to everything
+            task_query = {
+                "$and": [
+                    {
+                        "$or": [
+                            {"project_id": project_id},
+                            {"project": project_id}
+                        ]
+                    },
+                    {
+                        "$or": [
+                            {"creatorId": user_id},
+                            {"ownerId": user_id},
+                            {"assigned_users": {"$in": [user_id]}},
+                        ]
+                    }
+                ]
+            }
+            task_count = self.tasks_collection.count_documents(task_query)
+            has_tasks_in_project = task_count > 0
+            if has_tasks_in_project:
+                logger.info(f"🔓 User {user_id} has {task_count} tasks in project {project_id}")
 
         try:
             project = Project(**doc)
@@ -459,7 +548,13 @@ class ProjectService:
             except ValidationError:
                 return None
 
+        # Allow access if user has tasks in this project OR normal can_access check passes
+        if has_tasks_in_project:
+            logger.info(f"✅ Granting access to project {project_id} via task-based membership")
+            return project
+        
         if not project.can_access(user_id, user_role):
+            logger.warning(f"🔒 Access denied to project {project_id} for user {user_id}")
             return None
 
         return project
