@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false  # Continue even if one service fails
       matrix:
-        service: [auth, projects, tasks, users, comments, project_utils_service, recurring_tasks, reports-service, subtasks, timesheet]
+        service: [auth, projects, tasks, users, comments, project_utils_service, reports-service, subtasks, timesheet] # recurring tasks not here as its not a docker container
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -81,6 +81,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
+          pip install ruff black pytest pytest-cov
 
       - name: Ruff Lint
         working-directory: backend
