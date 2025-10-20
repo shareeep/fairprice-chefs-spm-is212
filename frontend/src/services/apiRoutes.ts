@@ -32,6 +32,14 @@ export const API_ROUTES = {
     updateDetails: '/update_task_details',
     delete: (taskId: string) => `/delete_task/${taskId}`,
   },
+
+  // Timesheets service endpoints (port 5705)
+  timesheets: {
+    list: '/api/timesheets',
+    getByProject: (id: string) => `/api/timesheets/project/${id}`,
+    upsert: '/api/timesheets',
+    listAll: '/api/timesheets/all',
+  },
   
   // Health checks
   health: {
@@ -46,7 +54,7 @@ export const API_ROUTES = {
  * In development, this uses the Vite proxy routing
  * In production, this could point to a proper API gateway
  */
-export const getServiceUrl = (service: 'auth' | 'projects' | 'tasks') => {
+export const getServiceUrl = (service: 'auth' | 'projects' | 'tasks' | 'timesheets') => {
   // In development, all requests go through Vite proxy
   if (import.meta.env.DEV) {
     return ''
@@ -55,8 +63,9 @@ export const getServiceUrl = (service: 'auth' | 'projects' | 'tasks') => {
   // In production, you might have different service URLs
   const serviceUrls = {
     auth: import.meta.env.VITE_AUTH_SERVICE_URL || 'http://localhost:5001',
-    projects: import.meta.env.VITE_PROJECTS_SERVICE_URL || 'http://localhost:5000', 
-    tasks: import.meta.env.VITE_TASKS_SERVICE_URL || 'http://localhost:5702'
+    projects: import.meta.env.VITE_PROJECTS_SERVICE_URL || 'http://localhost:5000',
+    tasks: import.meta.env.VITE_TASKS_SERVICE_URL || 'http://localhost:5702',
+    timesheets: import.meta.env.VITE_TIMESHEETS_SERVICE_URL || 'http://localhost:5705'
   }
   
   return serviceUrls[service]
@@ -64,5 +73,6 @@ export const getServiceUrl = (service: 'auth' | 'projects' | 'tasks') => {
 
 // Export commonly used routes for convenience
 export const authRoutes = API_ROUTES.auth
-export const projectRoutes = API_ROUTES.projects  
+export const projectRoutes = API_ROUTES.projects
 export const taskRoutes = API_ROUTES.tasks
+export const timesheetRoutes = API_ROUTES.timesheets
