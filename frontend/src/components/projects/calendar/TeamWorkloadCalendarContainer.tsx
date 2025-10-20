@@ -137,8 +137,50 @@ export const TeamWorkloadCalendarContainer: React.FC<TeamWorkloadCalendarContain
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-slate-600">Loading workload data...</div>
+      <div className="w-full min-h-[800px] bg-white rounded-lg border border-slate-200 p-6">
+        {/* Calendar skeleton matching the actual structure */}
+        <div className="animate-pulse space-y-6">
+          {/* Team Members section */}
+          <div className="pb-4 border-b border-slate-200">
+            <div className="h-6 w-32 bg-slate-200 rounded mb-3"></div>
+            <div className="flex gap-4 flex-wrap">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <div className="h-3 w-3 rounded-full bg-slate-300"></div>
+                  <div className="h-4 w-24 bg-slate-200 rounded"></div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          {/* Calendar header */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex gap-3">
+              <div className="h-10 w-32 bg-slate-200 rounded"></div>
+              <div className="h-10 w-24 bg-slate-200 rounded"></div>
+            </div>
+            <div className="flex gap-2">
+              <div className="h-10 w-10 bg-slate-200 rounded"></div>
+              <div className="h-10 w-10 bg-slate-200 rounded"></div>
+            </div>
+          </div>
+          
+          {/* Day headers */}
+          <div className="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200">
+            {[...Array(7)].map((_, i) => (
+              <div key={i} className="h-10 bg-slate-100"></div>
+            ))}
+          </div>
+          
+          {/* Calendar grid - 5 weeks */}
+          <div className="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200">
+            {[...Array(35)].map((_, i) => (
+              <div key={i} className="h-28 bg-white p-2">
+                <div className="h-4 w-6 bg-slate-100 rounded mb-2"></div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

@@ -1196,21 +1196,29 @@ export const GanttProvider: FC<GanttProviderProps> = ({
 
   useEffect(() => {
     if (scrollRef.current) {
-      // Scroll to today's date instead of center
-      // For daily view: calculate days from start of year to today
-      const today = new Date();
-      const startOfYear = new Date(today.getFullYear(), 0, 1);
-      const daysFromStart = Math.floor((today.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24));
-      
-      // Calculate scroll position based on column width and zoom
-      const effectiveColumnWidth = (columnWidth * zoom) / 100;
-      const scrollPosition = daysFromStart * effectiveColumnWidth;
-      
-      // Scroll to today's position, centered in view
-      scrollRef.current.scrollLeft = Math.max(0, scrollPosition - scrollRef.current.clientWidth / 2);
-      setScrollX(scrollRef.current.scrollLeft);
+      // Small delay to ensure content is rendered
+      requestAnimationFrame(() => {
+        if (!scrollRef.current) return;
+        
+        // Scroll to today's date, positioned slightly left of center for better context
+        const today = new Date();
+        const startOfYear = new Date(timelineData[0]?.year ?? today.getFullYear(), 0, 1);
+        
+        // For daily view: calculate exact pixel position
+        const daysDiff = Math.floor((today.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24));
+        const effectiveColumnWidth = (columnWidth * zoom) / 100;
+        
+        // Each column represents one day in daily view
+        const todayPixelPosition = daysDiff * effectiveColumnWidth;
+        
+        // Position today at about 1/3 from the left (not center) for better future visibility
+        const targetScroll = Math.max(0, todayPixelPosition - (scrollRef.current.clientWidth * 0.3));
+        
+        scrollRef.current.scrollLeft = targetScroll;
+        setScrollX(targetScroll);
+      });
     }
-  }, [setScrollX, columnWidth, zoom]);
+  }, [timelineData, columnWidth, zoom, setScrollX]);
 
   // Update sidebar width when DOM is ready
   useEffect(() => {

@@ -83,19 +83,17 @@ export function getTaskEndDate(task: Task): Date {
 
 /**
  * Priority color mapping (1-10 scale)
- * Matches existing getTaskPriorityColor utility
+ * Matches card view colors: 8-10 red (high), 4-7 orange (medium), 1-3 green (low)
  */
 export function getPriorityColor(priority: number | string): string {
   const numPriority = typeof priority === 'string' ? parseInt(priority, 10) : priority;
   
-  if (numPriority >= 9) {
-    return '#ef4444'; // Red - Urgent (9-10)
-  } else if (numPriority >= 7) {
-    return '#f97316'; // Orange - High (7-8)
+  if (numPriority >= 8) {
+    return '#b91c1c'; // Red 700 - High/Urgent (8-10)
   } else if (numPriority >= 4) {
-    return '#eab308'; // Yellow - Medium (4-6)
+    return '#b45309'; // Amber 700 - Medium (4-7)
   } else {
-    return '#22c55e'; // Green - Low (1-3)
+    return '#047857'; // Emerald 700 - Low (1-3)
   }
 }
 
@@ -105,9 +103,7 @@ export function getPriorityColor(priority: number | string): string {
 export function getPriorityLabel(priority: number | string): string {
   const numPriority = typeof priority === 'string' ? parseInt(priority, 10) : priority;
   
-  if (numPriority >= 9) {
-    return 'Urgent';
-  } else if (numPriority >= 7) {
+  if (numPriority >= 8) {
     return 'High';
   } else if (numPriority >= 4) {
     return 'Medium';
@@ -218,9 +214,8 @@ export function sortTasksByPriority(tasks: Task[]): Task[] {
  */
 export function groupTasksByPriority(tasks: Task[]): Record<string, Task[]> {
   const groups: Record<string, Task[]> = {
-    urgent: [],    // 9-10
-    high: [],      // 7-8
-    medium: [],    // 4-6
+    high: [],      // 8-10
+    medium: [],    // 4-7
     low: [],       // 1-3
   };
   
@@ -229,9 +224,7 @@ export function groupTasksByPriority(tasks: Task[]): Record<string, Task[]> {
       ? parseInt(task.priority, 10) 
       : task.priority;
     
-    if (priority >= 9) {
-      groups.urgent.push(task);
-    } else if (priority >= 7) {
+    if (priority >= 8) {
       groups.high.push(task);
     } else if (priority >= 4) {
       groups.medium.push(task);

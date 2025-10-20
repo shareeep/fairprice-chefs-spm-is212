@@ -21,7 +21,7 @@ const Login = () => {
   // Redirect if already logged in
   useEffect(() => {
     if (user && !loading) {
-      navigate("/home");
+      navigate("/projects");
     }
   }, [user, loading, navigate]);
 

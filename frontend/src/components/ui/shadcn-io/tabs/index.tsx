@@ -38,6 +38,7 @@ function Tabs<T extends string = string>({
   const [activeValue, setActiveValue] = React.useState<T | undefined>(
     defaultValue ?? undefined,
   );
+  const [isPending, startTransition] = React.useTransition();
   const triggersRef = React.useRef(new Map<string, HTMLElement>());
   const initialSet = React.useRef(false);
   const isControlled = value !== undefined;
@@ -68,8 +69,13 @@ function Tabs<T extends string = string>({
   };
 
   const handleValueChange = (val: T) => {
-    if (!isControlled) setActiveValue(val);
-    else onValueChange?.(val);
+    if (!isControlled) {
+      startTransition(() => {
+        setActiveValue(val);
+      });
+    } else {
+      onValueChange?.(val);
+    }
   };
 
   return (
@@ -183,13 +189,6 @@ type TabsContentsProps = React.ComponentProps<'div'> & {
 function TabsContents({
   children,
   className,
-  transition = {
-    type: 'spring',
-    stiffness: 300,
-    damping: 30,
-    bounce: 0,
-    restDelta: 0.01,
-  },
   ...props
 }: TabsContentsProps) {
   const { activeValue } = useTabs();
@@ -209,22 +208,25 @@ function TabsContents({
       className={cn('overflow-hidden', className)}
       {...props}
     >
-      <motion.div
-        className="flex -mx-2"
-        animate={{ x: activeIndex * -100 + '%' }}
-        transition={transition}
-      >
+      {/* Remove sliding animation - just show/hide content */}
+      <div className="relative">
         {childrenArray.map((child, index) => (
-          <div key={index} className="w-full shrink-0 px-2">
+          <div 
+            key={index} 
+            className={cn(
+              "w-full transition-opacity duration-150",
+              activeIndex === index ? "block opacity-100" : "hidden opacity-0"
+            )}
+          >
             {child}
           </div>
         ))}
-      </motion.div>
+      </div>
     </div>
   );
 }
 
-type TabsContentProps = HTMLMotionProps<'div'> & {
+type TabsContentProps = React.ComponentProps<'div'> & {
   value: string;
   children: React.ReactNode;
 };
@@ -237,19 +239,19 @@ function TabsContent({
 }: TabsContentProps) {
   const { activeValue } = useTabs();
   const isActive = activeValue === value;
+  
+  // Simple show/hide without animations for instant switching
+  if (!isActive) return null;
+  
   return (
-    <motion.div
+    <div
       role="tabpanel"
       data-slot="tabs-content"
-      className={cn('overflow-hidden', className)}
-      initial={{ filter: 'blur(0px)' }}
-      animate={{ filter: isActive ? 'blur(0px)' : 'blur(4px)' }}
-      exit={{ filter: 'blur(0px)' }}
-      transition={{ type: 'spring', stiffness: 200, damping: 25 }}
+      className={cn(className)}
       {...props}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 

@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { 
-  Home, 
+import {  
   FolderOpen, 
   Kanban, 
   Bell, 
@@ -44,12 +43,6 @@ const Navigation = () => {
   }, [location.pathname]);
 
   const navigationItems = [
-    {
-      name: "Dashboard",
-      path: "/home",
-      icon: Home,
-      description: "Main dashboard overview"
-    },
     {
       name: "Projects",
       path: "/projects", 
@@ -108,7 +101,7 @@ const Navigation = () => {
             {/* Logo/Brand */}
             <div className="flex-shrink-0 flex items-center">
               <button 
-                onClick={() => navigate('/home')}
+                onClick={() => navigate('/projects')}
                 className="flex items-center space-x-2 text-slate-900 hover:text-slate-700 transition-colors"
               >
                 <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
