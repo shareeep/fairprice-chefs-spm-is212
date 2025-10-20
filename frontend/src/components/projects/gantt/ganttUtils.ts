@@ -83,7 +83,8 @@ export function getTaskEndDate(task: Task): Date {
 
 /**
  * Priority color mapping (1-10 scale)
- * Matches card view colors: 8-10 red (high), 4-7 orange (medium), 1-3 green (low)
+ * Matches card view colors: 8-10 red (high), 4-7 amber (medium), 1-3 emerald (low)
+ * Returns both the main color and background color for consistent styling
  */
 export function getPriorityColor(priority: number | string): string {
   const numPriority = typeof priority === 'string' ? parseInt(priority, 10) : priority;
@@ -94,6 +95,38 @@ export function getPriorityColor(priority: number | string): string {
     return '#b45309'; // Amber 700 - Medium (4-7)
   } else {
     return '#047857'; // Emerald 700 - Low (1-3)
+  }
+}
+
+/**
+ * Get priority background color (light version for badges)
+ * Matches card view bg-red-50, bg-amber-50, bg-emerald-50
+ */
+export function getPriorityBgColor(priority: number | string): string {
+  const numPriority = typeof priority === 'string' ? parseInt(priority, 10) : priority;
+  
+  if (numPriority >= 8) {
+    return '#fef2f2'; // Red 50 - High/Urgent (8-10)
+  } else if (numPriority >= 4) {
+    return '#fffbeb'; // Amber 50 - Medium (4-7)
+  } else {
+    return '#ecfdf5'; // Emerald 50 - Low (1-3)
+  }
+}
+
+/**
+ * Get priority border color
+ * Matches card view border-red-200, border-amber-200, border-emerald-200
+ */
+export function getPriorityBorderColor(priority: number | string): string {
+  const numPriority = typeof priority === 'string' ? parseInt(priority, 10) : priority;
+  
+  if (numPriority >= 8) {
+    return '#fecaca'; // Red 200 - High/Urgent (8-10)
+  } else if (numPriority >= 4) {
+    return '#fde68a'; // Amber 200 - Medium (4-7)
+  } else {
+    return '#a7f3d0'; // Emerald 200 - Low (1-3)
   }
 }
 
