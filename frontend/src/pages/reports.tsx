@@ -20,7 +20,7 @@ import {
 } from "@/utils/reportUtils";
 import { useUserNames } from "@/hooks/useUserService";
 import { Search, Users, ArrowLeft } from "lucide-react";
-import { toPng } from 'html-to-image';
+import { toJpeg } from 'html-to-image';
 import jsPDF from 'jspdf';
 
 /**
@@ -181,8 +181,8 @@ export default function ReportsPage() {
 
     try {
         console.log("[Export] Starting PDF generation with html-to-image...");
-        const dataUrl = await toPng(reportElement, {
-            quality: 0.98,
+        const dataUrl = await toJpeg(reportElement, {
+            quality: 0.95, // Jpeg quality from 0 to 1
             pixelRatio: 2,
             
         });
@@ -224,7 +224,7 @@ export default function ReportsPage() {
         const x = (pdfWidth - finalImgWidth) / 2;
         const y = 10; // 10mm margin from top
 
-        pdf.addImage(dataUrl, 'PNG', x, y, finalImgWidth, finalImgHeight);
+        pdf.addImage(dataUrl, 'JPEG', x, y, finalImgWidth, finalImgHeight);
         pdf.save(filename);
         console.log(`[Export] PDF "${filename}" saved.`);
 
