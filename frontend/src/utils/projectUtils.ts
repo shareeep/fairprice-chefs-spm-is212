@@ -78,19 +78,23 @@ export const formatTaskStatus = (status: string): string => {
 
 /**
  * Get CSS classes for task priority display
+ * Priority scale: 1-10 where higher number = higher priority
+ * 8-10: Red (High/Urgent)
+ * 4-7: Orange (Medium)
+ * 1-3: Green (Low)
  */
 export const getTaskPriorityColor = (priority: string | number | undefined): string => {
-  // Numeric priorities: 1-3 red, 4-6 orange, 7-10 green
+  // Numeric priorities: 8-10 red (high), 4-7 orange (medium), 1-3 green (low)
   if (priority !== undefined && priority !== null) {
     const n = typeof priority === "number" ? priority : Number(priority);
     if (!Number.isNaN(n)) {
-      if (n >= 1 && n <= 3) {
+      if (n >= 8 && n <= 10) {
         return "text-red-700 bg-red-50 border-red-200";
       }
-      if (n >= 4 && n <= 6) {
+      if (n >= 4 && n <= 7) {
         return "text-amber-700 bg-amber-50 border-amber-200";
       }
-      if (n >= 7 && n <= 10) {
+      if (n >= 1 && n <= 3) {
         return "text-emerald-700 bg-emerald-50 border-emerald-200";
       }
     }
@@ -106,7 +110,7 @@ export const getTaskPriorityColor = (priority: string | number | undefined): str
       return "text-orange-600 border-orange-200 bg-orange-50";
     case "Medium":
     case "medium":
-      return "text-yellow-600 border-yellow-200 bg-yellow-50";
+      return "text-amber-600 border-amber-200 bg-amber-50";
     case "Low":
     case "low":
       return "text-green-600 border-green-200 bg-green-50";

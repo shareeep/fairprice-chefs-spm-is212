@@ -47,13 +47,49 @@ interface ProjectGanttViewProps {
   tasks?: Task[];
 }
 
-export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({ 
+const ProjectGanttViewComponent: React.FC<ProjectGanttViewProps> = ({ 
   tasks
 }) => {
   const { user } = useAuth();
   const currentUserId = user?.id ?? '';
   const [hoveredTask, setHoveredTask] = React.useState<Task | null>(null);
   const [hoverPosition, setHoverPosition] = React.useState({ x: 0, y: 0 });
+  
+  // Throttle hover updates to reduce re-renders
+  const hoverTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const lastUpdateRef = React.useRef<number>(0);
+
+  const handleMouseMove = React.useCallback((e: React.MouseEvent, task: Task) => {
+    const now = Date.now();
+    // Throttle to max 60fps (16ms between updates)
+    if (now - lastUpdateRef.current < 16) return;
+    
+    lastUpdateRef.current = now;
+    setHoverPosition({ 
+      x: e.clientX + 15,
+      y: e.clientY + 15
+    });
+  }, []);
+
+  const handleMouseEnter = React.useCallback((task: Task) => {
+    // Debounce hover activation slightly to prevent accidental triggers
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = setTimeout(() => {
+      setHoveredTask(task);
+    }, 100);
+  }, []);
+
+  const handleMouseLeave = React.useCallback(() => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    setHoveredTask(null);
+  }, []);
+
+  // Cleanup timeout on unmount
+  React.useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    };
+  }, []);
 
   /**
    * 🔍 TASK FILTERING LOGIC
@@ -106,17 +142,13 @@ export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({
     return (
       <div 
         className="group flex items-center gap-1.5 min-w-0 w-full h-full px-2 cursor-default relative"
-        onMouseMove={(e) => {
-          // Update position as mouse moves for smooth following
-          setHoverPosition({ 
-            x: e.clientX + 15, // Offset from cursor
-            y: e.clientY + 15
-          });
-          setHoveredTask(task);
+        style={{ 
+          willChange: hoveredTask?.taskId === task.taskId ? 'auto' : 'contents',
+          contain: 'layout style paint'
         }}
-        onMouseLeave={() => {
-          setHoveredTask(null);
-        }}
+        onMouseEnter={() => handleMouseEnter(task)}
+        onMouseMove={(e) => handleMouseMove(e, task)}
+        onMouseLeave={handleMouseLeave}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
@@ -252,3 +284,6 @@ export const ProjectGanttView: React.FC<ProjectGanttViewProps> = ({
     </>
   );
 };
+
+// Memoize to prevent re-renders when tasks haven't changed
+export const ProjectGanttView = React.memo(ProjectGanttViewComponent);

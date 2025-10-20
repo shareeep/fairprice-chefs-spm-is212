@@ -18,7 +18,7 @@ interface ProjectSidebarProps {
   onPageChange?: (page: number) => void;
 }
 
-export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
+const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   projects,
   selectedProject,
   onProjectSelect,
@@ -133,3 +133,5 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
     </div>
   );
 };
+
+export default React.memo(ProjectSidebar);

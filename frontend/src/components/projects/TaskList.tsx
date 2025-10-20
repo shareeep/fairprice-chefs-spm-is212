@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Task } from '@/types/project';
-import { getTaskStatusColor, formatTaskStatus, getTaskPriorityColor } from '@/utils/projectUtils';
-import { AssignedUsers } from './AssignedUsers';
-import { formatDateDMY } from '@/lib/utils';
+import { TaskCard } from './TaskCard';
+import { useUserNames } from '@/hooks/useUserService';
 import { 
   Tabs, 
   TabsList, 
@@ -11,8 +10,10 @@ import {
   TabsContents, 
   TabsContent 
 } from '@/components/ui/shadcn-io/tabs';
-import { ProjectGanttView } from './gantt/ProjectGanttView';
-import { TeamWorkloadCalendarContainer } from './calendar/TeamWorkloadCalendarContainer';
+
+// Lazy load heavy components for better performance
+const ProjectGanttView = lazy(() => import('./gantt/ProjectGanttView').then(m => ({ default: m.ProjectGanttView })));
+const TeamWorkloadCalendarContainer = lazy(() => import('./calendar/TeamWorkloadCalendarContainer').then(m => ({ default: m.TeamWorkloadCalendarContainer })));
 
 interface TaskListProps {
   tasks?: Task[];
@@ -21,8 +22,41 @@ interface TaskListProps {
   projectId?: string; // For workload calendar
 }
 
-export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId }) => {
+const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId }) => {
   const navigate = useNavigate();
+  
+  // Simplified state: Only track active tab for skeleton display
+  const [activeTab, setActiveTab] = React.useState<'cards' | 'timeline' | 'calendar'>('cards');
+  const [showSkeleton, setShowSkeleton] = React.useState(false);
+
+  // Batch fetch all owner names at once
+  const ownerIds = useMemo(() => {
+    if (!tasks) return [];
+    return Array.from(new Set(
+      tasks
+        .filter(task => !task.assigned_users || task.assigned_users.length === 0)
+        .map(task => task.ownerId)
+    ));
+  }, [tasks]);
+
+  const { userNames: ownerNames } = useUserNames(ownerIds);
+
+  // Memoized card list - only recreates when tasks or ownerNames change
+  const cardList = useMemo(() => {
+    if (!tasks || tasks.length === 0) return null;
+    
+    return (
+      <div className="space-y-3 pb-6">
+        {tasks.map((task) => (
+          <TaskCard 
+            key={task.taskId} 
+            task={task}
+            ownerName={ownerNames.get(task.ownerId)}
+          />
+        ))}
+      </div>
+    );
+  }, [tasks, ownerNames]);
 
   const handleGoToTaskboard = () => {
     navigate('/board');
@@ -30,7 +64,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, pr
 
   // Show loading skeleton while tasks are being fetched
   if (isLoading) {
-    return (
+      return (
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           {/* View toggles skeleton */}
@@ -78,51 +112,19 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, pr
     );
   }
 
-  // Render card view (existing implementation)
-  const renderCardView = () => (
-    <div className="space-y-3 pb-6">
-      {tasks.map((task) => (
-        <div key={task.taskId} className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
-          <div className="flex flex-col">
-            <div className="flex-1">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
-                <h3 className="font-medium text-slate-900 flex-1">{task.title}</h3>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTaskStatusColor(task.status)}`}>
-                    {formatTaskStatus(task.status)}
-                  </span>
-                  <span
-                    className={`inline-flex items-center justify-center w-9 h-5 rounded-full border text-[10px] font-medium ${getTaskPriorityColor(task.priority)}`}
-                    title="Task Priority"
-                  >
-                    {String(task.priority)}
-                  </span>
-                </div>
-              </div>
-              <p className="text-sm text-slate-600 mb-3">{task.description}</p>
-              <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs text-slate-500">
-                {task.assigned_users && task.assigned_users.length > 0 && (
-                  <AssignedUsers userIds={task.assigned_users} />
-                )}
-                {task.due_date && (
-                  <span>Due: {formatDateDMY(task.due_date)}</span>
-                )}
-                <span>Created: {formatDateDMY((task.datetime_created as string) || (task.created_date as string))}</span>
-                {task.tags && (
-                  <span className="text-blue-600">Tags: {task.tags}</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
   return (
     <div>
-      {/* Tabs for switching between Card View, Timeline View, and Workload Calendar */}
-      <Tabs defaultValue={'cards' as const} className="w-full">
+      {/* Tabs for switching between Card View, Timeline View, and Team Schedule */}
+      <Tabs 
+        value={activeTab}
+        onValueChange={(value) => {
+          setActiveTab(value as 'cards' | 'timeline' | 'calendar');
+          setShowSkeleton(true);
+          // Brief skeleton display for visual feedback - 150ms
+          setTimeout(() => setShowSkeleton(false), 150);
+        }}
+        className="w-full"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <TabsList>
             <TabsTrigger value={'cards' as const}>
@@ -154,7 +156,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, pr
                   <line x1="9" y1="4" x2="9" y2="9" strokeWidth="2"/>
                   <line x1="15" y1="4" x2="15" y2="9" strokeWidth="2"/>
                 </svg>
-                Workload Calendar
+                Team Schedule
               </span>
             </TabsTrigger>
           </TabsList>
@@ -170,16 +172,185 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, pr
 
         <TabsContents>
           <TabsContent value={'cards' as const}>
-            {renderCardView()}
+            {showSkeleton && activeTab === 'cards' ? (
+              <div className="space-y-3 pb-6">
+                {/* Card view skeleton */}
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="bg-white p-4 rounded-lg border border-slate-200">
+                    <div className="animate-pulse">
+                      {/* Header with status and priority */}
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
+                        <div className="h-5 bg-slate-200 rounded w-3/4 flex-1"></div>
+                        <div className="flex items-center gap-2">
+                          <div className="h-6 w-20 bg-slate-200 rounded-full"></div>
+                          <div className="h-5 w-9 bg-slate-200 rounded-full"></div>
+                        </div>
+                      </div>
+                      {/* Description */}
+                      <div className="mb-3 space-y-2">
+                        <div className="h-4 bg-slate-100 rounded w-full"></div>
+                        <div className="h-4 bg-slate-100 rounded w-5/6"></div>
+                      </div>
+                      {/* Footer metadata */}
+                      <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+                        <div className="h-3 bg-slate-100 rounded w-32"></div>
+                        <div className="h-3 bg-slate-100 rounded w-24"></div>
+                        <div className="h-3 bg-slate-100 rounded w-28"></div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              cardList
+            )}
           </TabsContent>
 
           <TabsContent value={'timeline' as const}>
-            <ProjectGanttView tasks={tasks} />
+            {showSkeleton && activeTab === 'timeline' ? (
+              <div className="w-full h-[600px] border border-slate-200 rounded-lg overflow-hidden bg-white p-4">
+                {/* Timeline skeleton */}
+                <div className="animate-pulse space-y-3">
+                  {/* Header skeleton */}
+                  <div className="flex gap-2 mb-4">
+                    {[...Array(7)].map((_, i) => (
+                      <div key={i} className="flex-1 h-12 bg-slate-200 rounded"></div>
+                    ))}
+                  </div>
+                  {/* Task rows skeleton */}
+                  {[...Array(6)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <div className="w-full h-12 bg-slate-100 rounded"></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Suspense 
+                fallback={
+                  <div className="w-full h-[600px] border border-slate-200 rounded-lg overflow-hidden bg-white p-4">
+                    {/* Timeline skeleton */}
+                    <div className="animate-pulse space-y-3">
+                      {/* Header skeleton */}
+                      <div className="flex gap-2 mb-4">
+                        {[...Array(7)].map((_, i) => (
+                          <div key={i} className="flex-1 h-12 bg-slate-200 rounded"></div>
+                        ))}
+                      </div>
+                      {/* Task rows skeleton */}
+                      {[...Array(6)].map((_, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                          <div className="w-full h-12 bg-slate-100 rounded"></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                }>
+                <ProjectGanttView tasks={tasks} />
+              </Suspense>
+            )}
           </TabsContent>
 
           <TabsContent value={'calendar' as const}>
             {projectId ? (
-              <TeamWorkloadCalendarContainer projectId={projectId} />
+              showSkeleton && activeTab === 'calendar' ? (
+                <div className="w-full min-h-[800px] bg-white rounded-lg border border-slate-200 p-6">
+                  {/* Calendar skeleton */}
+                  <div className="animate-pulse space-y-6">
+                    {/* Team Members section */}
+                    <div className="pb-4 border-b border-slate-200">
+                      <div className="h-6 w-32 bg-slate-200 rounded mb-3"></div>
+                      <div className="flex gap-4 flex-wrap">
+                        {[...Array(4)].map((_, i) => (
+                          <div key={i} className="flex items-center gap-2">
+                            <div className="h-3 w-3 rounded-full bg-slate-300"></div>
+                            <div className="h-4 w-24 bg-slate-200 rounded"></div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    {/* Calendar header */}
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex gap-3">
+                        <div className="h-10 w-32 bg-slate-200 rounded"></div>
+                        <div className="h-10 w-24 bg-slate-200 rounded"></div>
+                      </div>
+                      <div className="flex gap-2">
+                        <div className="h-10 w-10 bg-slate-200 rounded"></div>
+                        <div className="h-10 w-10 bg-slate-200 rounded"></div>
+                      </div>
+                    </div>
+                    
+                    {/* Day headers */}
+                    <div className="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200">
+                      {[...Array(7)].map((_, i) => (
+                        <div key={i} className="h-10 bg-slate-100"></div>
+                      ))}
+                    </div>
+                    
+                    {/* Calendar grid - 5 weeks */}
+                    <div className="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200">
+                      {[...Array(35)].map((_, i) => (
+                        <div key={i} className="h-28 bg-white p-2">
+                          <div className="h-4 w-6 bg-slate-100 rounded mb-2"></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Suspense 
+                  fallback={
+                    <div className="w-full min-h-[800px] bg-white rounded-lg border border-slate-200 p-6">
+                      {/* Calendar skeleton */}
+                      <div className="animate-pulse space-y-6">
+                        {/* Team Members section */}
+                        <div className="pb-4 border-b border-slate-200">
+                          <div className="h-6 w-32 bg-slate-200 rounded mb-3"></div>
+                          <div className="flex gap-4 flex-wrap">
+                            {[...Array(4)].map((_, i) => (
+                              <div key={i} className="flex items-center gap-2">
+                                <div className="h-3 w-3 rounded-full bg-slate-300"></div>
+                                <div className="h-4 w-24 bg-slate-200 rounded"></div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        
+                        {/* Calendar header */}
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex gap-3">
+                            <div className="h-10 w-32 bg-slate-200 rounded"></div>
+                            <div className="h-10 w-24 bg-slate-200 rounded"></div>
+                          </div>
+                          <div className="flex gap-2">
+                            <div className="h-10 w-10 bg-slate-200 rounded"></div>
+                            <div className="h-10 w-10 bg-slate-200 rounded"></div>
+                          </div>
+                        </div>
+                        
+                        {/* Day headers */}
+                        <div className="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200">
+                          {[...Array(7)].map((_, i) => (
+                            <div key={i} className="h-10 bg-slate-100"></div>
+                          ))}
+                        </div>
+                        
+                        {/* Calendar grid - 5 weeks */}
+                        <div className="grid grid-cols-7 gap-px bg-slate-200 border border-slate-200">
+                          {[...Array(35)].map((_, i) => (
+                            <div key={i} className="h-28 bg-white p-2">
+                              <div className="h-4 w-6 bg-slate-100 rounded mb-2"></div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  }>
+                  <TeamWorkloadCalendarContainer projectId={projectId} />
+                </Suspense>
+              )
             ) : (
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-8 text-center">
                 <p className="text-slate-600">Project ID is required to view workload calendar</p>
@@ -191,3 +362,5 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, pr
     </div>
   );
 };
+
+export default TaskList;
