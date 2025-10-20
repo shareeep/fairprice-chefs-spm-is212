@@ -64,7 +64,7 @@ function Test-Frontend {
 function Test-Backend {
     Print-Section "Backend Checks"
     
-    $services = @("projects", "tasks", "auth", "users")
+    $services = @("projects", "tasks", "auth", "users", "comments", "project_utils_service", "recurring_tasks", "reports-service", "subtasks", "timesheet")
     
     foreach ($service in $services) {
         $servicePath = "..\backend\$service"

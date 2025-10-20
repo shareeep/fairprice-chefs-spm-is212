@@ -65,7 +65,13 @@ def get_tasks(ownerId):
 
         print(f"🔍 Fetching tasks for ownerId: {ownerId}", flush=True)
 
-        query = {"$or": [{"ownerId": ownerId},{"creatorId": ownerId} ,{"assigned_users": {"$in": [ownerId]}}]}
+        query = {
+            "$or": [
+                {"ownerId": ownerId},
+                {"creatorId": ownerId},
+                {"assigned_users": {"$in": [ownerId]}},
+            ]
+        }
         print(f"🔎 Executing query: {query}", flush=True)
 
         user_tasks = list(tasks.find(query, {"_id": 0}))

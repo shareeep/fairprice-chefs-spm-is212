@@ -10,12 +10,11 @@ from flask_cors import CORS
 # Configure logging to work with Gunicorn
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
-    handlers=[
-        logging.StreamHandler(sys.stdout)
-    ]
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
 )
 logger = logging.getLogger(__name__)
+
 
 # Local imports
 # utils.db: init_db(app) sets up Mongo client and stores in app context
@@ -26,11 +25,11 @@ def create_app() -> Flask:
 
     app = Flask(__name__)
     app.config["JSON_SORT_KEYS"] = False
-    
+
     # Configure Flask logger to use our logging setup
     app.logger.handlers = logger.handlers
     app.logger.setLevel(logging.INFO)
-    
+
     logger.info("🚀 Starting Projects Service")
 
     # CORS (allow frontend dev)
