@@ -217,6 +217,14 @@ export const TeamWorkloadCalendar: React.FC<TeamWorkloadCalendarProps> = ({
         <CalendarHeader />
         <WorkloadCalendarBody workloadData={workloadData} />
       </CalendarProvider>
+
+      {/* Helper text */}
+      <div className="mt-3 px-1">
+        <p className="text-sm text-slate-600">
+          *This calendar displays the number of tasks each team member has due on a specific date. 
+          Tasks are counted for users who are the creator, owner, or assigned to the task.
+        </p>
+      </div>
     </div>
   );
 };
