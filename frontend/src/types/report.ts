@@ -68,3 +68,33 @@ export interface UserReportResponse {
  * Helper alias for typed subtasks map
  */
 export type SubtasksMap = Map<string, Subtask[]>;
+
+// Project-level report types (server-calculated metrics)
+export interface ProjectMetrics {
+  total_tasks: number;
+  completed_tasks: number;
+  overdue_tasks: number;
+  overdue_percentage: number;
+  total_subtasks: number;
+  completed_subtasks: number;
+  subtask_completion_rate: number | null;
+  regular_tasks_count: number;
+  recurring_tasks_count: number;
+  // When timesheet backend is added, this becomes the sum of members' reported hours.
+  // Until then, backend may return null; the UI will display "Invalid data".
+  time_taken_hours?: number | null;
+}
+
+// API response for project report
+export interface ProjectReportResponse {
+  project_id: string;
+  project_name: string;
+  staff_count: number;
+  staff_ids: string[];
+  tasks: Task[];
+  subtasks: Record<string, Subtask[]>;
+  metrics: ProjectMetrics;
+}
+
+// Report mode toggle
+export type ReportMode = 'user' | 'project';

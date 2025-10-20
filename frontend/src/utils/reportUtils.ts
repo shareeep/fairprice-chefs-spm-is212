@@ -6,6 +6,7 @@ import type {
   Subtask,
   SubtasksMap,
   UserReportResponse,
+  ProjectMetrics as ServerProjectMetrics,
 } from "@/types/report";
 
 /**
@@ -202,4 +203,24 @@ export function formatDueDate(d?: string): string {
  */
 export function yesNo(b?: boolean): string {
   return b ? "Yes" : "No";
+}
+
+/**
+ * Convert server-side ProjectMetrics (snake_case) into client ReportMetrics (camelCase)
+ * for reuse in the existing Reports UI.
+ */
+export function convertProjectMetrics(
+  server: ServerProjectMetrics
+): ReportMetrics {
+  return {
+    totalTasks: server.total_tasks,
+    completedTasks: server.completed_tasks,
+    overdueTasks: server.overdue_tasks,
+    overduePercentage: server.overdue_percentage,
+    totalSubtasks: server.total_subtasks,
+    completedSubtasks: server.completed_subtasks,
+    subtaskCompletionRate: server.subtask_completion_rate,
+    regularTasksCount: server.regular_tasks_count,
+    recurringTasksCount: server.recurring_tasks_count,
+  };
 }

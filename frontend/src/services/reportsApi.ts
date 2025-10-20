@@ -1,8 +1,8 @@
-// Reports API service to query backend/export-report-user
+// Reports API service to query backend/reports-service
 // Dev note: This service calls the reports backend directly on port 5704.
 // If you later add a Vite proxy, you can switch to relative paths.
 
-import type { UserReportResponse } from "@/types/report";
+import type { UserReportResponse, ProjectReportResponse } from "@/types/report";
 
 const REPORTS_BASE_URL =
   import.meta.env.VITE_REPORTS_SERVICE_URL || "http://localhost:5704";
@@ -46,4 +46,25 @@ export async function getUserReport(
     );
   }
   return (await res.json()) as UserReportResponse;
+}
+
+/**
+ * Fetch project report raw data (all tasks + subtasks + pre-calculated metrics) from the reports backend.
+ * - projectId: required
+ */
+export async function getProjectReport(
+  projectId: string
+): Promise<ProjectReportResponse> {
+  const url = `${REPORTS_BASE_URL}/get_project_report/${encodeURIComponent(
+    projectId
+  )}`;
+
+  const res = await fetch(url, { method: "GET" });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `Failed to fetch project report (${res.status}): ${text || res.statusText}`
+    );
+  }
+  return (await res.json()) as ProjectReportResponse;
 }

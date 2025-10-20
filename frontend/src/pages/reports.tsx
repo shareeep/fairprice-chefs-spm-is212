@@ -5,9 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { projectsApi } from "@/services/projectsApi";
-import { getUserReport } from "@/services/reportsApi";
+import { getUserReport, getProjectReport } from "@/services/reportsApi";
 import type { Project, Task, ProjectMember } from "@/types/project";
-import type { ReportMetrics, UserReportResponse } from "@/types/report";
+import type { ReportMetrics, UserReportResponse, ReportMode, ProjectReportResponse } from "@/types/report";
 import {
   calculateMetrics,
   getSubtasksMapFromResponse,
@@ -17,6 +17,7 @@ import {
   getTaskCompletionPct,
   statusLabel,
   yesNo,
+  convertProjectMetrics,
 } from "@/utils/reportUtils";
 import { useUserNames } from "@/hooks/useUserService";
 import { Search, Users, ArrowLeft } from "lucide-react";
@@ -50,6 +51,12 @@ export default function ReportsPage() {
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [metrics, setMetrics] = React.useState<ReportMetrics | null>(null);
   const [generatedAt, setGeneratedAt] = React.useState<string>("");
+  // Report mode: user or project
+  const [reportMode, setReportMode] = React.useState<ReportMode>('user');
+  // Project-only metric
+  const [projectStaffCount, setProjectStaffCount] = React.useState<number>(0);
+  const [projectTimeHours, setProjectTimeHours] = React.useState<number | null | undefined>(null);
+  const [projectStaff, setProjectStaff] = React.useState<string[]>([]);
 
   // UI state
   const [error, setError] = React.useState<string | null>(null);
@@ -84,15 +91,18 @@ export default function ReportsPage() {
     }
   }, [projectSearch, projects]);
 
-  // Prepare member IDs for name resolution
+  // Prepare member IDs for name resolution, now sourced from either the project report or the project details
   const memberIds = React.useMemo<string[]>(() => {
+    if (reportMode === 'project' && projectStaff.length > 0) {
+      return projectStaff;
+    }
     if (!selectedProject) return [];
     const members = selectedProject.members as Project["members"];
     if (!Array.isArray(members) || members.length === 0) return [];
     return typeof members[0] === "string"
       ? (members as string[])
       : (members as ProjectMember[]).map((x) => x.user_id);
-  }, [selectedProject]);
+  }, [selectedProject, reportMode, projectStaff]);
 
   // Resolve user names for current project's members
   const { userNames } = useUserNames(memberIds);
@@ -120,7 +130,12 @@ export default function ReportsPage() {
   // Handle project selection
   const handleProjectSelect = (project: Project) => {
     setSelectedProject(project);
-    setCurrentView('users');
+    if (reportMode === 'project') {
+      // Directly generate project report in project mode
+      void handleGenerateProjectReport(project.project_id);
+    } else {
+      setCurrentView('users');
+    }
   };
 
   // Handle user selection and generate report
@@ -146,6 +161,33 @@ export default function ReportsPage() {
       setGeneratedAt(new Date().toISOString());
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Failed to generate report";
+      setError(message);
+    }
+  };
+
+  // Handle project report generation
+  const handleGenerateProjectReport = async (projectId: string) => {
+    // Ensure no user-specific context is shown
+    setSelectedUserId("");
+    setSelectedUserName("");
+    setError(null);
+    setCurrentView('report');
+
+    try {
+      const resp: ProjectReportResponse = await getProjectReport(projectId);
+
+      const t: Task[] = Array.isArray(resp?.tasks) ? resp.tasks : [];
+      setTasks(t);
+      // Server returns snake_case metrics; convert to our UI's camelCase metrics
+      setMetrics(convertProjectMetrics(resp.metrics));
+      // Staff count is separate from metrics
+      
+      setProjectStaffCount(typeof resp?.staff_count === 'number' ? resp.staff_count : 0);
+      setProjectTimeHours(resp?.metrics?.time_taken_hours ?? null);
+      setProjectStaff(Array.isArray(resp?.staff_ids) ? resp.staff_ids : []);
+      setGeneratedAt(new Date().toISOString());
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Failed to generate project report";
       setError(message);
     }
   };
@@ -194,9 +236,11 @@ export default function ReportsPage() {
                 .trim()
                 .replace(/\s+/g, "_")
                 .replace(/[^\w.-]/g, "");
-        const filename = `task-report_${safe(selectedUserName || selectedUserId || "user")}_${safe(
-            selectedProject?.name || "project"
-        )}_${new Date().toISOString().slice(0, 10)}.pdf`;
+        const descriptor =
+          reportMode === 'project'
+            ? `project-report_${safe(selectedProject?.name || "project")}`
+            : `task-report_${safe(selectedUserName || selectedUserId || "user")}_${safe(selectedProject?.name || "project")}`;
+        const filename = `${descriptor}_${new Date().toISOString().slice(0, 10)}.pdf`;
 
         const pdf = new jsPDF({
             orientation: 'p',
@@ -282,6 +326,35 @@ export default function ReportsPage() {
               </p>
             </div>
           </div>
+
+          <Card className="no-print mb-6">
+            <CardHeader>
+              <div className="font-semibold">Report Mode</div>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-2">
+                <Button
+                  variant={reportMode === 'user' ? 'default' : 'outline'}
+                  onClick={() => setReportMode('user')}
+                  className="flex-1"
+                >
+                  User Report
+                </Button>
+                <Button
+                  variant={reportMode === 'project' ? 'default' : 'outline'}
+                  onClick={() => setReportMode('project')}
+                  className="flex-1"
+                >
+                  Project Report
+                </Button>
+              </div>
+              <p className="text-xs text-slate-500 mt-2">
+                {reportMode === 'user'
+                  ? 'Generate report for individual users within a project'
+                  : 'Generate comprehensive report for entire project'}
+              </p>
+            </CardContent>
+          </Card>
 
           <Card className="no-print mb-6">
             <CardHeader>
@@ -404,16 +477,18 @@ export default function ReportsPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleBackToUsers}
+                onClick={reportMode === 'project' ? handleBackToProjects : handleBackToUsers}
                 className="flex items-center gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to Users
+                {reportMode === 'project' ? 'Back to Projects' : 'Back to Users'}
               </Button>
               <div>
                 <h1 className="text-2xl font-bold">Task Performance Report</h1>
                 <p className="text-sm text-slate-600">
-                  User: {selectedUserName || selectedUserId} • Project: {selectedProject?.name}
+                  {reportMode === 'project'
+                    ? <>Project: {selectedProject?.name} • Staff: {projectStaffCount}</>
+                    : <>User: {selectedUserName || selectedUserId} • Project: {selectedProject?.name}</>}
                 </p>
               </div>
             </div>
@@ -476,6 +551,20 @@ export default function ReportsPage() {
               <div className="text-sm text-slate-600">No data. Generate a report to view metrics.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {reportMode === 'project' && (
+                  <>
+                    <div className="metric-card border rounded p-3">
+                      <div className="text-xs text-slate-500">Project Staff</div>
+                      <div className="text-2xl font-bold">{projectStaffCount}</div>
+                    </div>
+                    <div className="metric-card border rounded p-3">
+                      <div className="text-xs text-slate-500">Time Taken (hrs)</div>
+                      <div className="text-2xl font-bold">
+                        {typeof projectTimeHours === 'number' ? projectTimeHours : 'Invalid data'}
+                      </div>
+                    </div>
+                  </>
+                )}
                 <div className="metric-card border rounded p-3">
                   <div className="text-xs text-slate-500">Total Tasks</div>
                   <div className="text-2xl font-bold">{metrics.totalTasks}</div>
@@ -518,6 +607,23 @@ export default function ReportsPage() {
         </Card>
 
         {/* Task Table */}
+        {reportMode === 'project' && projectStaff.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Project Members ({projectStaffCount})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {projectStaff.map(userId => (
+                  <Badge key={userId} variant="secondary">
+                    {userNames.get(userId) || userId}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <Card className="task-table">
           <CardHeader>
             <div className="font-semibold">Task Details</div>
@@ -532,6 +638,7 @@ export default function ReportsPage() {
                     <th className="text-left px-3 py-2 border-b border-slate-200">Task ID</th>
                     <th className="text-left px-3 py-2 border-b border-slate-200">Title</th>
                     <th className="text-left px-3 py-2 border-b border-slate-200">Status</th>
+                    <th className="text-left px-3 py-2 border-b border-slate-200">Assigned To</th>
                     <th className="text-left px-3 py-2 border-b border-slate-200">Priority</th>
                     <th className="text-left px-3 py-2 border-b border-slate-200">Due Date</th>
                     <th className="text-left px-3 py-2 border-b border-slate-200">Recurring</th>
@@ -543,6 +650,13 @@ export default function ReportsPage() {
                       <td className="px-3 py-2 border-b border-slate-100 font-mono">{t.taskId}</td>
                       <td className="px-3 py-2 border-b border-slate-100">{t.title}</td>
                       <td className="px-3 py-2 border-b border-slate-100">{statusLabel(t.status)}</td>
+                      <td className="px-3 py-2 border-b border-slate-100">
+                        {
+                          (t.assigned_users && t.assigned_users.length > 0)
+                            ? t.assigned_users.map(uid => userNames.get(uid) || uid).join(', ')
+                            : (userNames.get(t.ownerId) || t.ownerId || userNames.get(t.creatorId) || t.creatorId || 'Unassigned')
+                        }
+                      </td>
                       <td className="px-3 py-2 border-b border-slate-100">
                         {typeof t.priority === "number" ? t.priority : (t.priority || "—")}
                       </td>
