@@ -1,8 +1,11 @@
 import uuid
 from datetime import datetime
 
-from bson.errors import InvalidId
 from bson.objectid import ObjectId
+from datetime import datetime
+import json
+import uuid
+import sys
 from connection import get_mongodb_connection
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -40,8 +43,7 @@ client, db, tasks, subtasks = get_mongodb_connection()
 # Initialize recurring tasks service
 recurring_service = initialize_recurring_service(tasks, socketio)
 
-
-# helper function to generate unique task ids
+#helper function to generate unique task idsss
 def generate_task_id():
     return f"TSK-{uuid.uuid4().hex[:6].upper()}"
 
@@ -162,7 +164,7 @@ def update_task_status():
         # Get task before updating (to check if recurring)
         try:
             query = {"_id": ObjectId(data["taskId"])}
-        except (InvalidId, TypeError):
+        except:
             query = {"taskId": data["taskId"]}
 
         task = tasks.find_one(query)
@@ -195,24 +197,14 @@ def update_task_details():
         data = request.get_json()
         if "taskId" not in data:
             return jsonify({"error": "Missing taskId"}), 400
-
-        allowed_fields = [
-            "assigned_users",
-            "tags",
-            "description",
-            "priority",
-            "title",
-            "project",
-            "due_date",
-        ]
-        update_fields = {
-            field: data[field] for field in allowed_fields if field in data
-        }
+            
+        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date']
+        update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
             return jsonify({"error": "No valid fields given"}), 400
         try:
             query = {"_id": ObjectId(data["taskId"])}
-        except (InvalidId, TypeError):
+        except:
             query = {"taskId": data["taskId"]}
         result = tasks.update_one(query, {"$set": update_fields})
         if result.matched_count == 0:
