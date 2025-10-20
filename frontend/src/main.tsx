@@ -1,8 +1,11 @@
 // src/main.tsx
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
 // @ts-expect-error - TS import issue with .tsx extension
 import { AuthProvider } from './contexts/AuthContext.tsx'
+// @ts-expect-error - TS import issue with .tsx extension
+import { NotificationProvider } from './contexts/NotificationContext.tsx'
 import ProtectedRoute from './components/ProtectedRoute'
 import Login from "./pages/login";
 import Home from "./pages/homepage";
@@ -13,35 +16,50 @@ import Users from "./pages/users"
 import NotFound from "./pages/NotFound"
 import "./index.css";
 import "react-toastify/dist/ReactToastify.css";
-import { io } from "socket.io-client";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
     <BrowserRouter>
-      <Routes>
-        {/* Login route without Layout */}
-        <Route path="/login" element={<Login />} />
+      <NotificationProvider>
+        <Routes>
+          {/* Login route without Layout */}
+          <Route path="/login" element={<Login />} />
 
-        {/* All other routes with Layout and Protection */}
-        <Route
-          path="*"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <Routes>
-                  <Route path="/home" element={<Home />} />
-                  <Route path="/projects" element={<Projects />} />
-                  <Route path="/board" element={<TaskBoard />} />
-                  <Route path="/users" element={<Users />} />
-                  <Route path="/" element={<Navigate to="/home" replace />} />
-                  {/* Catch-all route for 404 */}
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Layout>
-            </ProtectedRoute>
-          }
+          {/* All other routes with Layout and Protection */}
+          <Route
+            path="*"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <Routes>
+                    <Route path="/home" element={<Home />} />
+                    <Route path="/projects" element={<Projects />} />
+                    <Route path="/board" element={<TaskBoard />} />
+                    <Route path="/users" element={<Users />} />
+                    <Route path="/" element={<Navigate to="/home" replace />} />
+                    {/* Catch-all route for 404 */}
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+        
+        {/* Global Toast Container */}
+        <ToastContainer
+          position="top-right"
+          autoClose={5000}
+          hideProgressBar={false}
+          newestOnTop={true}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="light"
         />
-      </Routes>
+      </NotificationProvider>
     </BrowserRouter>
   </AuthProvider>
 );

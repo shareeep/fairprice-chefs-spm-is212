@@ -22,6 +22,7 @@ const Login = () => {
   useEffect(() => {
     if (user && !loading) {
       navigate("/home");
+      // sessionStorage.setItem("userId",user.id)
     }
   }, [user, loading, navigate]);
 
