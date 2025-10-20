@@ -13,6 +13,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import type { Task } from '@/types/project';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserNames } from '@/hooks/useUserService';
 import {
   GanttProvider,
   GanttTimeline,
@@ -25,23 +26,13 @@ import {
 import {
   tasksToGanttFeatures,
   getTaskDisplayName,
-  getPriorityLabel,
   getPriorityColor,
+  getPriorityBgColor,
+  getPriorityBorderColor,
   isRecurringTask,
 } from './ganttUtils';
-
-// Helper to format dates nicely
-const formatDisplayDate = (dateStr: string | undefined, isISO: boolean = false): string => {
-  if (!dateStr) return 'N/A';
-  try {
-    const date = isISO 
-      ? new Date(dateStr)
-      : new Date(dateStr.split('-').reverse().join('-'));
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  } catch {
-    return dateStr;
-  }
-};
+import { formatDateDMY } from '@/lib/utils';
+import { getTaskStatusColor, formatTaskStatus } from '@/utils/projectUtils';
 
 interface ProjectGanttViewProps {
   tasks?: Task[];
@@ -55,11 +46,28 @@ const ProjectGanttViewComponent: React.FC<ProjectGanttViewProps> = ({
   const [hoveredTask, setHoveredTask] = React.useState<Task | null>(null);
   const [hoverPosition, setHoverPosition] = React.useState({ x: 0, y: 0 });
   
+  // Get all unique user IDs from tasks for fetching user names
+  const allUserIds = React.useMemo(() => {
+    if (!tasks || tasks.length === 0) return [];
+    const ids = new Set<string>();
+    tasks.forEach(task => {
+      if (task.creatorId) ids.add(task.creatorId);
+      if (task.ownerId) ids.add(task.ownerId);
+      if (task.assigned_users) {
+        task.assigned_users.forEach(id => ids.add(id));
+      }
+    });
+    return Array.from(ids);
+  }, [tasks]);
+
+  // Fetch user names for all users in tasks
+  const { userNames, loading: loadingUserNames } = useUserNames(allUserIds);
+  
   // Throttle hover updates to reduce re-renders
   const hoverTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const lastUpdateRef = React.useRef<number>(0);
 
-  const handleMouseMove = React.useCallback((e: React.MouseEvent, task: Task) => {
+  const handleMouseMove = React.useCallback((e: React.MouseEvent) => {
     const now = Date.now();
     // Throttle to max 60fps (16ms between updates)
     if (now - lastUpdateRef.current < 16) return;
@@ -147,18 +155,18 @@ const ProjectGanttViewComponent: React.FC<ProjectGanttViewProps> = ({
           contain: 'layout style paint'
         }}
         onMouseEnter={() => handleMouseEnter(task)}
-        onMouseMove={(e) => handleMouseMove(e, task)}
+        onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Priority badge - compact and always visible */}
+        {/* Priority badge - matches card view styling */}
         <span
-          className="inline-flex items-center justify-center w-[24px] h-[24px] rounded-full border-2 text-xs font-bold shrink-0 shadow-sm"
+          className="inline-flex items-center justify-center w-[24px] h-[24px] rounded-full border text-xs font-bold shrink-0"
           style={{
-            backgroundColor: ganttFeatures.find(f => f.id === task.taskId)?.status.color + '30',
-            borderColor: ganttFeatures.find(f => f.id === task.taskId)?.status.color,
-            color: ganttFeatures.find(f => f.id === task.taskId)?.status.color,
+            backgroundColor: getPriorityBgColor(task.priority),
+            borderColor: getPriorityBorderColor(task.priority),
+            color: getPriorityColor(task.priority),
           }}
         >
           {priority}
@@ -221,48 +229,90 @@ const ProjectGanttViewComponent: React.FC<ProjectGanttViewProps> = ({
             </h3>
           </div>
 
-          {/* Priority */}
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-gray-600 font-medium">Priority:</span>
-            <span
-              className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
-              style={{
-                backgroundColor: getPriorityColor(hoveredTask.priority) + '30',
-                borderColor: getPriorityColor(hoveredTask.priority),
-                color: getPriorityColor(hoveredTask.priority),
-                borderWidth: '2px',
-              }}
-            >
-              {hoveredTask.priority}/10 - {getPriorityLabel(hoveredTask.priority)}
-            </span>
+          {/* Status and Priority Row */}
+          <div className="flex items-center gap-3 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-600 font-medium">Status:</span>
+              <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${getTaskStatusColor(hoveredTask.status)}`}>
+                {formatTaskStatus(hoveredTask.status)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-600 font-medium">Priority:</span>
+              <span
+                className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border"
+                style={{
+                  backgroundColor: getPriorityBgColor(hoveredTask.priority),
+                  borderColor: getPriorityBorderColor(hoveredTask.priority),
+                  color: getPriorityColor(hoveredTask.priority),
+                }}
+              >
+                {hoveredTask.priority}/10
+              </span>
+            </div>
           </div>
 
-          {/* Status */}
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-gray-600 font-medium">Status:</span>
-            <span className="text-sm text-gray-900 capitalize">{hoveredTask.status}</span>
+          {/* Task Owner */}
+          {hoveredTask.ownerId && (
+            <div className="mb-2">
+              <span className="text-sm text-gray-600 font-medium">Owner:</span>{' '}
+              <span className="text-sm text-gray-900 font-medium">
+                {loadingUserNames ? 'Loading...' : (userNames.get(hoveredTask.ownerId) || hoveredTask.ownerId)}
+              </span>
+            </div>
+          )}
+
+          {/* Assigned Users */}
+          {hoveredTask.assigned_users && hoveredTask.assigned_users.length > 0 && (
+            <div className="mb-2">
+              <span className="text-sm text-gray-600 font-medium">Assigned to:</span>{' '}
+              <span className="text-sm text-gray-900 font-medium">
+                {loadingUserNames ? (
+                  'Loading...'
+                ) : hoveredTask.assigned_users.length === 1 ? (
+                  userNames.get(hoveredTask.assigned_users[0]) || hoveredTask.assigned_users[0]
+                ) : hoveredTask.assigned_users.length <= 3 ? (
+                  hoveredTask.assigned_users
+                    .map(id => userNames.get(id) || id)
+                    .join(', ')
+                ) : (
+                  `${hoveredTask.assigned_users
+                    .slice(0, 2)
+                    .map(id => userNames.get(id) || id)
+                    .join(', ')} + ${hoveredTask.assigned_users.length - 2} more`
+                )}
+              </span>
+            </div>
+          )}
+
+          {/* Due Date */}
+          <div className="mb-2">
+            <span className="text-sm text-gray-600 font-medium">Due:</span>{' '}
+            <span className="text-sm text-gray-900">
+              {hoveredTask.due_date ? formatDateDMY(hoveredTask.due_date) : 'No due date'}
+            </span>
           </div>
 
           {/* Created Date */}
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-gray-600 font-medium">Created:</span>
+          <div className="mb-2">
+            <span className="text-sm text-gray-600 font-medium">Created:</span>{' '}
             <span className="text-sm text-gray-900">
-              {formatDisplayDate(hoveredTask.datetime_created, true) || formatDisplayDate(hoveredTask.created_date)}
+              {formatDateDMY(hoveredTask.datetime_created || hoveredTask.created_date)}
             </span>
           </div>
 
-          {/* Due Date */}
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-sm text-gray-600 font-medium">Due:</span>
-            <span className="text-sm text-gray-900">
-              {hoveredTask.due_date ? formatDisplayDate(hoveredTask.due_date) : 'No due date'}
-            </span>
-          </div>
+          {/* Tags */}
+          {hoveredTask.tags && (
+            <div className="mb-2">
+              <span className="text-sm text-gray-600 font-medium">Tags:</span>{' '}
+              <span className="text-sm text-blue-600">{hoveredTask.tags}</span>
+            </div>
+          )}
 
           {/* Recurring Info */}
           {isRecurringTask(hoveredTask) && (
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-sm text-gray-600 font-medium">Recurrence:</span>
+            <div className="mb-2">
+              <span className="text-sm text-gray-600 font-medium">Recurrence:</span>{' '}
               <span className="text-sm text-blue-600 font-medium">
                 ↻ Every {hoveredTask.recurrence_interval_days} days
               </span>
