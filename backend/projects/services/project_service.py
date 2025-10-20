@@ -761,28 +761,43 @@ class ProjectService:
             if not (start_dt.date() <= task_date.date() <= end_dt.date()):
                 continue
             
-            # Get assigned users
+            # Get all users associated with this task (assigned_users, creator, owner)
+            # This matches the Timeline view logic
+            user_ids_for_task = set()
+            
+            # Add assigned users
             assigned_users = task.get("assigned_users", [])
             if isinstance(assigned_users, str):
                 assigned_users = [assigned_users]
+            user_ids_for_task.update(assigned_users)
             
-            # Count task for each assigned user
+            # Add creator if present
+            creator_id = task.get("creatorId")
+            if creator_id:
+                user_ids_for_task.add(creator_id)
+            
+            # Add owner if present
+            owner_id = task.get("ownerId")
+            if owner_id:
+                user_ids_for_task.add(owner_id)
+            
+            # Count task for each associated user (creator, owner, or assigned)
             date_key = task_date.strftime("%Y-%m-%d")
             if date_key not in calendar_data:
                 calendar_data[date_key] = {}
             
-            for assigned_user_id in assigned_users:
-                # Add user to members if not already there (they have tasks assigned)
-                if assigned_user_id not in members:
-                    members[assigned_user_id] = {
-                        "user_id": assigned_user_id,
-                        "user_name": f"User {assigned_user_id}",  # TODO: fetch real name
+            for user_id_str in user_ids_for_task:
+                # Add user to members if not already there (they have tasks)
+                if user_id_str not in members:
+                    members[user_id_str] = {
+                        "user_id": user_id_str,
+                        "user_name": f"User {user_id_str}",  # TODO: fetch real name
                         "role": "contributor"  # Not formally a member but has tasks
                     }
                 
-                if assigned_user_id not in calendar_data[date_key]:
-                    calendar_data[date_key][assigned_user_id] = 0
-                calendar_data[date_key][assigned_user_id] += 1
+                if user_id_str not in calendar_data[date_key]:
+                    calendar_data[date_key][user_id_str] = 0
+                calendar_data[date_key][user_id_str] += 1
 
         # Format response
         result = {

@@ -5,9 +5,7 @@ name: Core CI
 on:
   push:
     branches: 
-      - main
-      - 'dev/ci-test'
-      - 'dev/ci-**'  # Any branch starting with dev/ci-
+      - 'dev/ci'  # Any branch starting with dev/ci-
   pull_request:
     branches: [main, dev]
   workflow_dispatch:  # Manual trigger button
