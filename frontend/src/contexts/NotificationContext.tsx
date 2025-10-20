@@ -33,11 +33,13 @@ export const useNotifications = () => {
 };
 
 const BACKEND_URL = 'http://localhost:5953';
+const COMMENTS_BACKEND_URL = 'http://localhost:5954';
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [isConnected, setIsConnected] = useState(false);
   const eventSourceRef = useRef<EventSource | null>(null);
+  const commentsEventSourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
     const userId = user?.id; 
@@ -48,17 +50,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     console.log('Establishing SSE connection for user:', userId);
 
-    // Create EventSource connection
+    // Create EventSource connection for task notifications
     const eventSource = new EventSource(`${BACKEND_URL}/notifications/stream/${userId}`);
     eventSourceRef.current = eventSource;
 
-    // Connection opened
     eventSource.onopen = () => {
       console.log('SSE connection established');
       setIsConnected(true);
     };
 
-    // Handle incoming messages
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
@@ -75,7 +75,6 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           case 'new_notification':
             const notification = data.notification;
             
-            // Show toast notification
             showToastNotification(notification);
             break;
 
@@ -87,22 +86,66 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
     };
 
-    // Handle errors
     eventSource.onerror = (error) => {
       console.error('SSE connection error:', error);
       setIsConnected(false);
       
-      // EventSource will automatically try to reconnect
       if (eventSource.readyState === EventSource.CLOSED) {
         console.log('SSE connection closed, will retry...');
       }
     };
 
+    // Create EventSource connection for comment notifications
+    const commentsEventSource = new EventSource(`${COMMENTS_BACKEND_URL}/comments/stream/${userId}`);
+    commentsEventSourceRef.current = commentsEventSource;
+
+    commentsEventSource.onopen = () => {
+      console.log('Comments SSE connection established');
+      setIsConnected(true);
+    };
+
+    commentsEventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'connected') {
+          console.log('Connected to comments stream:', data.userId);
+          return;
+        }
+
+        if (data.type === 'new_comment') {
+          const { taskId, text } = data;
+          toast.info(`New comment on ${taskId}: ${text}`, {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+          });
+        } else if (data.type === 'mention') {
+          const { taskId, text } = data;
+          toast.warning(`You were mentioned on ${taskId}: ${text}`, {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+          });
+        }
+      } catch (error) {
+        console.error('Error parsing Comments SSE message:', error);
+      }
+    };
+
+    commentsEventSource.onerror = (error) => {
+      console.error('Comments SSE connection error:', error);
+    };
+
     // Cleanup on unmount or user change
     return () => {
-      if (eventSource) {
-        eventSource.close();
-      }
+      if (eventSource) eventSource.close();
+      if (commentsEventSourceRef.current) commentsEventSourceRef.current.close();
     };
   }, [user?.id]);
 
