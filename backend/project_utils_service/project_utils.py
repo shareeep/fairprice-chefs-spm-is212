@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo import MongoClient
-from bson.objectid import ObjectId
 from dotenv import load_dotenv
 import os
 
@@ -35,7 +34,9 @@ def get_projects_by_user(user_id):
             ]
         }
 
-        query = {"$and": [deleted_filter, {"$or": [personal_clause, non_personal_clause]}]}
+        query = {
+            "$and": [deleted_filter, {"$or": [personal_clause, non_personal_clause]}]
+        }
         cursor = projects.find(query)
 
         # Build a stable, de-duplicated mapping
@@ -85,24 +86,30 @@ def add_members(project_id):
 
         current_members = project.get("members", [])
         # Support legacy shapes; coerce existing to strings for comparison
-        existing_ids = set([m if isinstance(m, str) else str(m.get("user_id", "")) for m in current_members])
+        existing_ids = set(
+            [
+                m if isinstance(m, str) else str(m.get("user_id", ""))
+                for m in current_members
+            ]
+        )
         new_members = [u for u in user_ids if u and u not in existing_ids]
 
         if not new_members:
             return jsonify({"message": "No new members to add"}), 200
 
-        projects.update_one(
-            query,
-            {"$addToSet": {"members": {"$each": new_members}}}
-        )
+        projects.update_one(query, {"$addToSet": {"members": {"$each": new_members}}})
 
-        return jsonify({
-            "message": f"Added {len(new_members)} new members",
-            "new_members": new_members
-        }), 200
+        return (
+            jsonify(
+                {
+                    "message": f"Added {len(new_members)} new members",
+                    "new_members": new_members,
+                }
+            ),
+            200,
+        )
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
 
 
 if __name__ == "__main__":

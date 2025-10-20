@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false  # Continue even if one service fails
       matrix:
-        service: [auth, projects, tasks, users]
+        service: [auth, projects, tasks, users, comments, project_utils_service, recurring_tasks, reports-service, subtasks, timesheet]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
