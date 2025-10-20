@@ -7,9 +7,12 @@ import { formatDateDMY } from '@/lib/utils';
 interface TaskCardProps {
   task: Task;
   ownerName?: string;
+  creatorName?: string;
 }
 
-const TaskCardComponent: React.FC<TaskCardProps> = ({ task, ownerName }) => {
+const TaskCardComponent: React.FC<TaskCardProps> = ({ task, ownerName, creatorName }) => {
+  // Check if creator and owner are different
+  const showCreator = task.creatorId && task.ownerId && task.creatorId !== task.ownerId;
   return (
     <div className="bg-white p-4 rounded-lg border border-slate-200 hover:shadow-md transition-shadow">
       <div className="flex flex-col">
@@ -34,21 +37,32 @@ const TaskCardComponent: React.FC<TaskCardProps> = ({ task, ownerName }) => {
         
         {/* Footer metadata */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-          {task.assigned_users && task.assigned_users.length > 0 ? (
-            <AssignedUsers userIds={task.assigned_users} />
-          ) : (
+          {/* Always show owner */}
+          <span className="truncate">
+            Owner: <span className="font-medium text-slate-700">{ownerName || task.ownerId}</span>
+          </span>
+          {/* Show creator if different from owner */}
+          {showCreator && (
             <span className="truncate">
-              Owner: <span className="font-medium text-slate-700">{ownerName || task.ownerId}</span>
+              Creator: <span className="font-medium text-slate-700">{creatorName || task.creatorId}</span>
             </span>
+          )}
+          {/* Show assigned users if any */}
+          {task.assigned_users && task.assigned_users.length > 0 && (
+            <AssignedUsers userIds={task.assigned_users} />
           )}
           {task.due_date && (
             <span className="whitespace-nowrap">Due: {formatDateDMY(task.due_date)}</span>
           )}
           <span className="whitespace-nowrap">Created: {formatDateDMY((task.datetime_created as string) || (task.created_date as string))}</span>
-          {task.tags && (
-            <span className="text-blue-600">Tags: {task.tags}</span>
-          )}
         </div>
+        
+        {/* Tags on separate line */}
+        {task.tags && (
+          <div className="mt-2 text-xs">
+            <span className="text-blue-600">Tags: {task.tags}</span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -41,7 +41,19 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId
 
   const { userNames: ownerNames } = useUserNames(ownerIds);
 
-  // Memoized card list - only recreates when tasks or ownerNames change
+  // Batch fetch creator names for tasks where creator != owner
+  const creatorIds = useMemo(() => {
+    if (!tasks) return [];
+    return Array.from(new Set(
+      tasks
+        .filter(task => task.creatorId && task.ownerId && task.creatorId !== task.ownerId)
+        .map(task => task.creatorId)
+    ));
+  }, [tasks]);
+
+  const { userNames: creatorNames } = useUserNames(creatorIds);
+
+  // Memoized card list - only recreates when tasks, ownerNames, or creatorNames change
   const cardList = useMemo(() => {
     if (!tasks || tasks.length === 0) return null;
     
@@ -52,11 +64,12 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId
             key={task.taskId} 
             task={task}
             ownerName={ownerNames.get(task.ownerId)}
+            creatorName={creatorNames.get(task.creatorId)}
           />
         ))}
       </div>
     );
-  }, [tasks, ownerNames]);
+  }, [tasks, ownerNames, creatorNames]);
 
   const handleGoToTaskboard = () => {
     navigate('/board');

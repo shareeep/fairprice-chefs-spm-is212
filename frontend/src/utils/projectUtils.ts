@@ -158,3 +158,41 @@ export const isUserMember = (members: unknown[] | undefined, ownerId: string | n
   const ids = getMemberIds(members);
   return ids.includes(String(userId));
 };
+
+/**
+ * Get member count based on who actually has tasks in the project.
+ * This counts unique users who are creators, owners, or assigned to tasks.
+ * This is the source of truth for "who's working on the project".
+ */
+export const getTaskBasedMemberCount = (tasks: unknown[] | undefined): number => {
+  if (!Array.isArray(tasks) || tasks.length === 0) return 0;
+  
+  const userIds = new Set<string>();
+  
+  tasks.forEach(task => {
+    if (task && typeof task === 'object') {
+      const t = task as Record<string, unknown>;
+      
+      // Add creator
+      if (t.creatorId && typeof t.creatorId === 'string') {
+        userIds.add(t.creatorId);
+      }
+      
+      // Add owner
+      if (t.ownerId && typeof t.ownerId === 'string') {
+        userIds.add(t.ownerId);
+      }
+      
+      // Add assigned users
+      if (Array.isArray(t.assigned_users)) {
+        t.assigned_users.forEach(userId => {
+          if (typeof userId === 'string') {
+            userIds.add(userId);
+          }
+        });
+      }
+    }
+  });
+  
+  return userIds.size;
+};
