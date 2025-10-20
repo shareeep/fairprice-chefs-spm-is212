@@ -1,0 +1,247 @@
+======================================
+  FairPrice SPM - Local Verification
+======================================
+Target: all
+
+
+============================================================
+  Frontend Checks
+============================================================
+
+Running ESLint...
+$ eslint .
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\playwright\tests\fixtures\auth-fixtures.ts
+  10:9   error  Unexpected any. Specify a different type                                                                                                                                                                                                       @typescript-eslint/no-explicit-any
+  51:11  error  React Hook "use" is called in function "storageState" that is neither a React function component nor a custom React Hook function. React component names must start with an uppercase letter. React Hook names must start with the word "use"  react-hooks/rules-of-hooks
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\taskboard\AddSubtaskForm.tsx
+  15:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  16:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:3   error  'newSubDue' is defined but never used     @typescript-eslint/no-unused-vars
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\taskboard\EditSubtaskDialog.tsx
+  15:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  16:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  97:34  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\taskboard\SubtaskCard.tsx
+  55:34  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\taskboard\SubtasksSection.tsx
+  16:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  17:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\badge.tsx
+  36:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\button.tsx
+  58:18  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\form.tsx
+  170:3  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\shadcn-io\calendar\index.tsx
+   46:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   47:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   88:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  100:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\shadcn-io\gantt\index.tsx
+    61:14  error    Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+    62:14  error    Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   112:13  error    '_date' is defined but never used                                                                                               @typescript-eslint/no-unused-vars
+  1257:24  warning  React Hook useCallback received a function whose dependencies are unknown. Pass an inline function instead                      react-hooks/exhaustive-deps
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\shadcn-io\motion-highlight\index.tsx
+  589:3  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\shadcn-io\tabs\index.tsx
+  41:10  error  'isPending' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\components\ui\shadcn-io\tabs\useTabs.tsx
+  13:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\hooks\useComments.ts
+  223:31  error  '_taskId' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\hooks\useProjects.ts
+  227:6  warning  React Hook useCallback has a missing dependency: 'selectedProject'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\hooks\useTaskBoard.ts
+   62:40  error    Unexpected any. Specify a different type                                                                 @typescript-eslint/no-explicit-any
+   97:6   warning  React Hook useEffect has a missing dependency: 'user'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  116:30  error    Unexpected any. Specify a different type                                                                 @typescript-eslint/no-explicit-any
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\hooks\useUsers.ts
+  52:6  warning  React Hook useEffect has a missing dependency: 'userIds'. Either include it or remove the dependency array                                react-hooks/exhaustive-deps
+  52:7  warning  React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  76:8  warning  React Hook useEffect has a missing dependency: 'userIds'. Either include it or remove the dependency array                                react-hooks/exhaustive-deps
+  76:9  warning  React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\pages\projects.tsx
+  176:6  warning  React Hook useEffect has missing dependencies: 'loadProjectDetails' and 'setSelectedProject'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\frontend\src\pages\taskboard.tsx
+   32:44  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   33:50  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   34:52  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   35:50  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   45:48  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  199:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  563:86  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  662:65  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  743:86  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 44 problems (36 errors, 8 warnings)
+
+error: script "lint" exited with code 1
+[FAIL] ESLint failed
+
+Running production build...
+$ tsc -b && vite build
+vite v5.4.20 building for production...
+✓ 2703 modules transformed.
+dist/index.html                                          0.47 kB │ gzip:   0.30 kB
+dist/assets/index-HpcnLlTw.css                          70.50 kB │ gzip:  12.26 kB
+dist/assets/react-DBGOXBu1.js                            8.60 kB │ gzip:   3.67 kB
+dist/assets/TeamWorkloadCalendarContainer-BHIpEEyF.js   10.31 kB │ gzip:   3.58 kB
+dist/assets/ProjectGanttView-xdyMQFY8.js               129.49 kB │ gzip:  37.04 kB
+dist/assets/index-BnBWUJCd.js                          901.99 kB │ gzip: 277.16 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 10.38s
+[PASS] Build passed
+
+============================================================
+  Backend Checks
+============================================================
+
+
+Checking service: projects
+  Installing dependencies...
+  Running Ruff linter...
+All checks passed!
+[PASS] Ruff passed for projects
+  Running Black formatter check...
+[FAIL] Black failed for projects (run: black . to fix)
+  Running pytest...
+================================================= test session starts =================================================
+platform win32 -- Python 3.11.9, pytest-8.3.2, pluggy-1.5.0 -- C:\Users\Shari\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Shari\Documents\github\fairprice-is212\fairprice-chefs-spm-is212\backend\projects
+plugins: anyio-4.4.0, asyncio-0.20.2, cov-5.0.0
+asyncio: mode=Mode.STRICT
+collected 0 items
+
+================================================ no tests ran in 0.03s ================================================
+[FAIL] Tests failed for projects
+
+Checking service: tasks
+  Installing dependencies...
+  Running Ruff linter...
+tasks.py:5:22: F811 [*] Redefinition of unused `datetime` from line 2
+  |
+4 | from bson.objectid import ObjectId
+5 | from datetime import datetime
+  |                      ^^^^^^^^ F811
+6 | import json
+7 | import uuid
+  |
+  = help: Remove definition: `datetime`
+
+tasks.py:6:8: F401 [*] `json` imported but unused
+  |
+4 | from bson.objectid import ObjectId
+5 | from datetime import datetime
+6 | import json
+  |        ^^^^ F401
+7 | import uuid
+8 | import sys
+  |
+  = help: Remove unused import: `json`
+
+tasks.py:7:8: F811 [*] Redefinition of unused `uuid` from line 1
+  |
+5 | from datetime import datetime
+6 | import json
+7 | import uuid
+  |        ^^^^ F811
+8 | import sys
+9 | from connection import get_mongodb_connection
+  |
+  = help: Remove definition: `uuid`
+
+tasks.py:8:8: F401 [*] `sys` imported but unused
+   |
+ 6 | import json
+ 7 | import uuid
+ 8 | import sys
+   |        ^^^ F401
+ 9 | from connection import get_mongodb_connection
+10 | from flask import Flask, jsonify, request
+   |
+   = help: Remove unused import: `sys`
+
+tasks.py:167:9: E722 Do not use bare `except`
+    |
+165 |         try:
+166 |             query = {"_id": ObjectId(data["taskId"])}
+167 |         except:
+    |         ^^^^^^ E722
+168 |             query = {"taskId": data["taskId"]}
+    |
+
+tasks.py:207:9: E722 Do not use bare `except`
+    |
+205 |         try:
+206 |             query = {"_id": ObjectId(data["taskId"])}
+207 |         except:
+    |         ^^^^^^ E722
+208 |             query = {"taskId": data["taskId"]}
+209 |         result = tasks.update_one(query, {"$set": update_fields})
+    |
+
+Found 6 errors.
+[*] 4 fixable with the `--fix` option.
+[FAIL] Ruff failed for tasks
+  Running Black formatter check...
+[FAIL] Black failed for tasks (run: black . to fix)
+[WARN] No tests found for tasks
+
+Checking service: auth
+  Installing dependencies...
+  Running Ruff linter...
+All checks passed!
+[PASS] Ruff passed for auth
+  Running Black formatter check...
+[PASS] Black passed for auth
+[WARN] No tests found for auth
+
+Checking service: users
+  Installing dependencies...
+  Running Ruff linter...
+All checks passed!
+[PASS] Ruff passed for users
+  Running Black formatter check...
+[PASS] Black passed for users
+[WARN] No tests found for users
+
+============================================================
+  Quick Security Checks
+============================================================
+
+[WARN] Gitleaks not installed (see cipipeline.md for installation)
+
+Checking for common issues...
+[PASS] No obvious hardcoded passwords
+
+============================================================
+  Summary
+============================================================
+
+Duration: 78.27s
+[FAILED] 5 check(s) failed. Fix issues before pushing.

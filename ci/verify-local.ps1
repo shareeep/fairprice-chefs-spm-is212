@@ -12,25 +12,27 @@ $script:FailureCount = 0
 
 function Print-Section {
     param([string]$Message)
-    Write-Host "`n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host "  $Message" -ForegroundColor Cyan
-    Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`n" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host ""
 }
 
 function Print-Success {
     param([string]$Message)
-    Write-Host "✅ $Message" -ForegroundColor Green
+    Write-Host "[PASS] $Message" -ForegroundColor Green
 }
 
 function Print-Error {
     param([string]$Message)
-    Write-Host "❌ $Message" -ForegroundColor Red
+    Write-Host "[FAIL] $Message" -ForegroundColor Red
     $script:FailureCount++
 }
 
 function Print-Warning {
     param([string]$Message)
-    Write-Host "⚠️  $Message" -ForegroundColor Yellow
+    Write-Host "[WARN] $Message" -ForegroundColor Yellow
 }
 
 function Test-Frontend {
@@ -157,7 +159,9 @@ function Test-Security {
 }
 
 # Main execution
-Write-Host "🚀 FairPrice SPM - Local Verification" -ForegroundColor Blue
+Write-Host "======================================" -ForegroundColor Blue
+Write-Host "  FairPrice SPM - Local Verification" -ForegroundColor Blue
+Write-Host "======================================" -ForegroundColor Blue
 Write-Host "Target: $Target`n"
 
 $startTime = Get-Date
@@ -185,9 +189,9 @@ Print-Section "Summary"
 Write-Host "Duration: $([math]::Round($duration, 2))s"
 
 if ($script:FailureCount -eq 0) {
-    Write-Host "✅ All checks passed! Ready to push. 🚀" -ForegroundColor Green
+    Write-Host "[SUCCESS] All checks passed! Ready to push." -ForegroundColor Green
     exit 0
 } else {
-    Write-Host "❌ $($script:FailureCount) check(s) failed. Fix issues before pushing." -ForegroundColor Red
+    Write-Host "[FAILED] $($script:FailureCount) check(s) failed. Fix issues before pushing." -ForegroundColor Red
     exit 1
 }
