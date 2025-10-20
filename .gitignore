@@ -211,6 +211,7 @@ __marimo__/
 # Frontend package installs and build artifacts
 node_modules/
 frontend/node_modules/
+package-lock.json
 frontend/dist/
 frontend/.next/
 frontend/.nuxt/
