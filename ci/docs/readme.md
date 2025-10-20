@@ -53,11 +53,6 @@ Created: `.github/workflows/security-quick.yml`
 - 🐳 **Hadolint**: Lints all Dockerfiles (auth, projects, tasks, users, project_utils)
 - 📦 **Dependency Audit**: Checks frontend (bun audit) and backend (pip-audit) for known vulnerabilities
 
-**Triggers:**
-- Every push to `main`, `dev`, or `dev/**` branches
-- Every pull request to `main` or `dev`
-- Manual trigger (workflow_dispatch)
-
 ---
 
 ## 🧪 How to Test Right Now
@@ -261,23 +256,6 @@ powershell -c "irm bun.sh/install.ps1 | iex"
 curl -fsSL https://bun.sh/install | bash
 ```
 
-### GitHub Action Fails on Hadolint
-
-Check which Dockerfile is failing:
-1. Go to Actions tab
-2. Click the failed job
-3. Look for the service name in the matrix
-
-Common fixes:
-- Use specific image versions (not `latest`)
-- Don't run as root user
-- Pin package versions
-
----
-
-## 📈 Next Steps
-
-Once this works, you can add:
 
 1. **Phase 1: Core CI** (`.github/workflows/ci-core.yml`)
    - Frontend lint/build on every push
@@ -293,37 +271,3 @@ Once this works, you can add:
    - Playwright tests (nightly)
    - Container scanning with Trivy
    - Target: < 30 min runtime
-
-See `cipipeline.md` for full roadmap.
-
----
-
-## 🎉 Success Criteria
-
-You'll know this is working when:
-
-1. ✅ Local script runs in < 2 min for frontend
-2. ✅ Local script catches ESLint errors before push
-3. ✅ GitHub Actions shows green checkmark on PRs
-4. ✅ No secrets leak into the repo (gitleaks catches them)
-5. ✅ Dockerfiles follow best practices (hadolint enforces)
-
----
-
-## 🤔 Questions?
-
-**Q: Do I have to run local script every time?**  
-A: No, but it's recommended. CI will catch issues, but local is faster feedback.
-
-**Q: Can I skip checks?**  
-A: Locally yes (just don't run the script). In CI, everything must pass.
-
-**Q: What if CI is too slow?**  
-A: We'll optimize in Phase 1. This security workflow is < 2 min.
-
-**Q: Why is dependency audit non-blocking?**  
-A: To avoid false positives. Once stable, we'll make it blocking.
-
----
-
-**Ready to test?** Run `.\verify-local.ps1 all` now! 🚀
