@@ -7,6 +7,7 @@ import { AuthProvider } from './contexts/AuthContext.tsx'
 // @ts-expect-error - TS import issue with .tsx extension
 import { NotificationProvider } from './contexts/NotificationContext.tsx'
 import ProtectedRoute from './components/ProtectedRoute'
+import NotificationSettings from "./pages/NotificationSettings.js";
 import Login from "./pages/login";
 import Home from "./pages/homepage";
 import Projects from "./pages/projects";
@@ -37,6 +38,14 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                     <Route path="/board" element={<TaskBoard />} />
                     <Route path="/users" element={<Users />} />
                     <Route path="/" element={<Navigate to="/home" replace />} />
+                    <Route 
+            path="/notificationsettings" 
+            element={
+              <ProtectedRoute requiredRoles={['Manager']}>
+                <NotificationSettings />
+              </ProtectedRoute>
+            } 
+          />
                     {/* Catch-all route for 404 */}
                     <Route path="*" element={<NotFound />} />
                   </Routes>
