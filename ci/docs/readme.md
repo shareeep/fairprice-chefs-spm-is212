@@ -7,7 +7,62 @@
 
 ## ✅ What We Just Added
 
-### 1. Local Testing Scripts (Test NOW!)
+### 1. Auto-fix Scripts (Run FIRST!)
+
+Automatically fix linting issues and generate a report of remaining problems:
+
+**On Windows (PowerShell):**
+```powershell
+# Auto-fix all services
+.\autofix.ps1 all
+
+# Auto-fix specific service
+.\autofix.ps1 projects
+```
+
+**On Mac/Linux (Bash):**
+```bash
+# Make executable first
+chmod +x autofix.sh
+
+# Auto-fix all services
+./autofix.sh all
+
+# Auto-fix specific service
+./autofix.sh projects
+```
+
+**What it does:**
+- ✨ Runs `black .` to auto-format all Python files
+- 🔧 Runs `ruff check --fix` to auto-fix linting issues (import sorting, etc.)
+- 📝 Generates a report of **unfixable issues** in `docs/ci-local-logs/`
+- 💡 Provides Copilot prompts for manually fixing remaining issues
+
+**Example output:**
+```
+============================================================
+  Auto-fixing: projects
+============================================================
+[→] Running Black auto-formatter...
+[✓] Black reformatted 3 file(s)
+[→] Running Ruff auto-fix (safe fixes only)...
+[✓] Ruff auto-fixed 2 issue(s)
+[→] Checking for remaining unfixable issues...
+[!] 16 unfixable issue(s) remain - saved to report
+
+============================================================
+  Summary
+============================================================
+Services Processed: 1
+Issues Auto-fixed:  5
+Unfixable Issues:   16
+Duration:           4.23s
+
+📄 Full report saved to:
+   .\docs\ci-local-logs\unfixable-errors_2025-10-21_14-30-45.md
+```
+
+### 2. Local Testing Scripts (Test NOW!)
 
 Run these **before pushing** to catch issues early:
 
@@ -56,6 +111,28 @@ Created: `.github/workflows/security-quick.yml`
 ---
 
 ## 🧪 How to Test Right Now
+
+## 🧪 Recommended Workflow
+
+### Before Every Commit:
+
+```powershell
+# Step 1: Auto-fix what can be fixed
+cd ci
+.\autofix.ps1 all
+
+# Step 2: Review unfixable issues report
+# Open: docs\ci-local-logs\unfixable-errors_<timestamp>.md
+# Use GitHub Copilot with the prompts provided
+
+# Step 3: Verify everything passes
+.\verify-local.ps1 all
+
+# Step 4: Commit
+git add .
+git commit -m "Your message"
+git push
+```
 
 ### Step 1: Test Locally (2 minutes)
 
