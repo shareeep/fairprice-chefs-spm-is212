@@ -21,10 +21,9 @@ logger = logging.getLogger("timesheet")
 logging.basicConfig(level=logging.INFO, stream=sys.stdout)
 
 # MongoDB setup
-MONGODB_URI = os.getenv(
-    "MONGODB_URI",
-    "mongodb://admin:admin123@mongodb:27017/fairprice_db?authSource=admin",
-)
+MONGODB_URI = os.getenv("MONGODB_URI")
+if not MONGODB_URI:
+    raise ValueError("MONGODB_URI environment variable must be set")
 MONGODB_DB = os.getenv("MONGODB_DB", "fairprice_db")
 CONNECT_TIMEOUT_MS = int(os.getenv("MONGODB_CONNECT_TIMEOUT_MS", "5000"))
 
