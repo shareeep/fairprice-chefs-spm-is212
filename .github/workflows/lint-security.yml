@@ -139,7 +139,7 @@ jobs:
           echo "# 🚦 Lint & Security Results" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Frontend (Build MUST pass):** ${{ needs.frontend-lint.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Backend (Linting):** ${{ needs.backend-lint.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Backend (Linting -> no-fail: true):** ${{ needs.backend-lint.result }}" >> $GITHUB_STEP_SUMMARY
           echo "**Security (Gitleaks):** ${{ needs.security-scan.result }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           
