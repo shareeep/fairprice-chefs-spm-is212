@@ -1,4 +1,8 @@
 import unittest
+import sys
+import os
+# Ensure backend/comments is in sys.path for module import
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import types
 import importlib
 from unittest.mock import MagicMock
