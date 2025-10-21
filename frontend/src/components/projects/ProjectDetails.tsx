@@ -29,6 +29,7 @@ interface Project {
   status: "active" | "completed" | "on_hold" | "cancelled";
   owner_id: number;
   owner_name: string;
+  type?: "regular" | "personal";
   members: ProjectMember[];
   created_date: string;
   updated_date: string;
@@ -129,7 +130,7 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
           </div>
 
           {/* Project Stats */}
-          <div className="grid grid-cols-4 gap-4">
+          <div className={`grid ${project.type === "personal" ? 'grid-cols-3' : 'grid-cols-4'} gap-4`}>
             <Card className="p-4">
               <div className="text-2xl font-bold text-slate-900">
                 {project.tasks?.length || 0}
@@ -148,12 +149,14 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
               </div>
               <div className="text-sm text-slate-600">In Progress</div>
             </Card>
-            <Card className="p-4">
-              <div className="text-2xl font-bold text-slate-900">
-                  {project.members?.length || 0}
-                </div>
-                <div className="text-sm text-slate-600">{(project.members?.length || 0) === 1 ? 'Team Member' : 'Team Members'}</div>
-            </Card>
+            {project.type !== "personal" && (
+              <Card className="p-4">
+                <div className="text-2xl font-bold text-slate-900">
+                    {(project.members?.length || 0) + 1}
+                  </div>
+                  <div className="text-sm text-slate-600">{((project.members?.length || 0) + 1) === 1 ? 'Team Member' : 'Team Members'}</div>
+              </Card>
+            )}
           </div>
         </div>
 

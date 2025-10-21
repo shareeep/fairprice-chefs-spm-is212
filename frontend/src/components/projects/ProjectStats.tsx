@@ -9,11 +9,12 @@ const ProjectStats: React.FC<ProjectStatsProps> = ({ project }) => {
   const totalTasks = project.tasks?.length || 0;
   const completedTasks = project.tasks?.filter(t => t.status === "done").length || 0;
   const inProgressTasks = project.tasks?.filter(t => t.status === "in_progress").length || 0;
-  // Member count is based on the project's members array
-  const memberCount = project.members?.length || 0;
+  // Member count includes the owner + explicit members
+  const isPersonal = project.type === "personal";
+  const memberCount = isPersonal ? 1 : ((project.members?.length || 0) + 1);
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
+    <div className={`grid ${isPersonal ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 md:grid-cols-4'} gap-3 md:gap-4 mb-6`}>
       <div className="bg-white p-3 md:p-4 rounded-lg border border-slate-200 min-w-0">
         <div className="text-lg md:text-2xl font-bold text-slate-900 truncate">
           {totalTasks}
@@ -32,12 +33,14 @@ const ProjectStats: React.FC<ProjectStatsProps> = ({ project }) => {
         </div>
         <div className="text-xs md:text-sm text-slate-600 truncate">In Progress</div>
       </div>
-      <div className="bg-white p-3 md:p-4 rounded-lg border border-slate-200 min-w-0">
-        <div className="text-lg md:text-2xl font-bold text-slate-900 truncate">
-          {memberCount}
+      {!isPersonal && (
+        <div className="bg-white p-3 md:p-4 rounded-lg border border-slate-200 min-w-0">
+          <div className="text-lg md:text-2xl font-bold text-slate-900 truncate">
+            {memberCount}
+          </div>
+          <div className="text-xs md:text-sm text-slate-600 truncate">{memberCount === 1 ? 'Team Member' : 'Team Members'}</div>
         </div>
-        <div className="text-xs md:text-sm text-slate-600 truncate">{memberCount === 1 ? 'Team Member' : 'Team Members'}</div>
-      </div>
+      )}
     </div>
   );
 };
