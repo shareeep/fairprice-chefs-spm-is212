@@ -79,11 +79,22 @@ class FakeCollection:
 
 def load_app_with_fake(fake_collection, forced_id="CMT-001"):
     import sys
+    
+    # Clear any existing comments module from cache
+    if "comments" in sys.modules:
+        del sys.modules["comments"]
+    
+    # Stub the connection module
     sys.modules["connection"] = types.ModuleType("connection")
     sys.modules["connection"].get_mongodb_connection = lambda: (None, None, fake_collection)
+    
+    # Import fresh (no reload needed)
     import comments
-    importlib.reload(comments)
+    
+    # Mock the ID generator
     comments.generate_comment_id = MagicMock(return_value=forced_id)
+    
+    # Get the app
     app = comments.app
     return comments, app.test_client()
 
