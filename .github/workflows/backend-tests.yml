@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [auth, projects, tasks, users, project_utils_service, reports-service, subtasks, timesheet]
+        service: [auth, projects, tasks, users, comments, project_utils_service, reports-service, subtasks, timesheet]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
