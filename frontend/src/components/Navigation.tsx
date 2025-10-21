@@ -13,7 +13,8 @@ import {
   ChartGantt,
   LogOut,
   FileText,
-  Clock
+  Clock,
+  Users
 } from "lucide-react";
 
 const Navigation = () => {
@@ -69,7 +70,13 @@ const Navigation = () => {
       icon: FileText,
       description: "Task performance reports",
       roles: ["Manager", "HR"]
-    }
+    },
+    ...(user?.role === 'HR' ? [{
+      name: "Employees",
+      path: "/employees",
+      icon: Users,
+      description: "Manage employees"
+    }] : [])
   ];
 
   const isActivePage = (path: string) => {
