@@ -12,25 +12,27 @@ $script:FailureCount = 0
 
 function Print-Section {
     param([string]$Message)
-    Write-Host "`n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host "  $Message" -ForegroundColor Cyan
-    Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`n" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host ""
 }
 
 function Print-Success {
     param([string]$Message)
-    Write-Host "✅ $Message" -ForegroundColor Green
+    Write-Host "[PASS] $Message" -ForegroundColor Green
 }
 
 function Print-Error {
     param([string]$Message)
-    Write-Host "❌ $Message" -ForegroundColor Red
+    Write-Host "[FAIL] $Message" -ForegroundColor Red
     $script:FailureCount++
 }
 
 function Print-Warning {
     param([string]$Message)
-    Write-Host "⚠️  $Message" -ForegroundColor Yellow
+    Write-Host "[WARN] $Message" -ForegroundColor Yellow
 }
 
 function Test-Frontend {
@@ -62,7 +64,7 @@ function Test-Frontend {
 function Test-Backend {
     Print-Section "Backend Checks"
     
-    $services = @("projects", "tasks", "auth", "users")
+    $services = @("projects", "tasks", "auth", "users", "comments", "project_utils_service", "recurring_tasks", "reports-service", "subtasks", "timesheet")
     
     foreach ($service in $services) {
         $servicePath = "..\backend\$service"
@@ -88,8 +90,12 @@ function Test-Backend {
         # 2. Ruff
         if (Get-Command ruff -ErrorAction SilentlyContinue) {
             Write-Host "  Running Ruff linter..."
-            ruff check .
-            if ($LASTEXITCODE -eq 0) {
+            # Use same config as CI
+            Push-Location ..
+            ruff check "$service/" --config ../ci/.ruff.toml
+            $ruffExitCode = $LASTEXITCODE
+            Pop-Location
+            if ($ruffExitCode -eq 0) {
                 Print-Success "Ruff passed for $service"
             } else {
                 Print-Error "Ruff failed for $service"
@@ -111,14 +117,24 @@ function Test-Backend {
             Print-Warning "Black not installed (run: pip install black)"
         }
         
-        # 4. Pytest
-        if ((Test-Path "tests") -or (Get-ChildItem "test_*.py" -ErrorAction SilentlyContinue)) {
-            Write-Host "  Running pytest..."
-            pytest -v --tb=short
+        # 4. Pytest with Coverage
+        # Check if there are actual test files (not just empty tests/ directory)
+        $hasTests = $false
+        if (Test-Path "tests") {
+            $hasTests = (Get-ChildItem "tests\test_*.py" -Recurse -ErrorAction SilentlyContinue).Count -gt 0
+        }
+        if (!$hasTests) {
+            $hasTests = (Get-ChildItem "test_*.py" -ErrorAction SilentlyContinue).Count -gt 0
+        }
+        
+        if ($hasTests) {
+            Write-Host "  Running pytest with coverage (70% minimum)..."
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-report=html --cov-fail-under=70
             if ($LASTEXITCODE -eq 0) {
-                Print-Success "Tests passed for $service"
+                Print-Success "Tests passed with sufficient coverage for $service"
+                Write-Host "    Coverage report: backend\$service\htmlcov\index.html" -ForegroundColor Cyan
             } else {
-                Print-Error "Tests failed for $service"
+                Print-Error "Tests failed or coverage below 70% for $service"
             }
         } else {
             Print-Warning "No tests found for $service"
@@ -157,7 +173,9 @@ function Test-Security {
 }
 
 # Main execution
-Write-Host "🚀 FairPrice SPM - Local Verification" -ForegroundColor Blue
+Write-Host "======================================" -ForegroundColor Blue
+Write-Host "  FairPrice SPM - Local Verification" -ForegroundColor Blue
+Write-Host "======================================" -ForegroundColor Blue
 Write-Host "Target: $Target`n"
 
 $startTime = Get-Date
@@ -185,9 +203,9 @@ Print-Section "Summary"
 Write-Host "Duration: $([math]::Round($duration, 2))s"
 
 if ($script:FailureCount -eq 0) {
-    Write-Host "✅ All checks passed! Ready to push. 🚀" -ForegroundColor Green
+    Write-Host "[SUCCESS] All checks passed! Ready to push." -ForegroundColor Green
     exit 0
 } else {
-    Write-Host "❌ $($script:FailureCount) check(s) failed. Fix issues before pushing." -ForegroundColor Red
+    Write-Host "[FAILED] $($script:FailureCount) check(s) failed. Fix issues before pushing." -ForegroundColor Red
     exit 1
 }

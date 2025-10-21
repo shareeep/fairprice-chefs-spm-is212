@@ -73,11 +73,11 @@ def get_user_from_token(token: str) -> Optional[Dict[str, Any]]:
         if not jwt_secret:
             logger.error("SUPABASE_JWT_SECRET not set")
             return None
-        
+
         payload = jwt.decode(
             token, jwt_secret, algorithms=["HS256"], audience="authenticated"
         )
-        
+
         return {
             "id": payload.get("sub"),
             "email": payload.get("email"),
@@ -93,21 +93,24 @@ def get_user_from_token(token: str) -> Optional[Dict[str, Any]]:
 
 def require_auth(f):
     """Simple decorator for authentication"""
+
     @wraps(f)
     def decorated(*args, **kwargs):
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
             return jsonify({"error": "Authorization required"}), 401
-        
+
         token = auth_header.split(" ")[1]
         user_data = get_user_from_token(token)
-        
+
         if not user_data:
             return jsonify({"error": "Invalid or expired token"}), 401
-        
+
         return f(user_data, *args, **kwargs)
-    
+
     return decorated
+
+
 # ==================== END SIMPLE AUTH ====================
 
 
@@ -139,7 +142,7 @@ def _has_project_access(user_id: str, project_id: str) -> bool:
         if projects is None:
             logger.warning("Projects collection is not available.")
             return False
-        
+
         doc = projects.find_one({"project_id": project_id, "deleted": {"$ne": True}})
         if not doc:
             logger.warning(f"Project not found or is deleted: {project_id}")
@@ -148,7 +151,9 @@ def _has_project_access(user_id: str, project_id: str) -> bool:
         # 1. Check if the user is the project owner
         owner_id = str(doc.get("owner_id") or doc.get("ownerId") or "")
         if owner_id == user_id:
-            logger.info(f"Access granted: user {user_id} is owner of project {project_id}")
+            logger.info(
+                f"Access granted: user {user_id} is owner of project {project_id}"
+            )
             return True
 
         # 2. Check if the user is in the members list (support both dict and string formats)
@@ -156,40 +161,45 @@ def _has_project_access(user_id: str, project_id: str) -> bool:
         if isinstance(members, list):
             for member in members:
                 if isinstance(member, dict) and str(member.get("user_id")) == user_id:
-                    logger.info(f"Access granted: user {user_id} is in members list of project {project_id}")
+                    logger.info(
+                        f"Access granted: user {user_id} is in members list of project {project_id}"
+                    )
                     return True
                 elif isinstance(member, str) and member == user_id:
-                    logger.info(f"Access granted: user {user_id} is in members list (legacy format) of project {project_id}")
+                    logger.info(
+                        f"Access granted: user {user_id} is in members list (legacy format) of project {project_id}"
+                    )
                     return True
 
         # 3. Check if user has any tasks in this project (task-based membership)
         if tasks is not None:
             task_query = {
                 "$and": [
-                    {
-                        "$or": [
-                            {"project_id": project_id},
-                            {"project": project_id}
-                        ]
-                    },
+                    {"$or": [{"project_id": project_id}, {"project": project_id}]},
                     {
                         "$or": [
                             {"creatorId": user_id},
                             {"ownerId": user_id},
                             {"assigned_users": {"$in": [user_id]}},
                         ]
-                    }
+                    },
                 ]
             }
             task_count = tasks.count_documents(task_query)
             if task_count > 0:
-                logger.info(f"Access granted: user {user_id} has {task_count} tasks in project {project_id}")
+                logger.info(
+                    f"Access granted: user {user_id} has {task_count} tasks in project {project_id}"
+                )
                 return True
-        
-        logger.warning(f"Access denied for user {user_id} on project {project_id}. Not owner, member, or task assignee.")
+
+        logger.warning(
+            f"Access denied for user {user_id} on project {project_id}. Not owner, member, or task assignee."
+        )
         return False
     except Exception as e:
-        logger.exception(f"Error checking project access for user {user_id} on project {project_id}: {e}")
+        logger.exception(
+            f"Error checking project access for user {user_id} on project {project_id}: {e}"
+        )
         return False
 
 
@@ -223,7 +233,7 @@ def list_timesheets(user_data):
             )
             for p in proj_cursor:
                 name_map[str(p.get("project_id"))] = str(p.get("name", ""))
-        
+
         final_items = []
         for it in items:
             if it.get("project_id") in name_map:
@@ -243,7 +253,9 @@ def get_timesheet_for_project(user_data, project_id):
         if timesheets is None:
             return jsonify({"error": "DB not initialized"}), 500
         user_id = str(user_data["id"])
-        doc = timesheets.find_one({"user_id": user_id, "project_id": project_id}, {"_id": 0})
+        doc = timesheets.find_one(
+            {"user_id": user_id, "project_id": project_id}, {"_id": 0}
+        )
         if not doc:
             return jsonify({"error": "Timesheet not found"}), 404
         # Add project name
@@ -313,7 +325,10 @@ def upsert_timesheet(user_data):
             p = projects.find_one({"project_id": project_id}, {"_id": 0, "name": 1})
             if p:
                 doc["project_name"] = p.get("name", "")
-        return jsonify({"success": True, "message": "Timesheet updated", "data": doc}), 200
+        return (
+            jsonify({"success": True, "message": "Timesheet updated", "data": doc}),
+            200,
+        )
     except Exception as e:
         logger.exception("Failed to upsert timesheet")
         return jsonify({"error": str(e)}), 500
@@ -328,7 +343,7 @@ def list_all_timesheets(user_data):
         user_role = user_data.get("role", "").lower()
         if user_role not in ["hr", "manager"]:
             return jsonify({"error": "Access denied. HR or Manager role required"}), 403
-        
+
         if timesheets is None:
             return jsonify({"error": "DB not initialized"}), 500
         # Optional filters

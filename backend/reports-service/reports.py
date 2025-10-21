@@ -1,4 +1,3 @@
-import os
 from datetime import datetime
 from typing import Optional, Dict, Any, Set
 
@@ -68,7 +67,10 @@ def _parse_due_date_ddmmyyyy(value: Optional[str]) -> Optional[datetime]:
     except Exception:
         return None
 
-def _get_unique_staff_ids(project: Optional[Dict[str, Any]], tasks_list: list) -> Set[str]:
+
+def _get_unique_staff_ids(
+    project: Optional[Dict[str, Any]], tasks_list: list
+) -> Set[str]:
     staff_ids: Set[str] = set()
     # From project members (array of strings or dicts)
     if project:
@@ -90,14 +92,17 @@ def _get_unique_staff_ids(project: Optional[Dict[str, Any]], tasks_list: list) -
             val = t.get(key)
             if val:
                 staff_ids.add(str(val))
-        for uid in (t.get("assigned_users") or []):
+        for uid in t.get("assigned_users") or []:
             if uid:
                 staff_ids.add(str(uid))
     # Cleanup
     staff_ids.discard("")
     return staff_ids
 
-def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], project_id: str) -> Dict[str, Any]:
+
+def _calculate_project_metrics(
+    tasks_list: list, subtasks_map: Dict[str, Any], project_id: str
+) -> Dict[str, Any]:
     total_tasks = len(tasks_list)
     completed_tasks = sum(1 for t in tasks_list if str(t.get("status")) == "done")
 
@@ -111,7 +116,9 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], p
         if due and now > due:
             overdue_tasks += 1
 
-    overdue_percentage = round((overdue_tasks / total_tasks) * 100, 2) if total_tasks > 0 else 0.0
+    overdue_percentage = (
+        round((overdue_tasks / total_tasks) * 100, 2) if total_tasks > 0 else 0.0
+    )
 
     # Regular vs recurring
     regular_tasks_count = sum(1 for t in tasks_list if not t.get("is_recurring"))
@@ -124,7 +131,11 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], p
         subs = subtasks_map.get(t.get("taskId"), []) or []
         total_subtasks += len(subs)
         completed_subtasks += sum(1 for s in subs if str(s.get("status")) == "done")
-    subtask_completion_rate = round((completed_subtasks / total_subtasks) * 100, 2) if total_subtasks > 0 else None
+    subtask_completion_rate = (
+        round((completed_subtasks / total_subtasks) * 100, 2)
+        if total_subtasks > 0
+        else None
+    )
 
     # Calculate total hours from timesheets for this project
     time_taken_hours = None
@@ -132,7 +143,7 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], p
         if timesheets is not None:
             pipeline = [
                 {"$match": {"project_id": project_id}},
-                {"$group": {"_id": None, "total_hours": {"$sum": "$hours"}}}
+                {"$group": {"_id": None, "total_hours": {"$sum": "$hours"}}},
             ]
             result = list(timesheets.aggregate(pipeline))
             if result and len(result) > 0:
@@ -140,7 +151,10 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], p
             else:
                 time_taken_hours = 0.0
     except Exception as e:
-        print(f"Warning: Failed to calculate timesheet hours for project {project_id}: {e}", flush=True)
+        print(
+            f"Warning: Failed to calculate timesheet hours for project {project_id}: {e}",
+            flush=True,
+        )
         time_taken_hours = None
 
     return {
@@ -155,6 +169,7 @@ def _calculate_project_metrics(tasks_list: list, subtasks_map: Dict[str, Any], p
         "recurring_tasks_count": recurring_tasks_count,
         "time_taken_hours": time_taken_hours,
     }
+
 
 @app.route("/health", methods=["GET"])
 def health_check():
@@ -188,7 +203,9 @@ def get_user_report(user_id: str):
 
         if project_id and project_id.lower() != "all":
             # Be lenient to current tasks schema: some docs store project in "project", others in "project_id"
-            project_match = {"$or": [{"project_id": project_id}, {"project": project_id}]}
+            project_match = {
+                "$or": [{"project_id": project_id}, {"project": project_id}]
+            }
             # If query already has $or for user filter, wrap with $and to combine
             query = {"$and": [query, project_match]}
 
@@ -276,7 +293,7 @@ def get_project_report(project_id: str):
             "project_id": project_id,
             "project_name": (project_doc or {}).get("name", project_id),
             "staff_count": len(staff_ids),
-            "staff_ids": list(staff_ids), # Add the list of user IDs
+            "staff_ids": list(staff_ids),  # Add the list of user IDs
             "tasks": tasks_list,
             "subtasks": subtasks_map,
             "metrics": metrics,
@@ -285,6 +302,7 @@ def get_project_report(project_id: str):
     except Exception as e:
         print(f"Error generating project report: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
+
 
 if __name__ == "__main__":  # pragma: no cover
     # For development only
