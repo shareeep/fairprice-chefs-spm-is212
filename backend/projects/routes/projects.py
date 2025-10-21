@@ -1092,3 +1092,70 @@ def get_project_workload_calendar(user_data, project_id):
             ),
             500,
         )
+
+
+@projects_bp.delete("/<project_id>/members/<member_id>")
+@require_any_role(["manager", "hr"])
+def remove_member(user_data, project_id, member_id):
+    """Remove a member from a project"""
+    try:
+        user = {"user_id": user_data["id"], "role": user_data["role"]}
+        
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"🔴 DELETE /projects/{project_id}/members/{member_id} - user: {user}")
+
+        service = ProjectService()
+        success = service.remove_member(
+            project_id=project_id,
+            member_id=member_id,
+            user_id=user["user_id"],
+            user_role=user["role"],
+        )
+        
+        logger.info(f"🟢 Service returned success={success}")
+
+        if not success:
+            logger.warning(f"🟡 remove_member returned False for project {project_id}, member {member_id}")
+            return (
+                jsonify(
+                    {
+                        "error": {
+                            "code": "OPERATION_FAILED",
+                            "message": "Failed to remove member from project",
+                        }
+                    }
+                ),
+                400,
+            )
+
+        logger.info(f"✅ Member {member_id} successfully removed from project {project_id}")
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    "message": "Member removed from project successfully",
+                    "data": {"project_id": project_id, "member_id": member_id},
+                }
+            ),
+            200,
+        )
+
+    except ValueError as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"❌ ValueError: {str(e)}")
+        return jsonify({"error": {"code": "VALIDATION_ERROR", "message": str(e)}}), 400
+    except Exception as e:
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": f"Failed to remove member: {str(e)}",
+                    }
+                }
+            ),
+            500,
+        )
+
