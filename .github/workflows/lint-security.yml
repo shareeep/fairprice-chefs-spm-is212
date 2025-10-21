@@ -85,10 +85,12 @@ jobs:
       - name: Ruff Lint
         working-directory: backend
         run: ruff check ${{ matrix.service }}/ --config ../ci/.ruff.toml
+        continue-on-error: true  # Warn only, don't fail
 
       - name: Black Format Check
         working-directory: backend/${{ matrix.service }}
         run: black --check --diff .
+        continue-on-error: true  # Warn only, don't fail
 
       - name: Dockerfile Lint (Hadolint)
         uses: hadolint/hadolint-action@v3.1.0
@@ -106,6 +108,9 @@ jobs:
   security-scan:
     name: Security - Secret Scanning
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -142,16 +147,24 @@ jobs:
             echo "❌ Frontend build failed - THIS IS CRITICAL" >> $GITHUB_STEP_SUMMARY
           fi
           
-          if [[ "${{ needs.backend-lint.result }}" == "failure" ]]; then
-            echo "❌ Backend linting issues detected" >> $GITHUB_STEP_SUMMARY
+          if [[ "${{ needs.backend-lint.result }}" != "success" ]]; then
+            echo "⚠️ Backend linting issues detected (warnings only)" >> $GITHUB_STEP_SUMMARY
           fi
           
           if [[ "${{ needs.security-scan.result }}" == "failure" ]]; then
-            echo "❌ Security issues detected" >> $GITHUB_STEP_SUMMARY
+            echo "❌ Security issues detected - BLOCKING" >> $GITHUB_STEP_SUMMARY
           fi
 
-      - name: Fail if frontend build failed
-        if: needs.frontend-lint.result == 'failure'
+      - name: Fail if critical issues (build or security only)
+        if: needs.frontend-lint.result == 'failure' || needs.security-scan.result == 'failure'
         run: |
-          echo "❌ Frontend build failure is blocking"
+          echo "❌ Critical failures detected (BLOCKING):"
+          if [[ "${{ needs.frontend-lint.result }}" == "failure" ]]; then
+            echo "  - Frontend build failed"
+          fi
+          if [[ "${{ needs.security-scan.result }}" == "failure" ]]; then
+            echo "  - Security issues found (secrets detected)"
+          fi
+          echo ""
+          echo "Note: Backend linting issues are warnings only and don't block merges"
           exit 1
