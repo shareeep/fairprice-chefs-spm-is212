@@ -182,6 +182,22 @@ export class ProjectsApiService {
     });
     return this.handleResponse<Project>(response);
   }
+
+  // DELETE /api/projects/:id/members/:memberId
+  async removeMember(projectId: string, memberId: string): Promise<void> {
+    const url = `${this.base}/api/projects/${projectId}/members/${memberId}`;
+    console.log(`🌐 Calling DELETE ${url}`);
+    
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: await this.getHeaders(),
+    });
+    
+    console.log(`📦 Response status: ${response.status} (${response.statusText})`);
+    const result = await this.handleResponse<void>(response);
+    console.log(`✅ removeMember API response:`, result);
+    return result;
+  }
 }
 
 export const projectsApi = new ProjectsApiService();
