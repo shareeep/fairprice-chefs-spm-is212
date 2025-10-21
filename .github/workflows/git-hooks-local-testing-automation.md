@@ -1,5 +1,23 @@
 # Git Hooks Setup (Optional but Recommended)
 
+Pre-push hook (local)
+
+Add a .git/hooks/pre-push script that runs gitleaks protect --staged
+
+If it fails, Git rejects the push locally (before it ever hits GitHub).
+
+Server-side enforcement (branch protection)
+
+In GitHub → Settings → Branch protection rules
+
+Require the CI to pass before merge into main (so even if a dev pushes bad code, it can’t be merged).
+
+Pre-receive hooks (enterprise/self-hosted)
+
+GitHub Enterprise or GitLab CE lets you reject pushes at the server side based on gitleaks results.
+
+
+
 This will automatically run checks before you commit.
 
 ## Quick Setup
