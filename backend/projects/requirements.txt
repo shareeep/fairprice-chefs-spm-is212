@@ -1,12 +1,12 @@
 Flask==3.0.3
-flask-cors==4.0.0
+flask-cors==6.0.0
 pymongo[srv]==4.8.0
 python-dotenv==1.0.1
 pydantic==2.8.2
-gunicorn==21.2.0
-requests==2.32.3
+gunicorn==22.0.0
+requests==2.32.4
 PyJWT==2.8.0
-setuptools==75.6.0
+setuptools==78.1.1
 
 # Testing
 pytest==8.3.2
