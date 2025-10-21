@@ -9,9 +9,9 @@ const ProjectStats: React.FC<ProjectStatsProps> = ({ project }) => {
   const totalTasks = project.tasks?.length || 0;
   const completedTasks = project.tasks?.filter(t => t.status === "done").length || 0;
   const inProgressTasks = project.tasks?.filter(t => t.status === "in_progress").length || 0;
-  // Member count includes the owner + explicit members
+  // Member count: personal projects show 1, regular projects show members count or 1 if empty (owner)
   const isPersonal = project.type === "personal";
-  const memberCount = isPersonal ? 1 : ((project.members?.length || 0) + 1);
+  const memberCount = isPersonal ? 1 : Math.max(1, project.members?.length || 0);
 
   return (
     <div className={`grid ${isPersonal ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 md:grid-cols-4'} gap-3 md:gap-4 mb-6`}>
