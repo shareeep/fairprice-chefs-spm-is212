@@ -268,13 +268,6 @@ export function ProjectDialog({
                                 />
                               </div>
                               <div className="text-xs mt-1.5 flex flex-wrap gap-2">
-                                <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
-                                  isDisabled
-                                    ? 'bg-slate-200 text-slate-600'
-                                    : 'bg-slate-100 text-slate-700'
-                                } capitalize`}>
-                                  {member.role}
-                                </span>
                                 {hasTasksInProject && (
                                   <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
                                     isDisabled

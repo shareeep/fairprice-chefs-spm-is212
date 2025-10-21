@@ -102,7 +102,7 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span className="truncate">{project.tasks?.length || 0} Tasks</span>
                 <span className="truncate">{(() => {
-                  const count = project.type === "personal" ? 1 : ((project.members?.length || 0) + 1);
+                  const count = project.type === "personal" ? 1 : Math.max(1, project.members?.length || 0);
                   return `${count} ${count === 1 ? 'Member' : 'Members'}`;
                 })()}</span>
               </div>
