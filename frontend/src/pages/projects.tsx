@@ -40,6 +40,7 @@ export default function Projects() {
     updateProject,
     deleteProject,
     loadProjectDetails,
+    removeMember,
     projectLimit,
     setProjectLimit,
     totalProjects,
@@ -261,6 +262,18 @@ export default function Projects() {
     }
   };
 
+  const handleRemoveMember = async (memberId: string) => {
+    if (!editingProject) return;
+    await removeMember(editingProject.project_id, memberId);
+    
+    // After member removal, reload the editing project to reflect changes
+    // The hook already reloads selectedProject, so we just need to sync editingProject
+    const reloadedProject = await loadProjectDetails(editingProject.project_id);
+    if (reloadedProject) {
+      setEditingProject(reloadedProject);
+    }
+  };
+
   // Show error screen only for actual errors
   if (error) {
     return (
@@ -449,6 +462,7 @@ export default function Projects() {
           setEditingProject(null);
         }}
         onDelete={handleDeleteProject}
+        onRemoveMember={handleRemoveMember}
         showDeleteButton={true}
         editingProject={editingProject}
         currentUser={user}

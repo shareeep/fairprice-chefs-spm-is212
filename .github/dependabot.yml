@@ -1,0 +1,264 @@
+# To get started with Dependabot version updates, you'll need to specify which
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for all configuration options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Singapore"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "frontend"
+      - "react"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      # Group React-related packages together
+      react:
+        patterns:
+          - "react"
+          - "react-*"
+          - "@types/react*"
+      # Group Vite and build tools
+      build-tools:
+        patterns:
+          - "vite"
+          - "vite-*"
+          - "@vitejs/*"
+          - "rollup"
+          - "esbuild"
+      # Group testing tools
+      testing:
+        patterns:
+          - "@playwright/*"
+          - "playwright"
+          - "vitest"
+          - "@testing-library/*"
+
+  # Backend Python Services - Flask Apps
+  - package-ecosystem: "pip"
+    directory: "/backend/auth"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "auth-service"
+    commit-message:
+      prefix: "chore(deps-auth)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/projects"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "projects-service"
+    commit-message:
+      prefix: "chore(deps-projects)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/tasks"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "tasks-service"
+    commit-message:
+      prefix: "chore(deps-tasks)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/users"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "users-service"
+    commit-message:
+      prefix: "chore(deps-users)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/comments"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "comments-service"
+    commit-message:
+      prefix: "chore(deps-comments)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/subtasks"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "subtasks-service"
+    commit-message:
+      prefix: "chore(deps-subtasks)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/timesheet"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "timesheet-service"
+    commit-message:
+      prefix: "chore(deps-timesheet)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/reports-service"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "reports-service"
+    commit-message:
+      prefix: "chore(deps-reports)"
+
+  - package-ecosystem: "pip"
+    directory: "/backend/project_utils_service"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "backend"
+      - "utils-service"
+    commit-message:
+      prefix: "chore(deps-utils)"
+
+  # Docker - Base Images in Dockerfiles
+  - package-ecosystem: "docker"
+    directory: "/backend/auth"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+      - "auth-service"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/projects"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+      - "projects-service"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/tasks"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/users"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/comments"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/subtasks"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/timesheet"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/reports-service"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/backend/project_utils_service"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  # GitHub Actions Workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "ci-cd"
+    commit-message:
+      prefix: "chore(ci)"
+

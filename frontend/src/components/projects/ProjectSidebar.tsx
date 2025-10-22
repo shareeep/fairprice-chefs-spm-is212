@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Project } from '@/types/project';
-import { getStatusColor, formatStatus, getTaskBasedMemberCount } from '@/utils/projectUtils';
+import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface ProjectSidebarProps {
@@ -100,10 +100,10 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
               </p>
               
               <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="truncate">{project.tasks?.length || 0} tasks</span>
+                <span className="truncate">{project.tasks?.length || 0} Tasks</span>
                 <span className="truncate">{(() => {
-                  const count = getTaskBasedMemberCount(project.tasks);
-                  return `${count} ${count === 1 ? 'member' : 'members'}`;
+                  const count = project.type === "personal" ? 1 : Math.max(1, project.members?.length || 0);
+                  return `${count} ${count === 1 ? 'Member' : 'Members'}`;
                 })()}</span>
               </div>
             </div>
