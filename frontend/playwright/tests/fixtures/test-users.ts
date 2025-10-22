@@ -5,17 +5,17 @@
 
 export const TEST_USERS = {
   manager: {
-    email: 'manager@fairprice.com',
+    email: 'max@fairprice.com',
     password: 'spm123',
     role: 'manager',
   },
   staff: {
-    email: 'staff@fairprice.com',
+    email: 'stella@fairprice.com',
     password: 'spm123',
     role: 'staff',
   },
   hr: {
-    email: 'hr@fairprice.com',
+    email: 'harper@fairprice.com',
     password: 'spm123',
     role: 'hr',
   },
