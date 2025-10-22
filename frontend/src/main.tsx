@@ -9,8 +9,8 @@ import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
 import Reports from "./pages/reports";
 import Timesheet from "./pages/timesheet";
+import Employees from "./pages/employees";
 import Layout from "./components/Layout";
-import Users from "./pages/users"
 import NotFound from "./pages/NotFound"
 import "./index.css";
 
@@ -36,7 +36,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                       <Reports />
                     </ProtectedRoute>
                   } />
-                  <Route path="/users" element={<Users />} />
+                  <Route path="/employees" element={<Employees />} />
                   <Route path="/" element={<Navigate to="/projects" replace />} />
                   {/* Catch-all route for 404 */}
                   <Route path="*" element={<NotFound />} />

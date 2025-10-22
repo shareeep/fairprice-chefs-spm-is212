@@ -160,11 +160,12 @@ export const isUserMember = (members: unknown[] | undefined, ownerId: string | n
 };
 
 /**
- * Get member count based on who actually has tasks in the project.
- * This counts unique users who are creators, owners, or assigned to tasks.
- * This is the source of truth for "who's working on the project".
+ * Get member count based on the project's members array.
+ * This is the source of truth for "who is formally a member of the project".
  */
 export const getTaskBasedMemberCount = (tasks: unknown[] | undefined): number => {
+  // DEPRECATED: Use getMemberCountFromMembers instead.
+  // This function is kept for backward compatibility but should not be used.
   if (!Array.isArray(tasks) || tasks.length === 0) return 0;
   
   const userIds = new Set<string>();
@@ -195,4 +196,94 @@ export const getTaskBasedMemberCount = (tasks: unknown[] | undefined): number =>
   });
   
   return userIds.size;
+};
+
+/**
+ * Get member count based on the project's members array.
+ * This is the authoritative member count for a project.
+ */
+export const getMemberCountFromMembers = (members: unknown[] | undefined): number => {
+  const ids = getMemberIds(members);
+  return ids.length;
+};
+
+/**
+ * Check if a member has any tasks in the project.
+ * Returns true if the member is a creator, owner, or assigned to any task.
+ */
+export const memberHasTasks = (memberId: string, tasks: unknown[] | undefined): boolean => {
+  if (!Array.isArray(tasks) || tasks.length === 0) return false;
+
+  return tasks.some(task => {
+    if (!task || typeof task !== 'object') return false;
+    const t = task as Record<string, unknown>;
+
+    // Check if member is creator
+    if (t.creatorId === memberId) return true;
+
+    // Check if member is owner
+    if (t.ownerId === memberId) return true;
+
+    // Check if member is assigned
+    if (Array.isArray(t.assigned_users) && t.assigned_users.includes(memberId)) {
+      return true;
+    }
+
+    return false;
+  });
+};
+
+/**
+ * Check if current user can delete a member from the project.
+ * Only creator/HR can delete members.
+ */
+export const canDeleteMember = (
+  currentUserId: string | undefined,
+  currentUserRole: string | undefined,
+  projectOwnerId: string | undefined,
+  targetMemberId: string | undefined
+): boolean => {
+  if (!currentUserId || !currentUserRole || !projectOwnerId || !targetMemberId) {
+    return false;
+  }
+
+  // HR can always delete members
+  if (currentUserRole.toLowerCase() === 'hr' || currentUserRole.toLowerCase() === 'admin') {
+    return true;
+  }
+
+  // Only project owner/creator can delete members
+  if (currentUserId === projectOwnerId) {
+    return true;
+  }
+
+  return false;
+};
+
+/**
+ * Get reason why a member cannot be deleted (for UI display).
+ * Returns empty string if member can be deleted.
+ */
+export const getDeleteBlockReason = (
+  canDelete: boolean,
+  hasTasks: boolean,
+  memberId: string | undefined,
+  currentUserId: string | undefined
+): string => {
+  if (canDelete && !hasTasks) {
+    return '';
+  }
+
+  if (hasTasks) {
+    return 'Cannot delete member with active tasks in this project';
+  }
+
+  if (!canDelete) {
+    if (memberId === currentUserId) {
+      return 'Cannot remove yourself from the project';
+    }
+    return 'Only project creator or HR can remove members';
+  }
+
+  return '';
 };
