@@ -8,8 +8,7 @@ import { AUTH_PATHS } from './fixtures/auth-paths';
  * - Cleans up by deleting the project at the end
  */
 
-test.describe('Simple Project Creation', () => {
-  // Force this to run ONLY on chromium
+test.describe('Simple Project Creation', () => {  
   test.use({ 
     storageState: AUTH_PATHS.manager,
   });
