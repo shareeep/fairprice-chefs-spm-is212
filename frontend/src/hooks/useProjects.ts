@@ -31,6 +31,10 @@ export interface UseProjectsReturn {
   isPrefetching: boolean;
   prefetchDone: number;
   prefetchCount: number;
+  // HR-only filter controls
+  isHRUser: boolean;
+  filterMode: 'me' | 'all';
+  setFilterMode: React.Dispatch<React.SetStateAction<'me' | 'all'>>;
   // RBAC helper functions
   canUserCreateProjects: boolean;
   canUserEditProject: (project: Project) => boolean;
@@ -52,13 +56,51 @@ export const useProjects = (): UseProjectsReturn => {
   const [isPrefetching, setIsPrefetching] = useState<boolean>(false);
   const [prefetchDone, setPrefetchDone] = useState<number>(0);
   const [prefetchCount, setPrefetchCount] = useState<number>(0);
+  
+  // HR-only filter states
+  const [filterMode, setFilterMode] = useState<'me' | 'all'>('me');
 
   // Current authenticated user (role/id for RBAC)
   const { user, getToken } = useAuth();
   const role = (user?.role || '').toString().toLowerCase();
+  const isHRUser = role === 'hr';
 
   const isPersonal = (p: Project) =>
     (p.type && p.type.toLowerCase() === 'personal') || (p.project_id || '').startsWith('OWN-');
+
+  // Helper: Check if user is related to project (owner/member/has tasks)
+  const isUserRelatedToProject = useCallback((project: Project, userId: string): boolean => {
+    // Check if user is owner
+    if (project.owner_id === userId) return true;
+    
+    // Check if user is in members array
+    if (Array.isArray(project.members)) {
+      const isMember = project.members.some(m => {
+        if (typeof m === 'string') return m === userId;
+        if (typeof m === 'object' && m !== null) {
+          return (m as { user_id?: string }).user_id === userId;
+        }
+        return false;
+      });
+      if (isMember) return true;
+    }
+    
+    // Check if user has tasks in this project
+    if (Array.isArray(project.tasks) && project.tasks.length > 0) {
+      const hasTasks = project.tasks.some(task => {
+        if (typeof task === 'object' && task !== null) {
+          const t = task as { creatorId?: string; ownerId?: string; assigned_users?: string[] };
+          return t.creatorId === userId || 
+                 t.ownerId === userId || 
+                 (Array.isArray(t.assigned_users) && t.assigned_users.includes(userId));
+        }
+        return false;
+      });
+      if (hasTasks) return true;
+    }
+    
+    return false;
+  }, []);
 
   const loadProjects = useCallback(async (overrideLimit?: number, page?: number) => {
     try {
@@ -83,7 +125,10 @@ export const useProjects = (): UseProjectsReturn => {
       // Probe total for display and potential "All" loads
       let total = 0;
       try {
-        const probe = await projectsApi.getProjects({ page: 1, limit: 1 });
+        const probe = await projectsApi.getProjects({ 
+          page: 1, 
+          limit: 1
+        });
         total = Math.max(0, probe.pagination?.total ?? 0);
         setTotalProjects(total);
       } catch {
@@ -92,30 +137,41 @@ export const useProjects = (): UseProjectsReturn => {
 
       // Respect user-selected project limit (bounded by backend max_limit=100), 0 means ALL pages
       const perPage = 100; // Load in batches of 100
-      const loadAll = (overrideLimit ?? projectLimit) === 0;
       const limit = overrideLimit ?? projectLimit;
       const pageToLoad = page ?? currentPage;
 
+      // For HR "Me" filter, we need to fetch all projects first, then filter client-side
+      // Otherwise pagination won't work correctly
+      const needsClientSideFiltering = isHRUser && filterMode === 'me';
+      
+      // Always load all projects when client-side filtering is needed
+      const loadAll = (overrideLimit ?? projectLimit) === 0 || needsClientSideFiltering;
+
       let list: Project[] = [];
 
-      if (loadAll) {
+      if (loadAll || needsClientSideFiltering) {
+        // Fetch all projects (in batches)
         const totalPagesCalc = Math.max(1, Math.ceil(total / perPage));
-        setTotalPages(1); // "All" shows as single page
-        setCurrentPage(1);
         for (let p = 1; p <= totalPagesCalc; p++) {
-          const pageData = await projectsApi.getProjects({ page: p, limit: perPage });
+          const pageData = await projectsApi.getProjects({ 
+            page: p, 
+            limit: perPage
+          });
           if (Array.isArray(pageData.projects)) {
             list.push(...pageData.projects);
           }
         }
       } else {
+        // Fetch specific page with desired limit (normal mode)
+        const pageData = await projectsApi.getProjects({ 
+          page: pageToLoad, 
+          limit: limit
+        });
+        list = Array.isArray(pageData.projects) ? [...pageData.projects] : [];
+        
         // Calculate total pages for pagination
         const totalPagesCalc = Math.max(1, Math.ceil(total / limit));
         setTotalPages(totalPagesCalc);
-        
-        // Fetch specific page with desired limit
-        const pageData = await projectsApi.getProjects({ page: pageToLoad, limit: limit });
-        list = Array.isArray(pageData.projects) ? [...pageData.projects] : [];
         
         // Update current page
         if (page !== undefined) {
@@ -126,6 +182,32 @@ export const useProjects = (): UseProjectsReturn => {
       // Deduplicate (defensive) and sort newest-first
       const uniqueMap = new Map<string, Project>(list.map(p => [p.project_id, p]));
       list = Array.from(uniqueMap.values());
+
+      // Apply HR-only "Me" filter if enabled (before pagination slicing)
+      if (isHRUser && filterMode === 'me' && user?.id) {
+        list = list.filter(p => isUserRelatedToProject(p, user.id));
+        
+        // Update totals and pagination for filtered results
+        const filteredTotal = list.length;
+        setTotalProjects(filteredTotal);
+        
+        if (loadAll) {
+          setTotalPages(1);
+          setCurrentPage(1);
+        } else {
+          // Handle client-side pagination for filtered results
+          const filteredPages = Math.max(1, Math.ceil(filteredTotal / limit));
+          setTotalPages(filteredPages);
+          
+          // Slice the filtered list for current page
+          const startIdx = (pageToLoad - 1) * limit;
+          const endIdx = startIdx + limit;
+          list = list.slice(startIdx, endIdx);
+          
+          // Update current page
+          setCurrentPage(pageToLoad);
+        }
+      }
 
 
       // Sort with active projects first, then completed/on-hold, cancelled at bottom
@@ -225,7 +307,7 @@ export const useProjects = (): UseProjectsReturn => {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, role, getToken, projectLimit, currentPage]);
+  }, [user?.id, role, getToken, projectLimit, currentPage, isHRUser, filterMode, isUserRelatedToProject]);
 
   const createProject = useCallback(async (name: string, description: string) => {
     if (!name.trim()) return;
@@ -443,6 +525,10 @@ export const useProjects = (): UseProjectsReturn => {
     isPrefetching,
     prefetchDone,
     prefetchCount,
+    // HR-only filter controls
+    isHRUser,
+    filterMode,
+    setFilterMode,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,

@@ -2,6 +2,7 @@ import React from 'react';
 import type { Project } from '@/types/project';
 import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { UserName } from '@/components/projects/UserName';
 
 interface ProjectSidebarProps {
   projects: Project[];
@@ -16,6 +17,10 @@ interface ProjectSidebarProps {
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
+  // HR-only filter props
+  isHRUser?: boolean;
+  filterMode?: 'me' | 'all';
+  onFilterModeChange?: (mode: 'me' | 'all') => void;
 }
 
 const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
@@ -31,6 +36,10 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   currentPage = 1,
   totalPages = 1,
   onPageChange,
+  // HR-only props
+  isHRUser = false,
+  filterMode = 'all',
+  onFilterModeChange,
 }) => {
   return (
     <div className="w-full lg:w-80 bg-white border-r border-slate-200 flex flex-col h-[70vh] lg:h-full">
@@ -51,6 +60,35 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           </button>
         </div>
         <p className="text-sm text-slate-600">View project details</p>
+
+        {/* HR-only filter controls */}
+        {isHRUser && (
+          <div className="mt-2">
+            {/* Me | All Employees segmented control */}
+            <div className="inline-flex items-center bg-slate-100 rounded p-0.5">
+              <button
+                onClick={() => onFilterModeChange?.('me')}
+                className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                  filterMode === 'me'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Me
+              </button>
+              <button
+                onClick={() => onFilterModeChange?.('all')}
+                className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                  filterMode === 'all'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                All Employees
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Simple control to choose how many projects to load */}
         <div className="mt-2 flex items-center gap-2">
@@ -97,6 +135,11 @@ const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
               
               <p className="text-xs text-slate-600 line-clamp-2 mb-3">
                 {project.description}
+              </p>
+              
+              {/* Owner display */}
+              <p className="text-xs text-slate-500 mb-2">
+                Owner: <UserName userId={String(project.owner_id)} className="text-slate-700 font-medium" />
               </p>
               
               <div className="flex items-center justify-between text-xs text-slate-500">

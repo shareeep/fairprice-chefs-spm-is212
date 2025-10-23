@@ -47,6 +47,10 @@ export default function Projects() {
     currentPage,
     setCurrentPage,
     totalPages,
+    // HR-only filter controls
+    isHRUser,
+    filterMode,
+    setFilterMode,
     // RBAC helpers
     canUserCreateProjects,
     canUserEditProject,
@@ -98,6 +102,16 @@ export default function Projects() {
   useEffect(() => {
     loadProjects();
   }, [loadProjects]);
+
+  // Reload projects when HR filter changes (Me/All)
+  useEffect(() => {
+    if (isHRUser) {
+      // Reset to page 1 when filter changes
+      setCurrentPage(1);
+      void loadProjects(projectLimit, 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterMode]);
 
   // Track which project ID we've loaded to prevent duplicate calls
   const lastLoadedProjectId = useRef<string | null>(null);
@@ -338,6 +352,10 @@ export default function Projects() {
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={handlePageChange}
+              // HR-only filter props
+              isHRUser={isHRUser}
+              filterMode={filterMode}
+              onFilterModeChange={setFilterMode}
             />
           )}
           </div>
