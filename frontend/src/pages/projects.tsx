@@ -5,11 +5,12 @@ import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { useProjects } from '@/hooks/useProjects';
 import { useAuth } from '@/hooks/useAuth';
 import { ProjectDialog } from '@/components/projects/ProjectDialog';
-import { ProjectSidebar } from '@/components/projects/ProjectSidebar';
-import { ProjectStats } from '@/components/projects/ProjectStats';
-import { TaskList } from '@/components/projects/TaskList';
+import ProjectSidebar from '@/components/projects/ProjectSidebar';
+import ProjectStats from '@/components/projects/ProjectStats';
+import TaskList from '@/components/projects/TaskList';
 import { ProjectDetailSkeleton, ProjectSidebarSkeleton } from '@/components/projects/ProjectDetailSkeleton';
 import { Card } from '@/components/ui/card';
+import { UserName } from '@/components/projects/UserName';
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -39,6 +40,7 @@ export default function Projects() {
     updateProject,
     deleteProject,
     loadProjectDetails,
+    removeMember,
     projectLimit,
     setProjectLimit,
     totalProjects,
@@ -260,6 +262,18 @@ export default function Projects() {
     }
   };
 
+  const handleRemoveMember = async (memberId: string) => {
+    if (!editingProject) return;
+    await removeMember(editingProject.project_id, memberId);
+    
+    // After member removal, reload the editing project to reflect changes
+    // The hook already reloads selectedProject, so we just need to sync editingProject
+    const reloadedProject = await loadProjectDetails(editingProject.project_id);
+    if (reloadedProject) {
+      setEditingProject(reloadedProject);
+    }
+  };
+
   // Show error screen only for actual errors
   if (error) {
     return (
@@ -353,7 +367,7 @@ export default function Projects() {
                       </span>
                       <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs lg:text-sm text-slate-600">
                         <span>
-                          Owner: <span className="font-medium">{selectedProject.owner_name}</span>
+                          Owner: <UserName userId={selectedProject.owner_id} className="font-medium" />
                         </span>
                         <span>
                           Created: {new Date(selectedProject.created_date).toLocaleDateString()}
@@ -388,6 +402,7 @@ export default function Projects() {
                   tasks={selectedProject.tasks}
                   isLoading={loadingDetails}
                   onCreateTask={createDemoTask}
+                  projectId={selectedProject.project_id}
                 />
               </div>
             </div>
@@ -447,6 +462,7 @@ export default function Projects() {
           setEditingProject(null);
         }}
         onDelete={handleDeleteProject}
+        onRemoveMember={handleRemoveMember}
         showDeleteButton={true}
         editingProject={editingProject}
         currentUser={user}

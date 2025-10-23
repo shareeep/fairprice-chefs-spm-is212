@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Project } from '@/types/project';
-import { getStatusColor, formatStatus, getMemberCount } from '@/utils/projectUtils';
+import { getStatusColor, formatStatus } from '@/utils/projectUtils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface ProjectSidebarProps {
@@ -18,7 +18,7 @@ interface ProjectSidebarProps {
   onPageChange?: (page: number) => void;
 }
 
-export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
+const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   projects,
   selectedProject,
   onProjectSelect,
@@ -100,8 +100,11 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
               </p>
               
               <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="truncate">{project.tasks?.length || 0} tasks</span>
-                <span className="truncate">{`${getMemberCount(project.members, project.owner_id)} ${getMemberCount(project.members, project.owner_id) === 1 ? 'member' : 'members'}`}</span>
+                <span className="truncate">{project.tasks?.length || 0} Tasks</span>
+                <span className="truncate">{(() => {
+                  const count = project.type === "personal" ? 1 : Math.max(1, project.members?.length || 0);
+                  return `${count} ${count === 1 ? 'Member' : 'Members'}`;
+                })()}</span>
               </div>
             </div>
           ))}
@@ -133,3 +136,5 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
     </div>
   );
 };
+
+export default React.memo(ProjectSidebar);

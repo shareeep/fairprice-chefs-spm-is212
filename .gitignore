@@ -189,6 +189,9 @@ cython_debug/
 #  you could uncomment the following to ignore the entire vscode folder
 # .vscode/
 
+# CI Logs for Manual Testing
+ci/docs/ci-local-logs
+
 # Ruff stuff:
 .ruff_cache/
 
@@ -211,6 +214,7 @@ __marimo__/
 # Frontend package installs and build artifacts
 node_modules/
 frontend/node_modules/
+package-lock.json
 frontend/dist/
 frontend/.next/
 frontend/.nuxt/
@@ -255,3 +259,12 @@ backend/.env.*
 backend/projects/tests/conftest.py
 backend/projects/tests/helpers.py
 backend/projects/tests/test_tasks_endpoint.py
+
+# Implementation documentation files (temporary)
+backend/timesheet/TIMESHEET_*.md
+backend/timesheet/*_IMPLEMENTATION_*.md
+backend/timesheet/*_FIX_*.md
+backend/timesheet/*_QUICK_*.md
+backend/timesheet/*PLAN*.md
+backend/timesheet/*SETUP*.md
+

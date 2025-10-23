@@ -13,6 +13,8 @@ from pydantic import ValidationError  # tolerate legacy/partial docs
 from pymongo.errors import DuplicateKeyError
 from utils.db import get_db
 
+logger = logging.getLogger(__name__)
+
 
 class ProjectService:
     """
@@ -247,30 +249,73 @@ class ProjectService:
         if status:
             and_clauses.append({"status": status})
 
+        # Find project IDs where user has tasks (creator, owner, or assigned)
+        # This ensures users see projects they're working on even if not in members array
+        task_project_ids = set()
+        if user_role != self.settings.role_hr:  # HR already sees everything
+            task_query = {
+                "$or": [
+                    {"creatorId": user_id},
+                    {"ownerId": user_id},
+                    {"assigned_users": {"$in": [user_id]}},
+                ]
+            }
+
+            logger.info(
+                f"🔍 Querying tasks for user {user_id} with query: {task_query}"
+            )
+
+            tasks_with_projects = self.tasks_collection.find(
+                task_query, {"project_id": 1, "project": 1, "_id": 0}
+            )
+
+            task_count = 0
+            for task_doc in tasks_with_projects:
+                task_count += 1
+                proj_id = task_doc.get("project_id") or task_doc.get("project")
+                if proj_id:
+                    task_project_ids.add(proj_id)
+                    logger.info(f"  ✓ Found task with project_id: {proj_id}")
+                else:
+                    logger.warning(
+                        f"  ⚠️ Task missing project_id/project field: {task_doc}"
+                    )
+
+            logger.info(
+                f"🔍 Found {task_count} tasks for user {user_id} across {len(task_project_ids)} projects: {list(task_project_ids)}"
+            )
+
+            if not task_project_ids:
+                logger.warning(f"⚠️ User {user_id} has no tasks in any projects")
+
         # Role access filters
         if user_role == self.settings.role_hr:
             role_clause = {}  # HR sees everything (subject to deleted filter)
         elif user_role == self.settings.role_manager:
-            # Managers: own projects, membership projects, and personal
+            # Managers: own projects, membership projects, personal, OR projects with their tasks
             # Support both member formats: array of strings ["user_id"] OR array of objects [{"user_id": "..."}]
-            role_clause = {
-                "$or": [
-                    {"owner_id": user_id},
-                    {"members.user_id": user_id},  # Object format
-                    {"members": user_id},  # String format (legacy)
-                    {"owner_id": user_id, "type": "personal"},
-                ]
-            }
+            or_conditions = [
+                {"owner_id": user_id},
+                {"members.user_id": user_id},  # Object format
+                {"members": user_id},  # String format (legacy)
+                {"owner_id": user_id, "type": "personal"},
+            ]
+            # Add projects where user has tasks
+            if task_project_ids:
+                or_conditions.append({"project_id": {"$in": list(task_project_ids)}})
+            role_clause = {"$or": or_conditions}
         else:
-            # Staff: membership projects and personal
+            # Staff: membership projects, personal, OR projects with their tasks
             # Support both member formats: array of strings ["user_id"] OR array of objects [{"user_id": "..."}]
-            role_clause = {
-                "$or": [
-                    {"members.user_id": user_id},  # Object format
-                    {"members": user_id},  # String format (legacy)
-                    {"owner_id": user_id, "type": "personal"},
-                ]
-            }
+            or_conditions = [
+                {"members.user_id": user_id},  # Object format
+                {"members": user_id},  # String format (legacy)
+                {"owner_id": user_id, "type": "personal"},
+            ]
+            # Add projects where user has tasks
+            if task_project_ids:
+                or_conditions.append({"project_id": {"$in": list(task_project_ids)}})
+            role_clause = {"$or": or_conditions}
 
         if role_clause:
             and_clauses.append(role_clause)
@@ -281,6 +326,11 @@ class ProjectService:
             query = and_clauses[0]
         else:
             query = {"$and": and_clauses}
+
+        logger.info(f"🔍 Final MongoDB query: {query}")
+        logger.info(
+            f"🔍 Task project IDs to include: {list(task_project_ids) if task_project_ids else 'None'}"
+        )
 
         # Helper to convert a raw doc to an accessible Project (or allowed dict fallback), else None
         def _convert_if_accessible(doc: dict):
@@ -361,6 +411,14 @@ class ProjectService:
                             allowed = (uid == user_id) or has_membership
                         elif user_role == self.settings.role_staff:
                             allowed = has_membership
+
+                        # Also allow if user has tasks in this project
+                        if not allowed and pid in task_project_ids:
+                            allowed = True
+                            logger.info(
+                                f"  🔓 Granting access to {pid} via task-based membership"
+                            )
+
                         if allowed:
                             return doc  # dict fallback
                     except Exception:
@@ -368,8 +426,20 @@ class ProjectService:
                     return None
 
             # Access check for valid Project model
+            # Allow if user has tasks in this project, OR if can_access returns True
+            proj_id = doc.get("project_id", "")
+            if proj_id in task_project_ids:
+                logger.info(
+                    f"  🔓 Granting access to {proj_id} via task-based membership"
+                )
+                return proj
+
             if hasattr(proj, "can_access") and proj.can_access(user_id, user_role):
                 return proj
+
+            logger.warning(
+                f"  🔒 Access denied to {proj_id} (not in members, not owner, no tasks)"
+            )
             return None
 
         # Accurate total: count only accessible/valid docs (prevents UI mismatch where total > visible)
@@ -377,6 +447,10 @@ class ProjectService:
         for d in self.collection.find(query):
             if _convert_if_accessible(d) is not None:
                 accessible_total += 1
+
+        logger.info(
+            f"📊 Found {accessible_total} accessible projects (user: {user_id}, role: {user_role})"
+        )
 
         # Page slice
         skip = (page - 1) * limit
@@ -392,6 +466,15 @@ class ProjectService:
             converted = _convert_if_accessible(doc)
             if converted is not None:
                 projects.append(converted)
+                logger.info(
+                    f"  ✓ Including project: {doc.get('project_id')} - {doc.get('name')}"
+                )
+            else:
+                logger.warning(
+                    f"  ✗ Filtered out project: {doc.get('project_id')} - {doc.get('name')} (access denied)"
+                )
+
+        logger.info(f"📦 Returning {len(projects)} projects to frontend")
 
         pages = (accessible_total + limit - 1) // limit
 
@@ -421,6 +504,28 @@ class ProjectService:
         )
         if is_marked_deleted and user_role != self.settings.role_hr:
             return None
+
+        # Check if user has tasks in this project (task-based membership)
+        has_tasks_in_project = False
+        if user_role != self.settings.role_hr:  # HR already has access to everything
+            task_query = {
+                "$and": [
+                    {"$or": [{"project_id": project_id}, {"project": project_id}]},
+                    {
+                        "$or": [
+                            {"creatorId": user_id},
+                            {"ownerId": user_id},
+                            {"assigned_users": {"$in": [user_id]}},
+                        ]
+                    },
+                ]
+            }
+            task_count = self.tasks_collection.count_documents(task_query)
+            has_tasks_in_project = task_count > 0
+            if has_tasks_in_project:
+                logger.info(
+                    f"🔓 User {user_id} has {task_count} tasks in project {project_id}"
+                )
 
         try:
             project = Project(**doc)
@@ -473,7 +578,17 @@ class ProjectService:
             except ValidationError:
                 return None
 
+        # Allow access if user has tasks in this project OR normal can_access check passes
+        if has_tasks_in_project:
+            logger.info(
+                f"✅ Granting access to project {project_id} via task-based membership"
+            )
+            return project
+
         if not project.can_access(user_id, user_role):
+            logger.warning(
+                f"🔒 Access denied to project {project_id} for user {user_id}"
+            )
             return None
 
         return project
@@ -553,6 +668,97 @@ class ProjectService:
         )
 
         return True
+
+    def remove_member(
+        self, project_id: str, member_id: str, user_id: str, user_role: str
+    ) -> bool:
+        """
+        Remove a member from a project.
+        Only the project owner or HR can remove members.
+        Cannot remove a member if they have active tasks in the project.
+
+        Args:
+            project_id: The project ID
+            member_id: The user ID of the member to remove
+            user_id: The requesting user's ID
+            user_role: The requesting user's role
+
+        Returns:
+            True if the member was successfully removed, False otherwise
+
+        Raises:
+            ValueError: If the member has tasks in the project or access is denied
+        """
+        # Ensure IDs are strings
+        member_id = str(member_id)
+        project_id = str(project_id)
+        user_id = str(user_id)
+        
+        logger.info(f"🗑️ Remove member: member_id={member_id}, project_id={project_id}, requested_by={user_id}")
+        
+        # Get the project and verify access
+        project = self.get_project_by_id(project_id, user_id, user_role)
+        if not project:
+            raise ValueError(f"Project {project_id} not found or access denied")
+
+        # Only owner or HR can remove members
+        settings = get_settings()
+        is_owner = project.owner_id == user_id
+        is_hr = user_role == settings.role_hr
+        if not (is_owner or is_hr):
+            raise ValueError("Only project owner or HR can remove members")
+
+        # Cannot remove yourself
+        if member_id == user_id and not is_hr:
+            raise ValueError("You cannot remove yourself from the project")
+
+        # Check if member has any tasks in the project
+        task_query = {
+            "$and": [
+                {"$or": [{"project_id": project_id}, {"project": project_id}]},
+                {
+                    "$or": [
+                        {"creatorId": member_id},
+                        {"ownerId": member_id},
+                        {"assigned_users": {"$in": [member_id]}},
+                    ]
+                },
+            ]
+        }
+        task_count = self.tasks_collection.count_documents(task_query)
+        if task_count > 0:
+            raise ValueError(
+                f"Cannot remove member: they have {task_count} active task(s) in this project"
+            )
+
+        # Remove the member from the project
+        logger.info(f"💾 Executing MongoDB $pull for member {member_id} from project {project_id}")
+        
+        # First, fetch the current project to see what's in the members array
+        pre_project = self.collection.find_one({"project_id": project_id})
+        logger.info(f"📋 BEFORE removal - members array: {pre_project.get('members', []) if pre_project else 'NOT FOUND'}")
+        logger.info(f"📋 Members array type: {type(pre_project.get('members', []) if pre_project else [])}")
+        if pre_project and pre_project.get('members'):
+            logger.info(f"📋 First member type: {type(pre_project['members'][0])}")
+        
+        # The members array is stored as strings, not objects, so we need to pull the string directly
+        result = self.collection.update_one(
+            {"project_id": project_id},
+            {
+                "$pull": {"members": member_id},  # Pull the string value directly
+                "$set": {
+                    "updated_date": datetime.utcnow(),
+                    "updated_by": user_id,
+                },
+            },
+        )
+
+        # Fetch the project again to verify the removal
+        post_project = self.collection.find_one({"project_id": project_id})
+        logger.info(f"📋 AFTER removal - members array: {post_project.get('members', []) if post_project else 'NOT FOUND'}")
+        
+        logger.info(f"✅ Member removal result: matched={result.matched_count}, modified={result.modified_count}")
+        return result.modified_count > 0
 
     def delete_project(self, project_id: str, user_id: str, user_role: str) -> bool:
         project = self.get_project_by_id(project_id, user_id, user_role)
@@ -680,3 +886,160 @@ class ProjectService:
         """
         docs = list(self.collection.find({"owner_id": owner_id, "type": "personal"}))
         return len(docs) == 1
+
+    def get_project_calendar_data(
+        self,
+        project_id: str,
+        user_id: str,
+        user_role: str,
+        start_date: str,
+        end_date: str,
+    ) -> dict:
+        """
+        Get calendar data showing task counts per user per date for a project.
+        Includes project tasks, subtasks, and recurring tasks.
+
+        Args:
+            project_id: The project ID
+            user_id: The requesting user's ID
+            user_role: The requesting user's role
+            start_date: Start date in ISO format (YYYY-MM-DD)
+            end_date: End date in ISO format (YYYY-MM-DD)
+
+        Returns:
+            dict: Calendar data with user task counts per date
+        """
+        # Verify project access
+        project = self.get_project_by_id(project_id, user_id, user_role)
+        if not project:
+            raise ValueError("Project not found or access denied")
+
+        # Get all project members including owner
+        members = {}
+
+        # Add owner
+        members[project.owner_id] = {
+            "user_id": project.owner_id,
+            "user_name": project.owner_name,
+            "role": "owner",
+        }
+
+        # Add members
+        for member in project.members:
+            members[member.user_id] = {
+                "user_id": member.user_id,
+                "user_name": member.user_name,
+                "role": member.role,
+            }
+
+        # IMPORTANT: Add the current user if they're not already in members
+        # This ensures the viewing user sees their own tasks even if they haven't been
+        # explicitly added as a member yet (they have access to view, so show their tasks)
+        if user_id not in members:
+            members[user_id] = {
+                "user_id": user_id,
+                "user_name": f"You (User {user_id})",  # TODO: fetch real name from user service
+                "role": user_role,
+            }
+
+        # Build query for tasks in date range
+        from datetime import datetime
+
+        try:
+            start_dt = datetime.fromisoformat(start_date.replace("Z", "+00:00"))
+            end_dt = datetime.fromisoformat(end_date.replace("Z", "+00:00"))
+        except (ValueError, AttributeError):
+            raise ValueError("Invalid date format. Use ISO format (YYYY-MM-DD)")
+
+        # Query tasks for this project
+        project_match = {"$or": [{"project_id": project_id}, {"project": project_id}]}
+
+        # Query all tasks (tasks collection includes subtasks and recurring instances)
+        all_tasks = list(self.tasks_collection.find(project_match, {"_id": 0}))
+
+        # Aggregate task counts by user and date
+        calendar_data = {}  # date -> user_id -> count
+
+        for task in all_tasks:
+            # Parse due date - handle multiple formats
+            due_date = task.get("due_date")
+            if not due_date:
+                continue
+
+            # Convert due date to datetime
+            task_date = None
+            if isinstance(due_date, datetime):
+                task_date = due_date
+            elif isinstance(due_date, str):
+                # Try different date formats
+                for fmt in [
+                    "%Y-%m-%d",
+                    "%d-%m-%Y",
+                    "%Y-%m-%dT%H:%M:%S",
+                    "%Y-%m-%dT%H:%M:%S.%fZ",
+                ]:
+                    try:
+                        task_date = datetime.strptime(
+                            due_date.split("T")[0] if "T" in due_date else due_date,
+                            fmt.split("T")[0],
+                        )
+                        break
+                    except (ValueError, AttributeError):
+                        continue
+
+            if not task_date:
+                continue
+
+            # Check if date is in range
+            if not (start_dt.date() <= task_date.date() <= end_dt.date()):
+                continue
+
+            # Get all users associated with this task (assigned_users, creator, owner)
+            # This matches the Timeline view logic
+            user_ids_for_task = set()
+
+            # Add assigned users
+            assigned_users = task.get("assigned_users", [])
+            if isinstance(assigned_users, str):
+                assigned_users = [assigned_users]
+            user_ids_for_task.update(assigned_users)
+
+            # Add creator if present
+            creator_id = task.get("creatorId")
+            if creator_id:
+                user_ids_for_task.add(creator_id)
+
+            # Add owner if present
+            owner_id = task.get("ownerId")
+            if owner_id:
+                user_ids_for_task.add(owner_id)
+
+            # Count task for each associated user (creator, owner, or assigned)
+            date_key = task_date.strftime("%Y-%m-%d")
+            if date_key not in calendar_data:
+                calendar_data[date_key] = {}
+
+            for user_id_str in user_ids_for_task:
+                # Add user to members if not already there (they have tasks)
+                if user_id_str not in members:
+                    members[user_id_str] = {
+                        "user_id": user_id_str,
+                        "user_name": f"User {user_id_str}",  # TODO: fetch real name
+                        "role": "contributor",  # Not formally a member but has tasks
+                    }
+
+                if user_id_str not in calendar_data[date_key]:
+                    calendar_data[date_key][user_id_str] = 0
+                calendar_data[date_key][user_id_str] += 1
+
+        # Format response
+        result = {
+            "project_id": project_id,
+            "project_name": project.name,
+            "start_date": start_date,
+            "end_date": end_date,
+            "members": list(members.values()),
+            "calendar_data": calendar_data,
+        }
+
+        return result

@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from pymongo import MongoClient
-from bson.objectid import ObjectId
 from dotenv import load_dotenv
 import os
 
@@ -35,7 +34,9 @@ def get_projects_by_user(user_id):
             ]
         }
 
-        query = {"$and": [deleted_filter, {"$or": [personal_clause, non_personal_clause]}]}
+        query = {
+            "$and": [deleted_filter, {"$or": [personal_clause, non_personal_clause]}]
+        }
         cursor = projects.find(query)
 
         # Build a stable, de-duplicated mapping
@@ -69,24 +70,28 @@ def get_projects_by_user(user_id):
 def add_members(project_id):
     try:
         data = request.get_json()
+        
+
         if not data or "user_ids" not in data or not isinstance(data["user_ids"], list):
             return jsonify({"error": "Missing or invalid user_ids array"}), 400
 
         user_ids = [str(u) for u in data["user_ids"]]
+
+        # Always query by project_id string
         query = {"project_id": project_id}
 
         project = projects.find_one(query)
+        if str(project.get("type", "")).lower() == "personal":
+
+            return jsonify({"error": "Cannot add members to a personal project"}), 400
+            
         if not project:
             return jsonify({"error": "Project not found"}), 404
 
-        # Do not allow adding members to personal projects (align with core Projects service)
-        if str(project.get("type", "")).lower() == "personal":
-            return jsonify({"error": "Cannot add members to a personal project"}), 400
+
 
         current_members = project.get("members", [])
-        # Support legacy shapes; coerce existing to strings for comparison
-        existing_ids = set([m if isinstance(m, str) else str(m.get("user_id", "")) for m in current_members])
-        new_members = [u for u in user_ids if u and u not in existing_ids]
+        new_members = [u for u in user_ids if u not in current_members]
 
         if not new_members:
             return jsonify({"message": "No new members to add"}), 200
@@ -100,9 +105,9 @@ def add_members(project_id):
             "message": f"Added {len(new_members)} new members",
             "new_members": new_members
         }), 200
+
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
 
 
 if __name__ == "__main__":

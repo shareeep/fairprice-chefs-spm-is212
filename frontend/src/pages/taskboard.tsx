@@ -4,10 +4,23 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { cn, formatDateDMY } from "@/lib/utils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,8 +35,6 @@ import { supabase } from "@/lib/supabase";
 import { CommentSection } from "@/components/comments/CommentSection";
 import { MentionableUser } from "@/types/comment";
 
-
-
 export default function TaskBoard() {
   const { user } = useAuth();
   const currentUserId = user.id;
@@ -33,7 +44,8 @@ export default function TaskBoard() {
   const [ALLUSERS, setAllUsers] = React.useState<any[]>([]);
   const [PROJUSERS, setProjUsers] = React.useState<any[]>([]);
   const [PROJECTS, setProjects] = React.useState<any[]>([]);
-  const [selectedOwnerId, setSelectedOwnerId] = React.useState<string>(currentUserId);
+  const [selectedOwnerId, setSelectedOwnerId] =
+    React.useState<string>(currentUserId);
 
   // Create task
   const [showCreate, setShowCreate] = useState(false);
@@ -46,18 +58,25 @@ export default function TaskBoard() {
   const [newDueDate, setNewDueDate] = useState("");
   const [newDueDateISO, setNewDueDateISO] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
-// Recurring task fields
-const [isRecurring, setIsRecurring] = useState(false);
-const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
-  const parsedInterval = parseInt(recurrenceInterval || '0', 10);
-  const isCreateDisabled = !newTitle.trim() || !newDesc.trim() || !newDueDate.trim() || (isRecurring && (!parsedInterval || parsedInterval < 1));
+  // Recurring task fields
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurrenceInterval, setRecurrenceInterval] = useState<string>("1");
+  const parsedInterval = parseInt(recurrenceInterval || "0", 10);
+  const isCreateDisabled =
+    !newTitle.trim() ||
+    !newDesc.trim() ||
+    !newDueDate.trim() ||
+    (isRecurring && (!parsedInterval || parsedInterval < 1));
 
   // Edit task
   const [showEdit, setShowEdit] = useState(false);
   const [editDraft, setEditDraft] = useState<Task | null>(null);
   const [editDueDate, setEditDueDate] = useState("");
   const [editAssignees, setEditAssignees] = useState<string[]>([]);
-  const isEditDisabled = !editDraft?.title?.trim() || !editDraft?.description?.trim() || !editDueDate.trim();
+  const isEditDisabled =
+    !editDraft?.title?.trim() ||
+    !editDraft?.description?.trim() ||
+    !editDueDate.trim();
 
   const [openTask, setOpenTask] = useState<Task | null>(null);
 
@@ -69,60 +88,83 @@ const [recurrenceInterval, setRecurrenceInterval] = useState<string>('1');
   });
 
   React.useEffect(() => {
-    fetch(`http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(currentUserRole)}&currentUserId=${encodeURIComponent(currentUserId)}`)
-      .then(res => res.json())
-      .then(data => setUsers(data))
-      .catch(err => console.error(err));
+    fetch(
+      `http://localhost:5710/get_users?currentUserRole=${encodeURIComponent(
+        currentUserRole
+      )}&currentUserId=${encodeURIComponent(currentUserId)}`
+    )
+      .then((res) => res.json())
+      .then((data) => setUsers(data))
+      .catch((err) => console.error(err));
   }, [currentUserRole, currentUserId]);
 
   React.useEffect(() => {
     fetch(`http://localhost:5710/get_all_users`)
-      .then(res => res.json())
-      .then(data => setAllUsers(data))
-      .catch(err => console.error(err));
+      .then((res) => res.json())
+      .then((data) => setAllUsers(data))
+      .catch((err) => console.error(err));
   });
 
-
-// Fetch task users when showing add/edit subtask forms
-React.useEffect(() => {
-  if ((subtasks.showAddSubtask || subtasks.showEditSubtask) && openTask?.taskId) {
-    fetch(`http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Task members fetched:", data);
-        setProjUsers(data.task_users || []);
-      })
-      .catch((err) => console.error("Error fetching task members:", err));
-  }
-}, [subtasks.showAddSubtask, subtasks.showEditSubtask, openTask?.taskId, currentUserId]);
+  // Fetch task users when showing add/edit subtask forms
+  React.useEffect(() => {
+    if (
+      (subtasks.showAddSubtask || subtasks.showEditSubtask) &&
+      openTask?.taskId
+    ) {
+      fetch(
+        `http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`
+      )
+        .then((res) => res.json())
+        .then((data) => {
+          console.log("Task members fetched:", data);
+          setProjUsers(data.task_users || []);
+        })
+        .catch((err) => console.error("Error fetching task members:", err));
+    }
+  }, [
+    subtasks.showAddSubtask,
+    subtasks.showEditSubtask,
+    openTask?.taskId,
+    currentUserId,
+  ]);
 
   React.useEffect(() => {
     fetch(`http://localhost:5769/projects/by-user/${currentUserId}`)
-      .then(res => res.json())
-      .then(data => setProjects(data.projects || []))
-      .catch(err => console.error(err));
+      .then((res) => res.json())
+      .then((data) => setProjects(data.projects || []))
+      .catch((err) => console.error(err));
   }, [currentUserId]);
 
-  const PROJARR = Object.entries(PROJECTS).map(([id, name]) => ({ project_id: id, name }));
+  const PROJARR = Object.entries(PROJECTS).map(([id, name]) => ({
+    project_id: id,
+    name,
+  }));
   const projectMap = React.useMemo(() => {
     const map: Record<string, string> = {};
-    PROJARR.forEach(p => { map[p.project_id] = p.name as string; });
+    PROJARR.forEach((p) => {
+      map[p.project_id] = p.name as string;
+    });
     return map;
   }, [PROJARR]);
 
   React.useEffect(() => {
-    setNewAssignees(prev => prev.filter(a => a !== selectedOwnerId));
+    setNewAssignees((prev) => prev.filter((a) => a !== selectedOwnerId));
   }, [selectedOwnerId]);
 
-  const { filtered, query, setQuery, onDragEnd, onDelete } = useTaskBoard(currentUserId);
+  const { filtered, query, setQuery, onDragEnd, onDelete } =
+    useTaskBoard(currentUserId);
 
   const allUserIds = [
     ...new Set(
       Object.values(filtered)
         .flat()
-        .flatMap((t: Task) => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
+        .flatMap((t: Task) => [
+          t.creatorId,
+          t.ownerId,
+          ...(t.assigned_users ?? []),
+        ])
         .filter(Boolean) as string[]
-    )
+    ),
   ];
   const userMap = useUserMap(allUserIds);
 
@@ -152,7 +194,9 @@ React.useEffect(() => {
       status: newColumn,
       // Recurring fields
       is_recurring: isRecurring,
-      recurrence_interval_days: isRecurring ? parseInt(recurrenceInterval, 10) : undefined,
+      recurrence_interval_days: isRecurring
+        ? parseInt(recurrenceInterval, 10)
+        : undefined,
     };
 
     fetch("http://localhost:5702/add_task", {
@@ -183,7 +227,7 @@ React.useEffect(() => {
         setNewDueDateISO("");
         // Reset recurring fields
         setIsRecurring(false);
-        setRecurrenceInterval('1');
+        setRecurrenceInterval("1");
       });
   }
 
@@ -235,7 +279,7 @@ React.useEffect(() => {
       })
       .catch((err) => console.error("Failed to update:", err));
   }
-  
+
   function handleStatusChange(t: Task, status: ColumnKey) {
     fetch("http://localhost:5702/update_task_status", {
       method: "PUT",
@@ -243,7 +287,6 @@ React.useEffect(() => {
       body: JSON.stringify({ taskId: t.taskId, status }),
     }).catch((err) => console.error("Error updating task:", err));
   }
-  
 
   // Subtask handlers
   const handleAddSubtask = async () => {
@@ -253,7 +296,10 @@ React.useEffect(() => {
     }
   };
 
-  const handleUpdateSubtaskStatus = async (subtaskId: string, status: ColumnKey) => {
+  const handleUpdateSubtaskStatus = async (
+    subtaskId: string,
+    status: ColumnKey
+  ) => {
     const result = await subtasks.updateSubtaskStatus(subtaskId, status);
     if (!result.success && result.error) {
       alert(result.error);
@@ -269,7 +315,9 @@ React.useEffect(() => {
 
   const handleDeleteSubtask = async () => {
     if (!subtasks.confirmDeleteSubtask) return;
-    const result = await subtasks.deleteSubtask(subtasks.confirmDeleteSubtask.subtaskId);
+    const result = await subtasks.deleteSubtask(
+      subtasks.confirmDeleteSubtask.subtaskId
+    );
     if (!result.success && result.error) {
       alert(result.error);
     }
@@ -285,7 +333,10 @@ React.useEffect(() => {
             <div className="flex flex-wrap items-center gap-3">
               <CardTitle className="shrink-0">Your Task Board</CardTitle>
 
-              <form onSubmit={(e) => e.preventDefault()} className="order-3 w-full sm:order-none sm:flex-1 min-w-0 flex items-center gap-2">
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="order-3 w-full sm:order-none sm:flex-1 min-w-0 flex items-center gap-2"
+              >
                 <Input
                   type="search"
                   placeholder="Search tasks..."
@@ -293,14 +344,29 @@ React.useEffect(() => {
                   onChange={(e) => setQuery(e.target.value)}
                   className="w-full min-w-0"
                 />
-                <Button type="submit" variant="outline" className="shrink-0">Search</Button>
+                <Button type="submit" variant="outline" className="shrink-0">
+                  Search
+                </Button>
               </form>
               <div className="hidden sm:block flex-1" />
 
               <div className="ml-auto flex items-center gap-2">
                 <div className="hidden sm:block w-52 h-3 rounded-full bg-black/10" />
-                <Button className="cursor-pointer" variant="secondary" size="icon" onClick={() => setShowCreate(true)}>＋</Button>
-                <Button className="cursor-pointer" variant="secondary" size="icon">⋮</Button>
+                <Button
+                  className="cursor-pointer"
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => setShowCreate(true)}
+                >
+                  ＋
+                </Button>
+                <Button
+                  className="cursor-pointer"
+                  variant="secondary"
+                  size="icon"
+                >
+                  ⋮
+                </Button>
               </div>
             </div>
           </CardHeader>
@@ -308,7 +374,9 @@ React.useEffect(() => {
           <CardContent className="p-4">
             <DragDropContext onDragEnd={onDragEnd}>
               <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                {(["to_do","in_progress","done","blocked"] as ColumnKey[]).map((col) => (
+                {(
+                  ["to_do", "in_progress", "done", "blocked"] as ColumnKey[]
+                ).map((col) => (
                   <Droppable droppableId={col} key={col}>
                     {(provided, snapshot) => (
                       <div
@@ -316,22 +384,37 @@ React.useEffect(() => {
                         {...provided.droppableProps}
                         className={cn(
                           "bg-gray-50 border border-black/5 rounded-xl p-3 min-h-[320px] flex flex-col gap-3",
-                          snapshot.isDraggingOver && "outline-2 outline-dashed outline-black/15 -outline-offset-4"
+                          snapshot.isDraggingOver &&
+                            "outline-2 outline-dashed outline-black/15 -outline-offset-4"
                         )}
                       >
                         <div className="font-bold mb-1">
-                          {col === "to_do" ? "To-Do" : col === "in_progress" ? "In Progress" : col === "done" ? "Done" : "Blocked"}
+                          {col === "to_do"
+                            ? "To-Do"
+                            : col === "in_progress"
+                            ? "In Progress"
+                            : col === "done"
+                            ? "Done"
+                            : "Blocked"}
                         </div>
 
                         {filtered[col].length ? (
                           filtered[col].map((t: Task, idx: number) => (
-                            <Draggable draggableId={t.taskId ?? `${t.title}-${idx}`} index={idx} key={t.taskId ?? `${t.title}-${idx}`}>
+                            <Draggable
+                              draggableId={t.taskId ?? `${t.title}-${idx}`}
+                              index={idx}
+                              key={t.taskId ?? `${t.title}-${idx}`}
+                            >
                               {(dragProvided, dragSnapshot) => (
                                 <div
                                   ref={dragProvided.innerRef}
                                   {...dragProvided.draggableProps}
                                   {...dragProvided.dragHandleProps}
-                                  className={dragSnapshot.isDragging ? "rotate-[0.2deg]" : ""}
+                                  className={
+                                    dragSnapshot.isDragging
+                                      ? "rotate-[0.2deg]"
+                                      : ""
+                                  }
                                 >
                                   <TaskCard
                                     task={t}
@@ -346,7 +429,9 @@ React.useEffect(() => {
                             </Draggable>
                           ))
                         ) : (
-                          <div className="border border-dashed border-black/20 rounded-lg py-6 text-center text-sm text-black/60">No tasks</div>
+                          <div className="border border-dashed border-black/20 rounded-lg py-6 text-center text-sm text-black/60">
+                            No tasks
+                          </div>
                         )}
                         {provided.placeholder}
                       </div>
@@ -370,34 +455,59 @@ React.useEffect(() => {
                 </DialogHeader>
 
                 {openTask?.taskId && (
-                  <div className="text-xs text-black/60 mb-2">ID: {openTask.taskId}</div>
+                  <div className="text-xs text-black/60 mb-2">
+                    ID: {openTask.taskId}
+                  </div>
                 )}
 
-                <div className="text-sm text-black/70 mb-3">{openTask?.description || "No description."}</div>
+                <div className="text-sm text-black/70 mb-3">
+                  {openTask?.description || "No description."}
+                </div>
 
                 <div className="text-sm text-black/80 space-y-1 mb-1">
                   {openTask?.creatorId && (
                     <div>
-                      Created by: <span className="font-medium">{userMap[openTask.creatorId]?.username ?? openTask.creatorId}</span>
+                      Created by:{" "}
+                      <span className="font-medium">
+                        {userMap[openTask.creatorId]?.username ??
+                          openTask.creatorId}
+                      </span>
                     </div>
                   )}
                   {openTask?.ownerId && (
                     <div>
-                      Main assignment to: <span className="font-medium">{userMap[openTask.ownerId]?.username ?? openTask.ownerId}</span>
+                      Main assignment to:{" "}
+                      <span className="font-medium">
+                        {userMap[openTask.ownerId]?.username ??
+                          openTask.ownerId}
+                      </span>
                     </div>
                   )}
                 </div>
 
                 <div className="mt-2 space-y-1 text-sm">
-                  {openTask?.priority && <div>Priority: {openTask.priority}</div>}
+                  {openTask?.priority && (
+                    <div>Priority: {openTask.priority}</div>
+                  )}
                   {openTask?.project && (
-                    <div>Project: {PROJARR.find(p => p.project_id === openTask.project)?.name ?? openTask.project}</div>
+                    <div>
+                      Project:{" "}
+                      {PROJARR.find((p) => p.project_id === openTask.project)
+                        ?.name ?? openTask.project}
+                    </div>
                   )}
                   {!!openTask?.assigned_users?.length && (
-                    <div>Assignees: {openTask.assigned_users.map((id) => userMap[id]?.username ?? id).join(", ")}</div>
+                    <div>
+                      Assignees:{" "}
+                      {openTask.assigned_users
+                        .map((id) => userMap[id]?.username ?? id)
+                        .join(", ")}
+                    </div>
                   )}
                   {openTask?.tags && <div>Tags: {openTask.tags}</div>}
-                  {openTask?.due_date && <div>Due Date: {openTask.due_date}</div>}
+                  {openTask?.due_date && (
+                    <div>Due Date: {openTask.due_date}</div>
+                  )}
                 </div>
               </div>
             </div>
@@ -439,7 +549,9 @@ React.useEffect(() => {
                 onStatusChange={handleUpdateSubtaskStatus}
                 onViewSubtask={subtasks.openSubtaskDetail}
                 onEditSubtask={subtasks.openEditSubtask}
-                onDeleteSubtask={(subtask) => subtasks.setConfirmDeleteSubtask(subtask)}
+                onDeleteSubtask={(subtask) =>
+                  subtasks.setConfirmDeleteSubtask(subtask)
+                }
               />
 
               {/* Comments Section */}
@@ -448,31 +560,42 @@ React.useEffect(() => {
                   <CommentSection
                     taskId={openTask.taskId}
                     currentUserId={currentUserId}
-                    currentUsername={userMap[currentUserId]?.username || 'Unknown User'}
+                    currentUsername={
+                      userMap[currentUserId]?.username || "Unknown User"
+                    }
                     mentionableUsers={
                       // Create mentionable users list from creator, owner, and assigned users
                       // Remove duplicates using a Map
                       Array.from(
                         new Map(
                           [
-                            openTask.creatorId && userMap[openTask.creatorId] ? {
-                              user_id: openTask.creatorId,
-                              username: userMap[openTask.creatorId].username,
-                            } : null,
-                            openTask.ownerId && userMap[openTask.ownerId] ? {
-                              user_id: openTask.ownerId,
-                              username: userMap[openTask.ownerId].username,
-                            } : null,
+                            openTask.creatorId && userMap[openTask.creatorId]
+                              ? {
+                                  user_id: openTask.creatorId,
+                                  username:
+                                    userMap[openTask.creatorId].username,
+                                }
+                              : null,
+                            openTask.ownerId && userMap[openTask.ownerId]
+                              ? {
+                                  user_id: openTask.ownerId,
+                                  username: userMap[openTask.ownerId].username,
+                                }
+                              : null,
                             ...(openTask.assigned_users || []).map((userId) => {
                               const user = userMap[userId];
-                              return user ? {
-                                user_id: userId,
-                                username: user.username,
-                              } : null;
-                            })
+                              return user
+                                ? {
+                                    user_id: userId,
+                                    username: user.username,
+                                  }
+                                : null;
+                            }),
                           ]
-                          .filter((user): user is MentionableUser => user !== null)
-                          .map(user => [user.user_id, user])
+                            .filter(
+                              (user): user is MentionableUser => user !== null
+                            )
+                            .map((user) => [user.user_id, user])
                         ).values()
                       )
                     }
@@ -529,8 +652,8 @@ React.useEffect(() => {
         onAssigneesChange={subtasks.setNewSubAssignees}
       />
 
-            {/* Create task */}
-            <Dialog open={showCreate} onOpenChange={setShowCreate}>
+      {/* Create task */}
+      <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Create New Task</DialogTitle>
@@ -539,12 +662,23 @@ React.useEffect(() => {
           <div className="space-y-3">
             <div>
               <Label htmlFor="title">Title</Label>
-              <Input id="title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="e.g., Fix homepage bug" />
+              <Input
+                id="title"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g., Fix homepage bug"
+              />
             </div>
 
             <div>
               <Label htmlFor="desc">Description</Label>
-              <Textarea id="desc" rows={3} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder="Details…" />
+              <Textarea
+                id="desc"
+                rows={3}
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                placeholder="Details…"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -568,11 +702,18 @@ React.useEffect(() => {
               </div>
               <div>
                 <Label>Project</Label>
-                <Select value={newProject} onValueChange={(v) => setNewProject(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                <Select
+                  value={newProject}
+                  onValueChange={(v) => setNewProject(v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select project" />
+                  </SelectTrigger>
                   <SelectContent>
                     {PROJARR.map((p) => (
-                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
+                      <SelectItem key={p.project_id} value={p.project_id}>
+                        {p.name as any}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -582,30 +723,48 @@ React.useEffect(() => {
             {currentUserRole === "Manager" && !/^OWN-/.test(newProject) && (
               <div>
                 <Label>Main Assignee</Label>
-                <Select value={selectedOwnerId} onValueChange={(v) => setSelectedOwnerId(v)}>
-                  <SelectTrigger><SelectValue placeholder="Select owner" /></SelectTrigger>
+                <Select
+                  value={selectedOwnerId}
+                  onValueChange={(v) => setSelectedOwnerId(v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select owner" />
+                  </SelectTrigger>
                   <SelectContent>
                     {USERS.map((u) => (
-                      <SelectItem key={u.user_id} value={u.user_id}>{u.username} – {u.department}</SelectItem>
+                      <SelectItem key={u.user_id} value={u.user_id}>
+                        {u.username} – {u.department}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
             )}
-            { !/^OWN-/.test(newProject) && (
-            <div>
-              <Label>Assigned Users</Label>
-              <UserMultiSelect
-                value={newAssignees}
-                onChange={setNewAssignees}
-                options={USERS.filter(u => u.user_id !== selectedOwnerId).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
-                placeholder="Search users…"
-              />
-            </div>)}
+            {!/^OWN-/.test(newProject) && (
+              <div>
+                <Label>Assigned Users</Label>
+                <UserMultiSelect
+                  value={newAssignees}
+                  onChange={setNewAssignees}
+                  options={USERS.filter(
+                    (u) => u.user_id !== selectedOwnerId
+                  ).map((u) => ({
+                    value: u.user_id,
+                    label: `${u.username} – ${u.department}`,
+                  }))}
+                  placeholder="Search users…"
+                />
+              </div>
+            )}
 
             <div>
               <Label htmlFor="tags">Tags (comma-separated)</Label>
-              <Input id="tags" value={newTags} onChange={(e) => setNewTags(e.target.value)} placeholder="frontend,urgent" />
+              <Input
+                id="tags"
+                value={newTags}
+                onChange={(e) => setNewTags(e.target.value)}
+                placeholder="frontend,urgent"
+              />
             </div>
 
             <div>
@@ -625,7 +784,10 @@ React.useEffect(() => {
                     today.setHours(0, 0, 0, 0);
                     const sel = new Date(iso + "T00:00:00");
                     sel.setHours(0, 0, 0, 0);
-                    const diffDays = Math.max(1, Math.round((sel.getTime() - today.getTime()) / 86400000));
+                    const diffDays = Math.max(
+                      1,
+                      Math.round((sel.getTime() - today.getTime()) / 86400000)
+                    );
                     setRecurrenceInterval(String(diffDays));
                   }
                 }}
@@ -647,7 +809,10 @@ React.useEffect(() => {
                     today.setHours(0, 0, 0, 0);
                     const sel = new Date(newDueDateISO + "T00:00:00");
                     sel.setHours(0, 0, 0, 0);
-                    const diffDays = Math.max(1, Math.round((sel.getTime() - today.getTime()) / 86400000));
+                    const diffDays = Math.max(
+                      1,
+                      Math.round((sel.getTime() - today.getTime()) / 86400000)
+                    );
                     setRecurrenceInterval(String(diffDays));
                   }
                 }}
@@ -657,7 +822,9 @@ React.useEffect(() => {
 
             {isRecurring && (
               <div>
-                <Label htmlFor="recurrence_interval">Recurrence Interval (days)</Label>
+                <Label htmlFor="recurrence_interval">
+                  Recurrence Interval (days)
+                </Label>
                 <Input
                   id="recurrence_interval"
                   type="text"
@@ -665,32 +832,51 @@ React.useEffect(() => {
                   pattern="\\d*"
                   value={recurrenceInterval}
                   onKeyDown={(e) => {
-                    const allowed = ['Backspace','Delete','ArrowLeft','ArrowRight','Tab','Home','End'];
+                    const allowed = [
+                      "Backspace",
+                      "Delete",
+                      "ArrowLeft",
+                      "ArrowRight",
+                      "Tab",
+                      "Home",
+                      "End",
+                    ];
                     if (e.ctrlKey || e.metaKey) return;
                     if (allowed.includes(e.key)) return;
-                    if (!/^[0-9]$/.test(e.key)) { e.preventDefault(); }
+                    if (!/^[0-9]$/.test(e.key)) {
+                      e.preventDefault();
+                    }
                   }}
                   onPaste={(e) => {
-                    const text = (e.clipboardData || (window as any).clipboardData).getData('text');
-                    if (!/^\\d+$/.test(text)) { e.preventDefault(); }
+                    const text = (
+                      e.clipboardData || (window as any).clipboardData
+                    ).getData("text");
+                    if (!/^\\d+$/.test(text)) {
+                      e.preventDefault();
+                    }
                   }}
                   onChange={(e) => {
-                    const v = e.target.value.replace(/\\D/g, '');
+                    const v = e.target.value.replace(/\\D/g, "");
                     setRecurrenceInterval(v);
                     // When user manually sets interval, auto-update due date (DD-MM-YYYY) and ISO field
                     if (isRecurring) {
-                      if (v === '') {
-                        setNewDueDate('');
-                        setNewDueDateISO('');
+                      if (v === "") {
+                        setNewDueDate("");
+                        setNewDueDateISO("");
                       } else {
                         const days = parseInt(v, 10);
                         if (!isNaN(days) && days >= 1) {
                           const today = new Date();
                           today.setHours(0, 0, 0, 0);
-                          const target = new Date(today.getTime() + days * 86400000);
+                          const target = new Date(
+                            today.getTime() + days * 86400000
+                          );
                           const yyyy = target.getFullYear();
-                          const mm = String(target.getMonth() + 1).padStart(2, '0');
-                          const dd = String(target.getDate()).padStart(2, '0');
+                          const mm = String(target.getMonth() + 1).padStart(
+                            2,
+                            "0"
+                          );
+                          const dd = String(target.getDate()).padStart(2, "0");
                           setNewDueDateISO(`${yyyy}-${mm}-${dd}`);
                           setNewDueDate(`${dd}-${mm}-${yyyy}`);
                         }
@@ -703,8 +889,12 @@ React.useEffect(() => {
           </div>
 
           <DialogFooter className="mt-2">
-            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button onClick={createTask} disabled={isCreateDisabled}>Create Task</Button>
+            <DialogClose asChild>
+              <Button variant="secondary">Cancel</Button>
+            </DialogClose>
+            <Button onClick={createTask} disabled={isCreateDisabled}>
+              Create Task
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -712,24 +902,45 @@ React.useEffect(() => {
       {/* Edit task */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
         <DialogContent className="w-[95vw] max-w-lg sm:max-w-xl">
-          <DialogHeader><DialogTitle>Edit Task</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle>Edit Task</DialogTitle>
+          </DialogHeader>
 
           <div className="space-y-3">
             <div>
               <Label htmlFor="e_title">Title</Label>
-              <Input id="e_title" value={editDraft?.title ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))} />
+              <Input
+                id="e_title"
+                value={editDraft?.title ?? ""}
+                onChange={(e) =>
+                  setEditDraft((d) => (d ? { ...d, title: e.target.value } : d))
+                }
+              />
             </div>
 
             <div>
               <Label htmlFor="e_desc">Description</Label>
-              <Textarea id="e_desc" rows={3} value={editDraft?.description ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, description: e.target.value } : d))} />
+              <Textarea
+                id="e_desc"
+                rows={3}
+                value={editDraft?.description ?? ""}
+                onChange={(e) =>
+                  setEditDraft((d) =>
+                    d ? { ...d, description: e.target.value } : d
+                  )
+                }
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label>Priority</Label>
                 <Select
-                  value={typeof editDraft?.priority !== "undefined" ? String(editDraft.priority) : ""}
+                  value={
+                    typeof editDraft?.priority !== "undefined"
+                      ? String(editDraft.priority)
+                      : ""
+                  }
                   onValueChange={(v) =>
                     setEditDraft((d) => (d ? { ...d, priority: Number(v) } : d))
                   }
@@ -748,11 +959,20 @@ React.useEffect(() => {
               </div>
               <div>
                 <Label>Project</Label>
-                <Select value={editDraft?.project ?? PROJECTS[0]} onValueChange={(v) => setEditDraft((d) => (d ? { ...d, project: v } : d))}>
-                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                <Select
+                  value={editDraft?.project ?? PROJECTS[0]}
+                  onValueChange={(v) =>
+                    setEditDraft((d) => (d ? { ...d, project: v } : d))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select project" />
+                  </SelectTrigger>
                   <SelectContent>
                     {PROJARR.map((p) => (
-                      <SelectItem key={p.project_id} value={p.project_id}>{p.name as any}</SelectItem>
+                      <SelectItem key={p.project_id} value={p.project_id}>
+                        {p.name as any}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -790,23 +1010,44 @@ React.useEffect(() => {
 
             <div>
               <Label htmlFor="e_tags">Tags (comma-separated)</Label>
-              <Input id="e_tags" value={editDraft?.tags ?? ""} onChange={(e) => setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))} />
+              <Input
+                id="e_tags"
+                value={editDraft?.tags ?? ""}
+                onChange={(e) =>
+                  setEditDraft((d) => (d ? { ...d, tags: e.target.value } : d))
+                }
+              />
             </div>
 
             <div>
               <Label htmlFor="e_due">Due Date</Label>
-              <Input id="e_due" type="date" onChange={(e) => { const [yyyy, mm, dd] = e.target.value.split("-"); setEditDueDate(`${dd}-${mm}-${yyyy}`); }} placeholder="DD-MM-YYYY" />
-              {editDraft?.due_date && <div className="text-xs text-black/60 mt-1">Current: {formatDateDMY(editDraft.due_date)}</div>}
+              <Input
+                id="e_due"
+                type="date"
+                onChange={(e) => {
+                  const [yyyy, mm, dd] = e.target.value.split("-");
+                  setEditDueDate(`${dd}-${mm}-${yyyy}`);
+                }}
+                placeholder="DD-MM-YYYY"
+              />
+              {editDraft?.due_date && (
+                <div className="text-xs text-black/60 mt-1">
+                  Current: {formatDateDMY(editDraft.due_date)}
+                </div>
+              )}
             </div>
           </div>
 
           <DialogFooter className="mt-2">
-            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button onClick={saveEdit} disabled={isEditDisabled}>Save Changes</Button>
+            <DialogClose asChild>
+              <Button variant="secondary">Cancel</Button>
+            </DialogClose>
+            <Button onClick={saveEdit} disabled={isEditDisabled}>
+              Save Changes
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
-
