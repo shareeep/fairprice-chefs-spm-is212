@@ -46,6 +46,9 @@ export function useSubtasks({
   // Form state for editing subtasks
   const [editSubDraft, setEditSubDraft] = useState<Subtask | null>(null);
 
+  // Max date state for subtask due date
+  const [maxDate, setMaxDate] = useState<string>("");
+
   // Validation
   const isAddSubtaskDisabled = !(
     newSubTitle.trim() &&
@@ -92,6 +95,24 @@ export function useSubtasks({
         .catch((err) => console.error("Error fetching task members:", err));
     }
   }, [showAddSubtask, showEditSubtask, openTaskId, currentUserId]);
+
+  // Fetch task due date when showing add subtask form
+  useEffect(() => {
+    if (showAddSubtask && openTaskId) {
+      fetch(`http://localhost:5702/get_due_date/${openTaskId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          console.log("Task due date fetched:", data);
+          if (data.due_date) {
+            // Convert DD-MM-YYYY to YYYY-MM-DD
+            const [day, month, year] = data.due_date.split("-");
+            const formattedDate = `${year}-${month}-${day}`;
+            setMaxDate(formattedDate);
+          }
+        })
+        .catch((err) => console.error("Error fetching task due date:", err));
+    }
+  }, [showAddSubtask, openTaskId]);
 
   // API Functions
   const fetchSubtasks = useCallback(async (taskId: string) => {
@@ -308,6 +329,7 @@ export function useSubtasks({
     newSubAssignees,
     editSubDraft,
     isAddSubtaskDisabled,
+    maxDate,
 
     // Setters
     setOpenSubtask,
