@@ -17,6 +17,7 @@ interface SubtasksSectionProps {
   projUsers: any[];
   selectedOwnerId: string;
   isAddSubtaskDisabled: boolean;
+  maxDate: string;
   userMap: Record<string, { username: string }>;
   currentUserId: string;
   onToggleAddSubtask: () => void;
@@ -46,6 +47,7 @@ export function SubtasksSection({
   projUsers,
   selectedOwnerId,
   isAddSubtaskDisabled,
+  maxDate,
   userMap,
   currentUserId,
   onToggleAddSubtask,
@@ -81,6 +83,7 @@ export function SubtasksSection({
           projUsers={projUsers}
           selectedOwnerId={selectedOwnerId}
           isDisabled={isAddSubtaskDisabled}
+          maxDate={maxDate}
           onTitleChange={onTitleChange}
           onDescChange={onDescChange}
           onPriorityChange={onPriorityChange}

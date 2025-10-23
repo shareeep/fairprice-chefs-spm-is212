@@ -26,6 +26,7 @@ class ProjectService:
         db = get_db()
         self.collection = db["projects"]
         self.tasks_collection = db["tasks"]
+        self.notification_settings_collection=db["notification_settings"]
         self.settings = get_settings()
 
     def create_project(
@@ -55,9 +56,22 @@ class ProjectService:
             "updated_by": owner_id,
         }
 
+        notification_settings_doc = {
+            "project_id": project_id,
+            "owner_id": owner_id,
+            "allowEmailTask": True,
+            "allowInAppTask": True,
+            "allowEmailDeadline": True,
+            "allowInAppDeadline": True,
+            "allowEmailComments": True,
+            "allowInAppComments": True
+        }
+
         try:
             self.collection.insert_one(project_doc)
+            self.notification_settings_collection.insert_one(notification_settings_doc)
             return Project(**project_doc)
+
         except DuplicateKeyError:
             raise ValueError("Project ID collision, please try again")
 
@@ -654,6 +668,97 @@ class ProjectService:
         )
 
         return True
+
+    def remove_member(
+        self, project_id: str, member_id: str, user_id: str, user_role: str
+    ) -> bool:
+        """
+        Remove a member from a project.
+        Only the project owner or HR can remove members.
+        Cannot remove a member if they have active tasks in the project.
+
+        Args:
+            project_id: The project ID
+            member_id: The user ID of the member to remove
+            user_id: The requesting user's ID
+            user_role: The requesting user's role
+
+        Returns:
+            True if the member was successfully removed, False otherwise
+
+        Raises:
+            ValueError: If the member has tasks in the project or access is denied
+        """
+        # Ensure IDs are strings
+        member_id = str(member_id)
+        project_id = str(project_id)
+        user_id = str(user_id)
+        
+        logger.info(f"🗑️ Remove member: member_id={member_id}, project_id={project_id}, requested_by={user_id}")
+        
+        # Get the project and verify access
+        project = self.get_project_by_id(project_id, user_id, user_role)
+        if not project:
+            raise ValueError(f"Project {project_id} not found or access denied")
+
+        # Only owner or HR can remove members
+        settings = get_settings()
+        is_owner = project.owner_id == user_id
+        is_hr = user_role == settings.role_hr
+        if not (is_owner or is_hr):
+            raise ValueError("Only project owner or HR can remove members")
+
+        # Cannot remove yourself
+        if member_id == user_id and not is_hr:
+            raise ValueError("You cannot remove yourself from the project")
+
+        # Check if member has any tasks in the project
+        task_query = {
+            "$and": [
+                {"$or": [{"project_id": project_id}, {"project": project_id}]},
+                {
+                    "$or": [
+                        {"creatorId": member_id},
+                        {"ownerId": member_id},
+                        {"assigned_users": {"$in": [member_id]}},
+                    ]
+                },
+            ]
+        }
+        task_count = self.tasks_collection.count_documents(task_query)
+        if task_count > 0:
+            raise ValueError(
+                f"Cannot remove member: they have {task_count} active task(s) in this project"
+            )
+
+        # Remove the member from the project
+        logger.info(f"💾 Executing MongoDB $pull for member {member_id} from project {project_id}")
+        
+        # First, fetch the current project to see what's in the members array
+        pre_project = self.collection.find_one({"project_id": project_id})
+        logger.info(f"📋 BEFORE removal - members array: {pre_project.get('members', []) if pre_project else 'NOT FOUND'}")
+        logger.info(f"📋 Members array type: {type(pre_project.get('members', []) if pre_project else [])}")
+        if pre_project and pre_project.get('members'):
+            logger.info(f"📋 First member type: {type(pre_project['members'][0])}")
+        
+        # The members array is stored as strings, not objects, so we need to pull the string directly
+        result = self.collection.update_one(
+            {"project_id": project_id},
+            {
+                "$pull": {"members": member_id},  # Pull the string value directly
+                "$set": {
+                    "updated_date": datetime.utcnow(),
+                    "updated_by": user_id,
+                },
+            },
+        )
+
+        # Fetch the project again to verify the removal
+        post_project = self.collection.find_one({"project_id": project_id})
+        logger.info(f"📋 AFTER removal - members array: {post_project.get('members', []) if post_project else 'NOT FOUND'}")
+        
+        logger.info(f"✅ Member removal result: matched={result.matched_count}, modified={result.modified_count}")
+        return result.modified_count > 0
 
     def delete_project(self, project_id: str, user_id: str, user_role: str) -> bool:
         project = self.get_project_by_id(project_id, user_id, user_role)
