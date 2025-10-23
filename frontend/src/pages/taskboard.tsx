@@ -131,6 +131,7 @@ React.useEffect(() => {
 
     const membersArray = Array.from(new Set([currentUserId, ...newAssignees]));
     const cleanAssignees = newAssignees.filter(a => a !== selectedOwnerId);
+    const membersArray2 = Array.from(new Set([currentUserId, selectedOwnerId, ...cleanAssignees]));
 
     const {
       data: { session },
@@ -165,7 +166,7 @@ React.useEffect(() => {
         return fetch(`http://localhost:5769/add_members/${newProject}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_ids: membersArray }),
+          body: JSON.stringify({ user_ids: membersArray2 }),
         });
       })
       .catch((err) => console.error("Create failed:", err))
@@ -416,6 +417,7 @@ React.useEffect(() => {
                 projUsers={PROJUSERS}
                 selectedOwnerId={selectedOwnerId}
                 isAddSubtaskDisabled={subtasks.isAddSubtaskDisabled}
+                maxDate={subtasks.maxDate}
                 userMap={userMap}
                 currentUserId={currentUserId}
                 onToggleAddSubtask={() => {
