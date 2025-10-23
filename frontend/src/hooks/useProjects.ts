@@ -18,6 +18,7 @@ export interface UseProjectsReturn {
   updateProject: (projectId: string, name: string, description: string, status: string) => Promise<void>;
   deleteProject: (projectId: string) => Promise<void>;
   loadProjectDetails: (projectId: string) => Promise<Project | null>;
+  removeMember: (projectId: string, memberId: string) => Promise<void>;
   // Controls for sidebar filter
   projectLimit: number;
   setProjectLimit: React.Dispatch<React.SetStateAction<number>>;
@@ -395,6 +396,29 @@ export const useProjects = (): UseProjectsReturn => {
     return null; // Can delete
   }, [user?.id, role]);
 
+  // Remove a member from a project
+  const removeMember = useCallback(async (projectId: string, memberId: string) => {
+    try {
+      console.log(`🗑️ Attempting to remove member ${memberId} from project ${projectId}`);
+      
+      const result = await projectsApi.removeMember(projectId, memberId);
+      console.log('✅ Member removed successfully from API:', result);
+
+      console.log('🔄 Reloading project details...');
+      // Reload project details to reflect member removal
+      const updatedProject = await loadProjectDetails(projectId);
+      console.log('✅ Project details reloaded:', updatedProject);
+
+      console.log('🔄 Reloading projects list...');
+      // Also reload projects list to update member counts
+      await loadProjects();
+      console.log('✅ Projects list reloaded');
+    } catch (err) {
+      console.error('❌ Failed to remove member:', err);
+      throw new Error(err instanceof Error ? err.message : 'Failed to remove member');
+    }
+  }, [loadProjectDetails, loadProjects]);
+
   return {
     projects,
     setProjects,
@@ -409,6 +433,7 @@ export const useProjects = (): UseProjectsReturn => {
     updateProject,
     deleteProject,
     loadProjectDetails,
+    removeMember,
     projectLimit,
     setProjectLimit,
     totalProjects,

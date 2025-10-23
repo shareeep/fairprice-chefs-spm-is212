@@ -61,18 +61,16 @@ export function getTaskStartDate(task: Task): Date {
 
 /**
  * Get task end date (due date)
- * Returns due date or adds 7 days to start date if no due date exists
+ * Adds 2 days to due date for proper timeline display
+ * Due date represents "end of day", and Gantt calculates bar width using differenceInDays
+ * which gives the number of days spanned. Adding 2 ensures the bar extends through EOD on due date.
  */
 export function getTaskEndDate(task: Task): Date {
   if (task.due_date) {
     const dueDate = parseDMYDate(task.due_date);
     if (dueDate) {
-      // If due date is same as start date, add 1 day for visual clarity
-      const startDate = getTaskStartDate(task);
-      if (dueDate.getTime() === startDate.getTime()) {
-        return addDays(dueDate, 1);
-      }
-      return dueDate;
+      // Add 2 days: +1 for EOD of due date, +1 more for differenceInDays calculation
+      return addDays(dueDate, 2);
     }
   }
   
