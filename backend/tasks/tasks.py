@@ -65,13 +65,7 @@ def get_tasks(ownerId):
 
         print(f"🔍 Fetching tasks for ownerId: {ownerId}", flush=True)
 
-        query = {
-            "$or": [
-                {"ownerId": ownerId},
-                {"creatorId": ownerId},
-                {"assigned_users": {"$in": [ownerId]}},
-            ]
-        }
+        query = {"$or": [{"ownerId": ownerId},{"creatorId": ownerId} ,{"assigned_users": {"$in": [ownerId]}}]}
         print(f"🔎 Executing query: {query}", flush=True)
 
         user_tasks = list(tasks.find(query, {"_id": 0}))
@@ -201,19 +195,9 @@ def update_task_details():
         data = request.get_json()
         if "taskId" not in data:
             return jsonify({"error": "Missing taskId"}), 400
-
-        allowed_fields = [
-            "assigned_users",
-            "tags",
-            "description",
-            "priority",
-            "title",
-            "project",
-            "due_date",
-        ]
-        update_fields = {
-            field: data[field] for field in allowed_fields if field in data
-        }
+            
+        allowed_fields = ['assigned_users', 'tags', 'description', 'priority', 'title', 'project', 'due_date', 'ownerId']
+        update_fields = {field: data[field] for field in allowed_fields if field in data}
         if not update_fields:
             return jsonify({"error": "No valid fields given"}), 400
         try:
@@ -291,8 +275,10 @@ def get_task_users(taskId, currentUserId):
                 if uid != currentUserId:
                     user_ids.add(uid)
 
+        user_ids.add(currentUserId)
+
         print(
-            f"👥 Unique user IDs involved (excluding current user): {list(user_ids)}",
+            f"👥 Unique user IDs involved: {list(user_ids)}",
             flush=True,
         )
 
@@ -302,6 +288,35 @@ def get_task_users(taskId, currentUserId):
         print(f"💥 Error in get_task_users: {str(e)}", flush=True)
         import traceback
 
+        traceback.print_exc()
+        return jsonify({"error": f"Internal server error: {str(e)}"}), 500
+
+
+@app.route("/get_due_date/<taskId>", methods=["GET"])
+def get_due_date(taskId):
+    try:
+        print(f"taskId: {taskId}", flush=True)
+
+        if not taskId:
+            return jsonify({"error": "Missing taskId parameter"}), 400
+
+        task = tasks.find_one(
+            {"taskId": taskId},
+            {"_id": 0, "due_date": 1},
+        )
+
+        if not task:
+            print("Task not found", flush=True)
+            return jsonify({"error": "Task not found"}), 404
+
+        due_date = task.get("due_date", "")
+        print(f"Found due_date: {due_date}", flush=True)
+
+        return jsonify({"due_date": due_date}), 200
+
+    except Exception as e:
+        print(f"Error in get_due_date: {str(e)}", flush=True)
+        import traceback
         traceback.print_exc()
         return jsonify({"error": f"Internal server error: {str(e)}"}), 500
 

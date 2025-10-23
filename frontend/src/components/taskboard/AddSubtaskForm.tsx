@@ -16,6 +16,7 @@ interface AddSubtaskFormProps {
   projUsers: any[];
   selectedOwnerId: string;
   isDisabled: boolean;
+  maxDate: string;
   onTitleChange: (value: string) => void;
   onDescChange: (value: string) => void;
   onPriorityChange: (value: number | "") => void;
@@ -35,6 +36,7 @@ export function AddSubtaskForm({
   projUsers,
   selectedOwnerId,
   isDisabled,
+  maxDate,
   onTitleChange,
   onDescChange,
   onPriorityChange,
@@ -77,7 +79,8 @@ export function AddSubtaskForm({
           <div className="flex-1">
             <Label>Due date</Label>
             <Input 
-              type="date" 
+              type="date"
+              max={maxDate}
               onChange={(e) => {
                 const [yyyy, mm, dd] = e.target.value.split("-");
                 onDueChange(`${dd}-${mm}-${yyyy}`);
@@ -90,7 +93,7 @@ export function AddSubtaskForm({
           value={newSubAssignees}
           onChange={onAssigneesChange}
           options={allUsers.filter(u => 
-            projUsers.includes(u.user_id) && u.user_id !== selectedOwnerId
+            projUsers.includes(u.user_id)
           ).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
           placeholder="Search users…"
         />
