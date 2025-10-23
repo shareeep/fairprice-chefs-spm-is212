@@ -172,10 +172,8 @@ export default function TaskBoard() {
     if (isCreateDisabled) return;
 
     const membersArray = Array.from(new Set([currentUserId, ...newAssignees]));
-    const cleanAssignees = newAssignees.filter((a) => a !== selectedOwnerId);
-    const membersArray2 = Array.from(
-      new Set([currentUserId, selectedOwnerId, ...cleanAssignees])
-    );
+    const cleanAssignees = newAssignees.filter(a => a !== selectedOwnerId);
+    const membersArray2 = Array.from(new Set([currentUserId, selectedOwnerId, ...cleanAssignees]));
 
     const {
       data: { session },
@@ -243,19 +241,17 @@ export default function TaskBoard() {
   function saveEdit() {
     if (!editDraft || isEditDisabled) return;
 
-    const basePayload: any = {
-      taskId: editDraft.taskId,
-      title: editDraft.title?.trim(),
-      description: editDraft.description?.trim(),
-      tags: editDraft.tags?.trim(),
-      project: editDraft.project,
-      // Preserve existing due_date if user didn't edit it
-      due_date: editDueDate || editDraft.due_date || "",
-      // Always include priority, coerced to number when possible
-      priority: Number.isNaN(Number(editDraft.priority))
-        ? editDraft.priority
-        : Number(editDraft.priority),
-    };
+        const basePayload: any = {
+          taskId: editDraft.taskId,
+          title: editDraft.title?.trim(),
+          description: editDraft.description?.trim(),
+          tags: editDraft.tags?.trim(),
+          project: editDraft.project,
+          // Preserve existing due_date if user didn't edit it
+          due_date: editDueDate || editDraft.due_date || "",
+          // Always include priority, coerced to number when possible
+          priority: Number.isNaN(Number(editDraft.priority)) ? editDraft.priority : Number(editDraft.priority),
+        };
     // Allow Managers to change main assignee if not an OWN project
     if (
       currentUserRole === "Manager" &&
@@ -266,10 +262,8 @@ export default function TaskBoard() {
       basePayload.ownerId = editDraft.ownerId;
     }
     if (editDraft.creatorId === currentUserId) {
-      const ownerToExclude = editDraft.ownerId ?? selectedOwnerId;
-      basePayload.assigned_users = editAssignees.filter(
-        (u) => u !== ownerToExclude
-      );
+      const ownerToExclude = (editDraft.ownerId ?? selectedOwnerId);
+      basePayload.assigned_users = editAssignees.filter((u) => u !== ownerToExclude);
     }
 
     fetch("http://localhost:5702/update_task_details", {
@@ -533,6 +527,7 @@ export default function TaskBoard() {
                 projUsers={PROJUSERS}
                 selectedOwnerId={selectedOwnerId}
                 isAddSubtaskDisabled={subtasks.isAddSubtaskDisabled}
+                maxDate={subtasks.maxDate}
                 userMap={userMap}
                 currentUserId={currentUserId}
                 onToggleAddSubtask={() => {
@@ -984,50 +979,34 @@ export default function TaskBoard() {
               </div>
             </div>
 
-            {currentUserRole === "Manager" &&
-              editDraft?.project &&
-              !/^OWN-/.test(editDraft.project) && (
-                <div>
-                  <Label>Main Assignee</Label>
-                  <Select
-                    value={editDraft?.ownerId ?? ""}
-                    onValueChange={(v) =>
-                      setEditDraft((d) => (d ? { ...d, ownerId: v } : d))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select owner" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {USERS.map((u) => (
-                        <SelectItem key={u.user_id} value={u.user_id}>
-                          {u.username} – {u.department}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+            {currentUserRole === "Manager" && editDraft?.project && !/^OWN-/.test(editDraft.project) && (
+              <div>
+                <Label>Main Assignee</Label>
+                <Select
+                  value={editDraft?.ownerId ?? ""}
+                  onValueChange={(v) => setEditDraft((d) => (d ? { ...d, ownerId: v } : d))}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select owner" /></SelectTrigger>
+                  <SelectContent>
+                    {USERS.map((u) => (
+                      <SelectItem key={u.user_id} value={u.user_id}>{u.username} – {u.department}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
-            {editDraft?.creatorId === currentUserId &&
-              editDraft?.project &&
-              !/^OWN-/.test(editDraft.project) && (
-                <div>
-                  <Label>Assigned Users</Label>
-                  <UserMultiSelect
-                    value={editAssignees}
-                    onChange={setEditAssignees}
-                    options={USERS.filter(
-                      (u) =>
-                        u.user_id !== (editDraft?.ownerId ?? selectedOwnerId)
-                    ).map((u) => ({
-                      value: u.user_id,
-                      label: `${u.username} – ${u.department}`,
-                    }))}
-                    placeholder="Search users…"
-                  />
-                </div>
-              )}
+            {editDraft?.creatorId === currentUserId && editDraft?.project && !/^OWN-/.test(editDraft.project) && (
+              <div>
+                <Label>Assigned Users</Label>
+                <UserMultiSelect
+                  value={editAssignees}
+                  onChange={setEditAssignees}
+                  options={USERS.filter(u => u.user_id !== (editDraft?.ownerId ?? selectedOwnerId)).map(u => ({ value: u.user_id, label: `${u.username} – ${u.department}` }))}
+                  placeholder="Search users…"
+                />
+              </div>
+            )}
 
             <div>
               <Label htmlFor="e_tags">Tags (comma-separated)</Label>

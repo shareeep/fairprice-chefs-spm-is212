@@ -26,6 +26,7 @@ class ProjectService:
         db = get_db()
         self.collection = db["projects"]
         self.tasks_collection = db["tasks"]
+        self.notification_settings_collection=db["notification_settings"]
         self.settings = get_settings()
 
     def create_project(
@@ -55,9 +56,22 @@ class ProjectService:
             "updated_by": owner_id,
         }
 
+        notification_settings_doc = {
+            "project_id": project_id,
+            "owner_id": owner_id,
+            "allowEmailTask": True,
+            "allowInAppTask": True,
+            "allowEmailDeadline": True,
+            "allowInAppDeadline": True,
+            "allowEmailComments": True,
+            "allowInAppComments": True
+        }
+
         try:
             self.collection.insert_one(project_doc)
+            self.notification_settings_collection.insert_one(notification_settings_doc)
             return Project(**project_doc)
+
         except DuplicateKeyError:
             raise ValueError("Project ID collision, please try again")
 
