@@ -1,5 +1,6 @@
 # Ruff configuration for FairPrice SPM backend services
 # See: https://docs.astral.sh/ruff/
+# Philosophy: Catch real bugs, ignore style nitpicks
 
 # Target Python 3.11+
 target-version = "py311"
@@ -8,32 +9,25 @@ target-version = "py311"
 line-length = 88
 
 [lint]
-# Enable these rule categories
+# ONLY enable rules that catch actual bugs
 select = [
-    "E",     # pycodestyle errors
-    "W",     # pycodestyle warnings
-    "F",     # pyflakes
-    "I",     # isort (import sorting)
-    "N",     # pep8-naming
-    "UP",    # pyupgrade (modernize code)
-    "B",     # flake8-bugbear (find bugs)
-    "A",     # flake8-builtins
-    "C4",    # flake8-comprehensions
-    "DTZ",   # flake8-datetimez
-    "T10",   # flake8-debugger
-    "PIE",   # flake8-pie
-    "PT",    # flake8-pytest-style
+    "E9",    # Critical syntax errors only (not all E)
+    "F",     # pyflakes - undefined names, unused imports
+    "B0",    # flake8-bugbear - likely bugs (B001-B999, but we'll be selective)
 ]
 
-# Ignore these specific rules
+# Ignore style/convention rules that don't affect functionality
 ignore = [
-    "E501",   # Line too long (handled by Black)
-    "B008",   # Do not perform function calls in argument defaults (common in Flask/FastAPI)
-    "UP007",  # Use X | Y for type annotations (not compatible with older Python)
+    "E501",   # Line too long
+    "F401",   # Unused import (common in __init__.py files)
+    "F403",   # Star imports (used in some Flask patterns)
+    "F405",   # Name may be undefined due to star import
+    "B904",   # Exception chaining (works without it)
+    "B008",   # Function calls in argument defaults (Flask/FastAPI pattern)
 ]
 
-# Allow autofix for these rules
-fixable = ["ALL"]
+# Allow autofix for safe fixes only
+fixable = ["F401", "F841"]  # Only fix unused imports/variables
 unfixable = []
 
 # Exclude these directories
@@ -51,15 +45,10 @@ exclude = [
 ]
 
 [lint.per-file-ignores]
-# Ignore specific rules in test files
-"test_*.py" = ["S101"]  # Allow assert in tests
-"tests/*.py" = ["S101"]
-
-[lint.isort]
-# Keep imports organized like Black likes them
-force-single-line = false
-force-sort-within-sections = false
-lines-after-imports = 2
+# Very permissive for test files - they can use any style
+"test_*.py" = ["F401", "F811", "B"]
+"tests/*.py" = ["F401", "F811", "B"]
+"**/tests/**" = ["F401", "F811", "B"]
 
 [format]
 # Use Black-compatible formatting

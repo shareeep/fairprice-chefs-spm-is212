@@ -1,0 +1,126 @@
+name: E2E Tests (Playwright)
+# Not In Use
+
+on:
+  # Only run on manual trigger or when ready
+  workflow_dispatch:
+  # Uncomment when ready to run on PRs:
+  # pull_request:
+  #   branches: [main]
+
+jobs:
+  e2e-tests:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright Browsers
+        working-directory: frontend
+        run: bunx playwright install --with-deps chromium
+
+      # OPTION 1: Start backend services with Docker Compose
+      # Uncomment this section if you want to run full backend in CI
+      # - name: Create .env file for backend
+      #   run: |
+      #     cat > backend/.env << EOF
+      #     SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+      #     SUPABASE_KEY=${{ secrets.SUPABASE_KEY }}
+      #     # Add other required env vars
+      #     EOF
+      # 
+      # - name: Start backend services
+      #   working-directory: backend
+      #   run: |
+      #     docker-compose up -d
+      #     # Wait for services to be ready
+      #     sleep 30
+      #     docker-compose ps
+
+      # OPTION 2: Use a staging/test environment
+      # Modify playwright.config.ts to use process.env.BASE_URL in CI
+      # - name: Set test environment URL
+      #   run: echo "BASE_URL=https://staging.yourapp.com" >> $GITHUB_ENV
+
+      # OPTION 3: Mock backend (not recommended for true E2E)
+      # Would require setting up mock service worker or similar
+
+      - name: Run Playwright tests
+        working-directory: frontend
+        run: bun run test:e2e
+        env:
+          CI: true
+          # If using Option 2, pass the BASE_URL
+          # BASE_URL: ${{ env.BASE_URL }}
+
+      - name: Upload Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright/reports/
+          retention-days: 14
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: frontend/playwright/results/
+          retention-days: 7
+
+      # Uncomment to stop backend services if using Option 1
+      # - name: Stop backend services
+      #   if: always()
+      #   working-directory: backend
+      #   run: docker-compose down
+
+  e2e-summary:
+    name: E2E Test Summary
+    runs-on: ubuntu-latest
+    needs: [e2e-tests]
+    if: always()
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "# 🎭 Playwright E2E Tests" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Status:** ${{ needs.e2e-tests.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [[ "${{ needs.e2e-tests.result }}" == "success" ]]; then
+            echo "✅ All E2E tests passed!" >> $GITHUB_STEP_SUMMARY
+          elif [[ "${{ needs.e2e-tests.result }}" == "failure" ]]; then
+            echo "❌ Some E2E tests failed" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "📊 Download the Playwright report from Artifacts to see details" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ E2E tests did not complete successfully" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## 🔧 Current Setup Notes:" >> $GITHUB_STEP_SUMMARY
+          echo "- Frontend dev server starts automatically via playwright.config.ts" >> $GITHUB_STEP_SUMMARY
+          echo "- **Backend services:** Currently NOT started (see workflow comments)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Options to enable backend:" >> $GITHUB_STEP_SUMMARY
+          echo "1. **Docker Compose:** Start all backend services in CI" >> $GITHUB_STEP_SUMMARY
+          echo "2. **Staging Environment:** Point tests to a deployed test environment" >> $GITHUB_STEP_SUMMARY
+          echo "3. **Mock Backend:** Use MSW or similar (not true E2E)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Fail if tests failed
+        if: needs.e2e-tests.result == 'failure'
+        run: |
+          echo "❌ E2E tests failed"
+          exit 1

@@ -2,17 +2,19 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { 
-  Home, 
-  FolderOpen, 
-  Kanban, 
-  Bell, 
-  Menu, 
+import {
+  FolderOpen,
+  Kanban,
+  Bell,
+  Menu,
   User,
   Settings,
   ChevronDown,
   ChartGantt,
-  LogOut
+  LogOut,
+  FileText,
+  Clock,
+  Users
 } from "lucide-react";
 
 const Navigation = () => {
@@ -45,14 +47,8 @@ const Navigation = () => {
 
   const navigationItems = [
     {
-      name: "Dashboard",
-      path: "/home",
-      icon: Home,
-      description: "Main dashboard overview"
-    },
-    {
       name: "Projects",
-      path: "/projects", 
+      path: "/projects",
       icon: FolderOpen,
       description: "Manage and view projects"
     },
@@ -61,7 +57,26 @@ const Navigation = () => {
       path: "/board",
       icon: Kanban,
       description: "Kanban-style task management"
-    }
+    },
+    {
+      name: "Timesheet",
+      path: "/timesheet",
+      icon: Clock,
+      description: "Log project hours"
+    },
+    {
+      name: "Reports",
+      path: "/reports",
+      icon: FileText,
+      description: "Task performance reports",
+      roles: ["Manager", "HR"]
+    },
+    ...(user?.role === 'HR' ? [{
+      name: "Employees",
+      path: "/employees",
+      icon: Users,
+      description: "Manage employees"
+    }] : [])
   ];
 
   const isActivePage = (path: string) => {
@@ -108,7 +123,7 @@ const Navigation = () => {
             {/* Logo/Brand */}
             <div className="flex-shrink-0 flex items-center">
               <button 
-                onClick={() => navigate('/home')}
+                onClick={() => navigate('/projects')}
                 className="flex items-center space-x-2 text-slate-900 hover:text-slate-700 transition-colors"
               >
                 <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
@@ -120,26 +135,35 @@ const Navigation = () => {
 
             {/* Main Navigation Links */}
             <div className="hidden md:ml-8 md:flex md:space-x-1">
-              {navigationItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = isActivePage(item.path);
-                
-                return (
-                  <button
-                    key={item.name}
-                    onClick={() => handleNavigation(item.path)}
-                    className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                      isActive
-                        ? "bg-blue-50 text-blue-700 border border-blue-200"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                    }`}
-                    title={item.description}
-                  >
-                    <Icon className="w-4 h-4 mr-2" />
-                    {item.name}
-                  </button>
-                );
-              })}
+              {navigationItems
+                .filter((item) => {
+                  // Filter out Reports if user doesn't have required role
+                  if (item.roles) {
+                    const userRole = user?.role;
+                    return item.roles.includes(userRole || "");
+                  }
+                  return true;
+                })
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isActivePage(item.path);
+
+                  return (
+                    <button
+                      key={item.name}
+                      onClick={() => handleNavigation(item.path)}
+                      className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                        isActive
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                      }`}
+                      title={item.description}
+                    >
+                      <Icon className="w-4 h-4 mr-2" />
+                      {item.name}
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
@@ -230,28 +254,37 @@ const Navigation = () => {
       {isMobileMenuOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white">
           <div className="px-4 py-3 space-y-1">
-            {navigationItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = isActivePage(item.path);
-              
-              return (
-                <button
-                  key={item.name}
-                  onClick={() => {
-                    handleNavigation(item.path);
-                    setIsMobileMenuOpen(false); // Close menu after navigation
-                  }}
-                  className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-50 text-blue-700 border border-blue-200"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 mr-3" />
-                  {item.name}
-                </button>
-              );
-            })}
+            {navigationItems
+              .filter((item) => {
+                // Filter out Reports if user doesn't have required role
+                if (item.roles) {
+                  const userRole = user?.role;
+                  return item.roles.includes(userRole || "");
+                }
+                return true;
+              })
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = isActivePage(item.path);
+
+                return (
+                  <button
+                    key={item.name}
+                    onClick={() => {
+                      handleNavigation(item.path);
+                      setIsMobileMenuOpen(false); // Close menu after navigation
+                    }}
+                    className={`flex items-center w-full px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-blue-50 text-blue-700 border border-blue-200"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 mr-3" />
+                    {item.name}
+                  </button>
+                );
+              })}
           </div>
         </div>
       )}

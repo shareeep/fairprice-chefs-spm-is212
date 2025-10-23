@@ -9,11 +9,12 @@ import { NotificationProvider } from './contexts/NotificationContext.tsx'
 import ProtectedRoute from './components/ProtectedRoute'
 import NotificationSettings from "./pages/NotificationSettings.js";
 import Login from "./pages/login";
-import Home from "./pages/homepage";
 import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
+import Reports from "./pages/reports";
+import Timesheet from "./pages/timesheet";
+import Employees from "./pages/employees";
 import Layout from "./components/Layout";
-import Users from "./pages/users"
 import NotFound from "./pages/NotFound"
 import NotificationCenter from "./pages/NotificationCenter.js";
 import "./index.css";
@@ -34,6 +35,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <ProtectedRoute>
                 <Layout>
                   <Routes>
+                    <Route path="/timesheet" element={<Timesheet />} />
+                  <Route path="/reports" element={
+                    <ProtectedRoute requiredRoles={['Manager', 'HR']}>
+                      <Reports />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/employees" element={<Employees />} />
                     <Route path="/home" element={<Home />} />
                     <Route path="/projects" element={<Projects />} />
                     <Route path="/board" element={<TaskBoard />} />

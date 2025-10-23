@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getMemberCount } from "@/utils/projectUtils";
+import { UserName } from "./UserName";
 
 // Types (duplicated for now - we'll clean this up later)
 interface Task {
@@ -29,6 +29,7 @@ interface Project {
   status: "active" | "completed" | "on_hold" | "cancelled";
   owner_id: number;
   owner_name: string;
+  type?: "regular" | "personal";
   members: ProjectMember[];
   created_date: string;
   updated_date: string;
@@ -112,7 +113,7 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
                   {formatStatus(project.status)}
                 </span>
                 <span className="text-sm text-slate-600">
-                  Owner: <span className="font-medium">{project.owner_name}</span>
+                  Owner: <UserName userId={String(project.owner_id)} className="font-medium" />
                 </span>
                 <span className="text-sm text-slate-600">
                   Created: {new Date(project.created_date).toLocaleDateString()}
@@ -129,7 +130,7 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
           </div>
 
           {/* Project Stats */}
-          <div className="grid grid-cols-4 gap-4">
+          <div className={`grid ${project.type === "personal" ? 'grid-cols-3' : 'grid-cols-4'} gap-4`}>
             <Card className="p-4">
               <div className="text-2xl font-bold text-slate-900">
                 {project.tasks?.length || 0}
@@ -148,12 +149,14 @@ export default function ProjectDetails({ project, onEditProject, onAddTask }: Pr
               </div>
               <div className="text-sm text-slate-600">In Progress</div>
             </Card>
-            <Card className="p-4">
-              <div className="text-2xl font-bold text-slate-900">
-                  {getMemberCount(project.members, project.owner_id)}
-                </div>
-                <div className="text-sm text-slate-600">{getMemberCount(project.members, project.owner_id) === 1 ? 'Team Member' : 'Team Members'}</div>
-            </Card>
+            {project.type !== "personal" && (
+              <Card className="p-4">
+                <div className="text-2xl font-bold text-slate-900">
+                    {Math.max(1, project.members?.length || 0)}
+                  </div>
+                  <div className="text-sm text-slate-600">{Math.max(1, project.members?.length || 0) === 1 ? 'Team Member' : 'Team Members'}</div>
+              </Card>
+            )}
           </div>
         </div>
 
