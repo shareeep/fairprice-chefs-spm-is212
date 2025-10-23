@@ -42,10 +42,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                     </ProtectedRoute>
                   } />
                   <Route path="/employees" element={<Employees />} />
-                    <Route path="/home" element={<Home />} />
                     <Route path="/projects" element={<Projects />} />
                     <Route path="/board" element={<TaskBoard />} />
-                    <Route path="/users" element={<Users />} />
                     <Route path="/" element={<Navigate to="/home" replace />} />
                     <Route path="/notifications" element={<NotificationCenter/>}/>
             <Route path="/notificationsettings" 
