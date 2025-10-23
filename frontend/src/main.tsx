@@ -15,6 +15,7 @@ import TaskBoard from "./pages/taskboard";
 import Layout from "./components/Layout";
 import Users from "./pages/users"
 import NotFound from "./pages/NotFound"
+import NotificationCenter from "./pages/NotificationCenter.js";
 import "./index.css";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -38,8 +39,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                     <Route path="/board" element={<TaskBoard />} />
                     <Route path="/users" element={<Users />} />
                     <Route path="/" element={<Navigate to="/home" replace />} />
-                    <Route 
-            path="/notificationsettings" 
+                    <Route path="/notifications" element={<NotificationCenter/>}/>
+            <Route path="/notificationsettings" 
             element={
               <ProtectedRoute requiredRoles={['Manager']}>
                 <NotificationSettings />
