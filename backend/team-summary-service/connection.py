@@ -7,8 +7,8 @@ from pymongo import MongoClient
 load_dotenv()
 
 
-def get_mongodb_connection() -> Tuple[MongoClient, "Database", "Collection", "Collection", "Collection"]:
-    """Return a Mongo client and the collections needed for team summaries."""
+def get_mongodb_connection() -> Tuple[MongoClient, "Database", "Collection", "Collection"]:
+    """Return a Mongo client and the core collections (tasks, projects)."""
     mongodb_uri = os.getenv("MONGODB_URI")
     mongodb_db = os.getenv("MONGODB_DB", "fairprice_db")
 
@@ -20,6 +20,5 @@ def get_mongodb_connection() -> Tuple[MongoClient, "Database", "Collection", "Co
 
     tasks = db["tasks"]
     projects = db["projects"]
-    index = db["team_reports_index"]
 
-    return client, db, tasks, projects, index
+    return client, db, tasks, projects
