@@ -17,8 +17,24 @@ function groupByStatus(tasks: Task[]): BoardState {
 export function useTaskBoard(currentUserId: string) {
   const [board, setBoard] = useState<BoardState>({ to_do: [], in_progress: [], done: [], blocked: [] });
   const [query, setQuery] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [projectFilter, setProjectFilter] = useState<string>(() => {
+    // Load from localStorage on initialization
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('taskboard-project-filter') || "all";
+    }
+    return "all";
+  });
 
   const { user } = useAuth();
+  
+  // Save project filter to localStorage when it changes
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('taskboard-project-filter', projectFilter);
+    }
+  }, [projectFilter]);
+  
   useEffect(() => {
     let ignore = false;
     console.log(user);
@@ -96,22 +112,102 @@ export function useTaskBoard(currentUserId: string) {
     };
   }, [currentUserId]);
 
+  // Function to sort tasks by priority and due date
+  const sortTasksByPriority = (tasks: Task[]): Task[] => {
+    return [...tasks].sort((a, b) => {
+      // First sort by priority (higher number = higher priority)
+      const priorityA = typeof a.priority === 'number' ? a.priority : 
+                       typeof a.priority === 'string' ? parseInt(a.priority) || 0 : 0;
+      const priorityB = typeof b.priority === 'number' ? b.priority : 
+                       typeof b.priority === 'string' ? parseInt(b.priority) || 0 : 0;
+      
+      if (priorityA !== priorityB) {
+        return priorityB - priorityA; // Higher priority first
+      }
+      
+      // If same priority, sort by due date (earlier dates first)
+      if (a.due_date && b.due_date) {
+        const dateA = new Date(a.due_date.split('-').reverse().join('-'));
+        const dateB = new Date(b.due_date.split('-').reverse().join('-'));
+        return dateA.getTime() - dateB.getTime();
+      }
+      
+      // If one has due date and other doesn't, prioritize the one with due date
+      if (a.due_date && !b.due_date) return -1;
+      if (!a.due_date && b.due_date) return 1;
+      
+      return 0;
+    });
+  };
+
   const filtered = useMemo<BoardState>(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return board;
-    const match = (t: Task) =>
-      t.title.toLowerCase().includes(q) ||
-      (t.description ?? "").toLowerCase().includes(q) ||
-      (t.tags ?? "").toLowerCase().includes(q) ||
-      (t.project ?? "").toLowerCase().includes(q) ||
-      (t.assigned_users ?? []).join(",").toLowerCase().includes(q);
+    const priority = priorityFilter;
+    const project = projectFilter;
+    
+    let filteredBoard = board;
+    
+    if (q) {
+      const match = (t: Task) =>
+        t.title.toLowerCase().includes(q) ||
+        (t.description ?? "").toLowerCase().includes(q) ||
+        (t.tags ?? "").toLowerCase().includes(q) ||
+        (t.project ?? "").toLowerCase().includes(q) ||
+        (t.assigned_users ?? []).join(",").toLowerCase().includes(q);
+      
+      filteredBoard = {
+        to_do: board.to_do.filter(match),
+        in_progress: board.in_progress.filter(match),
+        done: board.done.filter(match),
+        blocked: board.blocked.filter(match),
+      };
+    }
+    
+    if (priority !== "all") {
+      const priorityMatch = (t: Task) => {
+        const taskPriority = typeof t.priority === 'number' ? t.priority : 
+                           typeof t.priority === 'string' ? parseInt(t.priority) || 0 : 0;
+        
+        switch (priority) {
+          case "high":
+            return taskPriority >= 8;
+          case "medium":
+            return taskPriority >= 4 && taskPriority <= 7;
+          case "low":
+            return taskPriority >= 1 && taskPriority <= 3;
+          default:
+            return true;
+        }
+      };
+      
+      filteredBoard = {
+        to_do: filteredBoard.to_do.filter(priorityMatch),
+        in_progress: filteredBoard.in_progress.filter(priorityMatch),
+        done: filteredBoard.done.filter(priorityMatch),
+        blocked: filteredBoard.blocked.filter(priorityMatch),
+      };
+    }
+    
+    if (project !== "all") {
+      const projectMatch = (t: Task) => {
+        return t.project === project;
+      };
+      
+      filteredBoard = {
+        to_do: filteredBoard.to_do.filter(projectMatch),
+        in_progress: filteredBoard.in_progress.filter(projectMatch),
+        done: filteredBoard.done.filter(projectMatch),
+        blocked: filteredBoard.blocked.filter(projectMatch),
+      };
+    }
+    
     return {
-      to_do: board.to_do.filter(match),
-      in_progress: board.in_progress.filter(match),
-      done: board.done.filter(match),
-      blocked: board.blocked.filter(match),
+      to_do: sortTasksByPriority(filteredBoard.to_do),
+      in_progress: sortTasksByPriority(filteredBoard.in_progress),
+      done: sortTasksByPriority(filteredBoard.done),
+      blocked: sortTasksByPriority(filteredBoard.blocked),
     };
-  }, [query, board]);
+  }, [query, priorityFilter, projectFilter, board]);
 
   function onDragEnd(result: any) {
     const { source, destination } = result;
@@ -152,5 +248,5 @@ export function useTaskBoard(currentUserId: string) {
       .catch((err) => console.error("Error deleting task:", err));
   }
 
-  return { board, filtered, query, setQuery, onDragEnd, onDelete };
+  return { board, filtered, query, setQuery, priorityFilter, setPriorityFilter, projectFilter, setProjectFilter, onDragEnd, onDelete };
 }

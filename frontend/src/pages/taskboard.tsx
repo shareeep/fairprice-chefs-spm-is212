@@ -21,8 +21,12 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn, formatDateDMY } from "@/lib/utils";
-import { getDueState, DueState } from "@/lib/dueUtils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
@@ -44,7 +48,7 @@ export default function TaskBoard() {
   const [USERS, setUsers] = React.useState<any[]>([]);
   const [ALLUSERS, setAllUsers] = React.useState<any[]>([]);
   const [PROJUSERS, setProjUsers] = React.useState<any[]>([]);
-  const [PROJECTS, setProjects] = React.useState<any[]>([]);
+  const [PROJECTS, setProjects] = React.useState<Record<string, string>>({});
   const [selectedOwnerId, setSelectedOwnerId] =
     React.useState<string>(currentUserId);
 
@@ -55,7 +59,7 @@ export default function TaskBoard() {
   const [newPriority, setNewPriority] = useState<number>(1);
   const [newAssignees, setNewAssignees] = useState<string[]>([]);
   const [newTags, setNewTags] = useState("");
-  const [newProject, setNewProject] = useState<any>(PROJECTS[0]);
+  const [newProject, setNewProject] = useState<any>(Object.keys(PROJECTS)[0]);
   const [newDueDate, setNewDueDate] = useState("");
   const [newDueDateISO, setNewDueDateISO] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
@@ -80,24 +84,6 @@ export default function TaskBoard() {
     !editDueDate.trim();
 
   const [openTask, setOpenTask] = useState<Task | null>(null);
-
-  const [openTaskDueState, setOpenTaskDueState] = React.useState<DueState>(
-    () => getDueState(openTask?.due_date)
-  );
-
-  // When modal opens or due date changes, compute state and refresh every minute while open
-  React.useEffect(() => {
-    setOpenTaskDueState(
-      openTask?.status === "done" ? "ok" : getDueState(openTask?.due_date)
-    );
-    if (!openTask) return;
-    const id = setInterval(() => {
-      setOpenTaskDueState(
-        openTask?.status === "done" ? "ok" : getDueState(openTask?.due_date)
-      );
-    }, 60 * 1000);
-    return () => clearInterval(id);
-  }, [openTask?.due_date, openTask?.status, openTask]);
 
   // Use subtasks hook
   const subtasks = useSubtasks({
@@ -131,14 +117,11 @@ export default function TaskBoard() {
       openTask?.taskId
     ) {
       fetch(
-        `http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`
+        `http://localhost:5702/get_task_users/${openTask.taskId}`
       )
         .then((res) => res.json())
-        .then((data) => {
-          console.log("Task members fetched:", data);
-          setProjUsers(data.task_users || []);
-        })
-        .catch((err) => console.error("Error fetching task members:", err));
+        .then((data) => setProjUsers(data))
+        .catch((err) => console.error(err));
     }
   }, [
     subtasks.showAddSubtask,
@@ -150,7 +133,7 @@ export default function TaskBoard() {
   React.useEffect(() => {
     fetch(`http://localhost:5769/projects/by-user/${currentUserId}`)
       .then((res) => res.json())
-      .then((data) => setProjects(data.projects || []))
+      .then((data) => setProjects(data.projects || {}))
       .catch((err) => console.error(err));
   }, [currentUserId]);
 
@@ -170,7 +153,7 @@ export default function TaskBoard() {
     setNewAssignees((prev) => prev.filter((a) => a !== selectedOwnerId));
   }, [selectedOwnerId]);
 
-  const { filtered, query, setQuery, onDragEnd, onDelete } =
+  const { filtered, query, setQuery, priorityFilter, setPriorityFilter, projectFilter, setProjectFilter, onDragEnd, onDelete } =
     useTaskBoard(currentUserId);
 
   const allUserIds = [
@@ -240,7 +223,7 @@ export default function TaskBoard() {
         setNewPriority(1);
         setNewAssignees([]);
         setNewTags("");
-        setNewProject(PROJECTS[0]);
+        setNewProject(Object.keys(PROJECTS)[0]);
         setNewColumn("to_do");
         setNewDueDate("");
         setNewDueDateISO("");
@@ -251,9 +234,9 @@ export default function TaskBoard() {
   }
 
   function openEdit(t: Task) {
-    setEditDraft({ ...t });
-    setEditAssignees([...(t.assigned_users ?? [])]);
-    setEditDueDate(t.due_date ?? "");
+    setEditDraft(t);
+    setEditDueDate(t.due_date || "");
+    setEditAssignees(t.assigned_users || []);
     setShowEdit(true);
   }
 
@@ -293,10 +276,14 @@ export default function TaskBoard() {
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(JSON.stringify(json));
-        setShowEdit(false);
-        setOpenTask(null);
       })
-      .catch((err) => console.error("Failed to update:", err));
+      .catch((err) => console.error("Update failed:", err))
+      .finally(() => {
+        setShowEdit(false);
+        setEditDraft(null);
+        setEditDueDate("");
+        setEditAssignees([]);
+      });
   }
 
   function handleStatusChange(t: Task, status: ColumnKey) {
@@ -379,13 +366,87 @@ export default function TaskBoard() {
                 >
                   ＋
                 </Button>
-                <Button
-                  className="cursor-pointer"
-                  variant="secondary"
-                  size="icon"
-                >
-                  ⋮
-                </Button>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      className="cursor-pointer"
+                      variant="secondary"
+                      size="icon"
+                    >
+                      ⋮
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64" align="end">
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-sm">Filter Tasks</h4>
+                      
+                      {/* Priority Filter */}
+                      <div className="space-y-1">
+                        <div className="text-xs text-muted-foreground mb-2">Priority Filter</div>
+                        <div className="space-y-1">
+                          <button
+                            onClick={() => setPriorityFilter("all")}
+                            className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent ${
+                              priorityFilter === "all" ? "bg-accent" : ""
+                            }`}
+                          >
+                            All Priorities
+                          </button>
+                          <button
+                            onClick={() => setPriorityFilter("high")}
+                            className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent ${
+                              priorityFilter === "high" ? "bg-accent" : ""
+                            }`}
+                          >
+                            High Priority (8-10)
+                          </button>
+                          <button
+                            onClick={() => setPriorityFilter("medium")}
+                            className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent ${
+                              priorityFilter === "medium" ? "bg-accent" : ""
+                            }`}
+                          >
+                            Medium Priority (4-7)
+                          </button>
+                          <button
+                            onClick={() => setPriorityFilter("low")}
+                            className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent ${
+                              priorityFilter === "low" ? "bg-accent" : ""
+                            }`}
+                          >
+                            Low Priority (1-3)
+                          </button>
+                        </div>
+                      </div>
+                      
+                      {/* Project Filter */}
+                      <div className="space-y-1">
+                        <div className="text-xs text-muted-foreground mb-2">Project Filter</div>
+                        <div className="space-y-1">
+                          <button
+                            onClick={() => setProjectFilter("all")}
+                            className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent ${
+                              projectFilter === "all" ? "bg-accent" : ""
+                            }`}
+                          >
+                            All Projects
+                          </button>
+                          {PROJARR.map((project) => (
+                            <button
+                              key={project.project_id}
+                              onClick={() => setProjectFilter(project.project_id)}
+                              className={`w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent ${
+                                projectFilter === project.project_id ? "bg-accent" : ""
+                              }`}
+                            >
+                              {project.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </CardHeader>
@@ -525,17 +586,7 @@ export default function TaskBoard() {
                   )}
                   {openTask?.tags && <div>Tags: {openTask.tags}</div>}
                   {openTask?.due_date && (
-                    <div>
-                      <span className={
-                        openTaskDueState === "overdue"
-                          ? "text-red-600 font-bold"
-                          : openTaskDueState === "soon"
-                          ? "text-amber-700 font-bold"
-                          : "text-black/80"
-                      }>
-                        Due Date: {formatDateDMY(openTask.due_date)}
-                      </span>
-                    </div>
+                    <div>Due Date: {openTask.due_date}</div>
                   )}
                 </div>
               </div>
@@ -989,7 +1040,7 @@ export default function TaskBoard() {
               <div>
                 <Label>Project</Label>
                 <Select
-                  value={editDraft?.project ?? PROJECTS[0]}
+                  value={editDraft?.project ?? Object.keys(PROJECTS)[0]}
                   onValueChange={(v) =>
                     setEditDraft((d) => (d ? { ...d, project: v } : d))
                   }
