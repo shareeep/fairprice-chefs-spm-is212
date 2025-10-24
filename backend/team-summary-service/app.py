@@ -90,7 +90,7 @@ def build_period(period_type: str, ref: datetime) -> Dict[str, str]:
         "periodType": period_type,
         "startDate": to_iso(start),
         "endDate": to_iso(end),
-        "generatedOn": ref.isoformat() + "Z",
+        "generatedOn": ref.astimezone(ZoneInfo("UTC")).isoformat().replace('+00:00', 'Z'),
     }
 
 
