@@ -44,6 +44,16 @@ A microservice for tracking hours spent on projects by team members.
 
 ## Example Request
 
+```bash
+# Create/update timesheet
+curl -X POST http://localhost:5705/api/timesheets \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "project_id": "PRJ-ABC123",
+    "hours": 15.5
+  }'
+```
 
 ## Setup
 
