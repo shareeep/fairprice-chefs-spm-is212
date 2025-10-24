@@ -13,7 +13,8 @@ uri = os.getenv("MONGODB_URI")
 client = MongoClient(uri)
 db = client["fairprice_db"]
 notification_settings = db["notification_settings"]
-
+##For myself: the endpoint to insert doc into notification settings after creating proj is in project_service.py under its 
+##create project endpoint!!
 @app.route("/health")
 def health():
     return jsonify({"status": "healthy", "service": "notification-settings"}), 200

@@ -26,10 +26,6 @@ user_queues_lock = threading.Lock()
 processed_ids = set()
 
 def is_inapp_allowed(project_id: str) -> bool:
-    """
-    Check notification_settings for the project to determine if in-app (toast)
-    comments notifications are allowed. Default allow when no document exists.
-    """
     try:
         if not project_id:
             return False
@@ -139,7 +135,7 @@ def watch_comment_notifications():
                 text = doc.get('text', '')
                 notification_id = doc.get('notificationId', f"NOTIF-{uuid.uuid4().hex[:8].upper()}")
 
-                # Determine project for settings filtering
+
                 project_id = _resolve_project_id_from_task(task_id)
                 if not is_inapp_allowed(project_id):
                     print(f"   🚫 In-app comments disabled for project {project_id}; skipping")
