@@ -98,3 +98,60 @@ export interface ProjectReportResponse {
 
 // Report mode toggle
 export type ReportMode = 'user' | 'project';
+
+export interface TeamReportMeta {
+  team: string;
+  teamSlug: string;
+  periodType: 'weekly' | 'monthly';
+  periodStart: string;
+  periodEnd: string;
+  generatedAt: string;
+  collection: string;
+}
+
+export interface TeamReportUserRef {
+  userId: string;
+  displayName: string;
+}
+
+export interface TeamReportTaskSummary {
+  taskId?: string;
+  title?: string;
+  status?: string;
+  priority?: number | string;
+  dueDate?: string;
+  ownerId?: string | null;
+  ownerName?: string | null;
+  creatorId?: string | null;
+  creatorName?: string | null;
+  assignedUsers?: TeamReportUserRef[];
+}
+
+export interface TeamReportProject {
+  projectId: string;
+  projectName: string;
+  tasks: TeamReportTaskSummary[];
+}
+
+export interface TeamReportMetrics {
+  totalTasks: number;
+  completedTasks: number;
+  completionRate: number;
+  averageCompletedPriority: number | null;
+}
+
+export interface TeamReportPeriod {
+  periodType: 'weekly' | 'monthly';
+  startDate: string;
+  endDate: string;
+  generatedOn: string;
+}
+
+export interface TeamReportSnapshot {
+  team: string;
+  teamSlug: string;
+  periodType: 'weekly' | 'monthly';
+  period: TeamReportPeriod;
+  metrics: TeamReportMetrics;
+  projects: TeamReportProject[];
+}
