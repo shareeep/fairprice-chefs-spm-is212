@@ -170,6 +170,162 @@ services:
     depends_on:
       - users-service
 
+  # Notification Services
+  tasks-email-service:
+    build:
+      context: ./notification/tasks_email
+      dockerfile: Dockerfile
+    container_name: tasks-email-service
+    env_file:
+      - ./.env
+    ports:
+      - "5952:5952"
+    volumes:
+      - ./notification/tasks_email:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5952/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - users-service
+      - tasks-api
+
+  tasks-inapp-service:
+    build:
+      context: ./notification/tasks_inapp
+      dockerfile: Dockerfile
+    container_name: tasks-inapp-service
+    env_file:
+      - ./.env
+    ports:
+      - "5953:5953"
+    volumes:
+      - ./notification/tasks_inapp:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5953/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - users-service
+      - tasks-api
+
+  comments-inapp-service:
+    build:
+      context: ./notification/comments_inapp
+      dockerfile: Dockerfile
+    container_name: comments-inapp-service
+    env_file:
+      - ./.env
+    ports:
+      - "5954:5954"
+    volumes:
+      - ./notification/comments_inapp:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5954/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - users-service
+      - comments-api
+
+  notification-settings-service:
+    build:
+      context: ./notification/notification_settings
+      dockerfile: Dockerfile
+    container_name: notification-settings-service
+    env_file:
+      - ./.env
+    ports:
+      - "5956:5956"
+    volumes:
+      - ./notification/notification_settings:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5956/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  daily-digest-service:
+    build:
+      context: ./notification/daily_digest
+      dockerfile: Dockerfile
+    container_name: daily-digest-service
+    env_file:
+      - ./.env
+    ports:
+      - "5957:5957"
+    volumes:
+      - ./notification/daily_digest:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5957/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - users-service
+      - tasks-api
+
+  notification-center-service:
+    build:
+      context: ./notification/notification_center
+      dockerfile: Dockerfile
+    container_name: notification-center-service
+    env_file:
+      - ./.env
+    ports:
+      - "5958:5958"
+    volumes:
+      - ./notification/notification_center:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5958/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  comments-email-service:
+    build:
+      context: ./notification/comments_email
+      dockerfile: Dockerfile
+    container_name: comments-email-service
+    env_file:
+      - ./.env
+    ports:
+      - "5969:5969"
+    volumes:
+      - ./notification/comments_email:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5969/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - users-service
+      - comments-api
+
 networks:
   default:
     driver: bridge
