@@ -230,8 +230,9 @@ export default function TeamReportsPage() {
         pageIndex++;
       }
 
+      const periodDate = new Date(snapshot.period.endDate).toISOString().split('T')[0];
       const safeTeam = snapshot.team.replace(/[^a-z0-9]+/gi, "-");
-      pdf.save(`${safeTeam}-${snapshot.periodType}-summary.pdf`);
+      pdf.save(`${safeTeam}-${snapshot.periodType}-${periodDate}-summary.pdf`);
     } catch (e) {
       console.error("Failed to export report", e);
     } finally {
