@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { getTeamReport, getTeamReportIndex } from "@/services/teamReportsApi";
+import { getTeamReport, getTeamReportIndex, runTeamReports } from "@/services/teamReportsApi";
 import type {
   TeamReportMeta,
   TeamReportSnapshot,
@@ -66,6 +66,7 @@ export default function TeamReportsPage() {
   const [loadingSnapshot, setLoadingSnapshot] = useState<boolean>(false);
   const [exporting, setExporting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState<"weekly" | "monthly" | null>(null);
 
   const reportRef = useRef<HTMLDivElement>(null);
 
@@ -145,15 +146,90 @@ export default function TeamReportsPage() {
     try {
       setExporting(true);
       const reportElement = reportRef.current;
+
+      // Render the full report panel to an image
       const dataUrl = await toJpeg(reportElement, {
         quality: 0.95,
         backgroundColor: "#ffffff",
+        pixelRatio: 2,
       });
+
+      // Load the image to read its pixel dimensions
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Failed to load image for export"));
+        img.src = dataUrl;
+      });
+
+      const imgWidthPx = img.width;
+      const imgHeightPx = img.height;
+
+      // Prepare a multi-page A4 PDF with margins
       const pdf = new jsPDF("p", "mm", "a4");
-      const imgProps = pdf.getImageProperties(dataUrl);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(dataUrl, "JPEG", 0, 0, pdfWidth, pdfHeight);
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10; // mm
+      const usableWidth = pageWidth - margin * 2;
+      const usableHeight = pageHeight - margin * 2;
+
+      // At the chosen scale, how many image pixels correspond to 1 mm of PDF width
+      const pxPerMm = imgWidthPx / usableWidth;
+
+      // Pixel height per page slice so each slice fits into usableHeight mm
+      const sliceHeightPx = Math.floor(usableHeight * pxPerMm);
+
+      // Slice the tall image into page-sized chunks using an offscreen canvas
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        throw new Error("Canvas context not available");
+      }
+      canvas.width = imgWidthPx;
+
+      let y = 0;
+      let pageIndex = 0;
+
+      while (y < imgHeightPx) {
+        const sliceHeightCurrentPx = Math.min(sliceHeightPx, imgHeightPx - y);
+        if (canvas.height !== sliceHeightCurrentPx) {
+          canvas.height = sliceHeightCurrentPx;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(
+          img,
+          0,
+          y,
+          imgWidthPx,
+          sliceHeightCurrentPx,
+          0,
+          0,
+          imgWidthPx,
+          sliceHeightCurrentPx
+        );
+
+        const sliceDataUrl = canvas.toDataURL("image/jpeg", 0.95);
+
+        if (pageIndex > 0) {
+          pdf.addPage();
+        }
+
+        // Height of this slice in mm at the current scale
+        const sliceHeightMm = sliceHeightCurrentPx / pxPerMm;
+
+        pdf.addImage(
+          sliceDataUrl,
+          "JPEG",
+          margin,
+          margin,
+          usableWidth,
+          sliceHeightMm
+        );
+
+        y += sliceHeightPx;
+        pageIndex++;
+      }
+
       const safeTeam = snapshot.team.replace(/[^a-z0-9]+/gi, "-");
       pdf.save(`${safeTeam}-${snapshot.periodType}-summary.pdf`);
     } catch (e) {
@@ -162,6 +238,30 @@ export default function TeamReportsPage() {
       setExporting(false);
     }
   };
+
+  const handleRun = async (periodType: "weekly" | "monthly") => {
+    try {
+      setRunning(periodType);
+      setError(null);
+      await runTeamReports(periodType);
+      // Refresh index after generation
+      setLoadingIndex(true);
+      const payload = await getTeamReportIndex();
+      setIndex(payload);
+      if (payload.length > 0) {
+        setSelectedCollection(payload[0].collection);
+      } else {
+        setSelectedCollection("");
+      }
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Failed to run report generation";
+      setError(message);
+    } finally {
+      setLoadingIndex(false);
+      setRunning(null);
+    }
+  };
+
 
   return (
     <div className="p-6 space-y-6">
@@ -172,6 +272,35 @@ export default function TeamReportsPage() {
             View automatically generated weekly and monthly summaries for every team.
           </p>
         </div>
+        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+          <Button
+            variant="outline"
+            onClick={() => handleRun("weekly")}
+            disabled={Boolean(running) || loadingIndex}
+            className="w-full md:w-auto"
+          >
+            {running === "weekly" ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Running weekly...
+              </>
+            ) : (
+              <>Run Weekly</>
+            )}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => handleRun("monthly")}
+            disabled={Boolean(running) || loadingIndex}
+            className="w-full md:w-auto"
+          >
+            {running === "monthly" ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Running monthly...
+              </>
+            ) : (
+              <>Run Monthly</>
+            )}
+          </Button>
         <Button
           onClick={handleExport}
           disabled={!snapshot || exporting || loadingSnapshot}
@@ -188,7 +317,7 @@ export default function TeamReportsPage() {
           )}
         </Button>
       </div>
-
+    </div>
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
@@ -375,5 +504,6 @@ export default function TeamReportsPage() {
         </Card>
       </div>
     </div>
+    
   );
 }

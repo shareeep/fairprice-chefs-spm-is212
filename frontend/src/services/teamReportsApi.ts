@@ -49,3 +49,20 @@ export async function getTeamReport(
   }
   return (await response.json()) as TeamReportSnapshot;
 }
+
+
+// Trigger team summary generation for testing (weekly or monthly)
+export async function runTeamReports(periodType: "weekly" | "monthly"): Promise<{ status: string; periodType: string }> {
+  const response = await fetch(`${TEAM_REPORTS_BASE_URL}/team-reports/run`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ periodType }),
+  });
+  if (!response.ok) {
+    const message = await response.text().catch(() => "");
+    throw new Error(
+      `Failed to trigger team reports run (${response.status}): ${message || response.statusText}`
+    );
+  }
+  return (await response.json()) as { status: string; periodType: string };
+}
