@@ -1,6 +1,9 @@
 import os
 from datetime import date, datetime, timedelta
 from typing import Dict, Iterable, List, Optional
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Asia/Singapore")
 
 import requests
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -15,7 +18,7 @@ CORS(app)
 
 client, db, tasks_collection, projects_collection, index_collection = get_mongodb_connection()
 
-scheduler = BackgroundScheduler()
+scheduler = BackgroundScheduler(timezone="Asia/Singapore")
 
 PRIORITY_MAP: Dict[str, float] = {
     "low": 1.0,
@@ -199,10 +202,17 @@ def build_projects(tasks: List[Dict[str, object]], users: Dict[str, Dict[str, st
     result: List[Dict[str, object]] = []
     for project_id, project_tasks in projects.items():
         project_tasks.sort(key=lambda x: (str(x.get("status", "")), str(x.get("title", ""))))
+        # Exclude personal projects from team summaries
+        project_name = project_lookup.get(
+            project_id,
+            project_id.title() if project_id == "unassigned" else project_id,
+        )
+        if str(project_name).strip().lower() == "personal tasks":
+            continue
         result.append(
             {
                 "projectId": project_id,
-                "projectName": project_lookup.get(project_id, project_id.title() if project_id == "unassigned" else project_id),
+                "projectName": project_name,
                 "tasks": project_tasks,
             }
         )
@@ -267,14 +277,34 @@ def generate_reports(period_type: str) -> None:
             team_name = "Unassigned"
         teams.setdefault(team_name, []).append(user)
 
-    now = datetime.utcnow()
+    now = datetime.now(TZ)
     period = build_period(period_type, now)
 
     for team_name, members in teams.items():
         member_ids = [m.get("user_id") or m.get("userId") for m in members if isinstance(m.get("user_id") or m.get("userId"), str)]
         team_tasks = collect_team_tasks(member_ids)
-        metrics = compute_metrics(team_tasks)
-        projects = build_projects(team_tasks, user_lookup)
+
+        # Exclude tasks that belong to the personal project ("Personal Tasks")
+        project_ids = [
+            (t.get("project") or t.get("projectId"))
+            for t in team_tasks
+            if isinstance(t.get("project") or t.get("projectId"), str)
+        ]
+        name_map = project_name_lookup(project_ids)
+
+        def _is_personal_project(pid: str) -> bool:
+            name = str(name_map.get(pid, "") or "").strip().lower()
+            return name == "personal tasks"
+
+        filtered_tasks = []
+        for t in team_tasks:
+            pid = t.get("project") or t.get("projectId")
+            if isinstance(pid, str) and _is_personal_project(pid):
+                continue
+            filtered_tasks.append(t)
+
+        metrics = compute_metrics(filtered_tasks)
+        projects = build_projects(filtered_tasks, user_lookup)
         team_slug = slugify(team_name)
 
         snapshot = {
@@ -342,8 +372,8 @@ def trigger_report_generation() -> object:
     return jsonify({"status": "ok", "periodType": period_type}), 200
 
 
-scheduler.add_job(run_weekly_job, CronTrigger(day_of_week="fri", hour=18, minute=0))
-scheduler.add_job(run_monthly_job, CronTrigger(day="last", hour=18, minute=0))
+scheduler.add_job(run_weekly_job, CronTrigger(day_of_week="fri", hour=18, minute=0, timezone=TZ))
+scheduler.add_job(run_monthly_job, CronTrigger(day="last", hour=18, minute=0, timezone=TZ))
 if not scheduler.running:
     scheduler.start()
 
