@@ -174,10 +174,11 @@ const Navigation = () => {
               variant="ghost"
               size="sm"
               className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+              onClick={() => navigate('/notifications')}
             >
               <Bell className="w-5 h-5" />
               {/* Notification badge */}
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+              <span className="absolute top-1 right-1 w-2 h-2  rounded-full"></span>
             </Button>
 
             {/* Profile Menu */}
@@ -218,10 +219,10 @@ const Navigation = () => {
                     <User className="w-4 h-4 mr-2" />
                     Profile
                   </button>
-                  <button className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                  {user.role === "Manager" && <button className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50" onClick={() => navigate('/notificationsettings')}>
                     <Settings className="w-4 h-4 mr-2" />
-                    Settings
-                  </button>
+                    Notification Settings
+                  </button>}
                   <hr className="my-1 border-slate-200" />
                   <button 
                     onClick={handleSignOut}

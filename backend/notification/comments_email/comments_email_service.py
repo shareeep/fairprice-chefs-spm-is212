@@ -48,9 +48,6 @@ def health_check():
 
 
 def send_email_notification(email, username, subject, html_content, notification_type="task_update"):
-    """
-    Helper function to send email via Flask-Mail (SMTP)
-    """
     try:
         with app.app_context():
             msg = Message(subject=subject, recipients=[email], html=html_content)
@@ -86,9 +83,6 @@ def insert_comment_notification(task_id: str, change_type: str, comment_id: str,
         return None
 
 def is_email_allowed(project_id: str) -> bool:
-    """
-    Check notification_settings for the project to determine if task emails are allowed.
-    """
     try:
         if not project_id:
             return False
@@ -165,7 +159,7 @@ def watch_comments():
                                 <p>Dear {username},</p>
                                 <p>A new comment was added to Task {task_id} by {commenter_username}:</p>
                                 <blockquote style="white-space:pre-wrap;">{text}</blockquote>
-                                <p>Best regards,<br>Fairprice Gang</p>
+                                <p>Best regards,<br>Fairprice Team</p>
                             </body>
                         </html>
                         """
@@ -200,7 +194,7 @@ def watch_comments():
                                 <p>Dear {username},</p>
                                 <p>You were mentioned in a comment on Task {task_id} by {commenter_username}:</p>
                                 <blockquote style="white-space:pre-wrap;">{text}</blockquote>
-                                <p>Best regards,<br>Fairprice Gang</p>
+                                <p>Best regards,<br>Fairprice Team</p>
                             </body>
                         </html>
                         """
