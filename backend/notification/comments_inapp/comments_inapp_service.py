@@ -8,6 +8,7 @@ import os
 import threading
 import json
 import queue
+import uuid
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -136,6 +137,7 @@ def watch_comment_notifications():
                 users_involved = doc.get('users_involved', []) or []
                 created_at = doc.get('created_at')
                 text = doc.get('text', '')
+                notification_id = doc.get('notificationId', f"NOTIF-{uuid.uuid4().hex[:8].upper()}")
 
                 # Determine project for settings filtering
                 project_id = _resolve_project_id_from_task(task_id)
@@ -150,6 +152,7 @@ def watch_comment_notifications():
                     target_user_ids = [u.get('user_id') for u in mentioned_users if isinstance(u, dict) and u.get('user_id')]
 
                 payload = {
+                    'notificationId': notification_id,
                     'type': change_type, 
                     'taskId': task_id,
                     'commenterId': commenter_id,
