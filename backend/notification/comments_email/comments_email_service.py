@@ -67,6 +67,7 @@ def insert_comment_notification(task_id: str, change_type: str, comment_id: str,
     """
     try:
         notification_doc = {
+            "notificationId": f"NOTIF-{uuid.uuid4().hex[:8].upper()}",
             "taskId": task_id,
             "changeType": change_type, 
             "comment_id": comment_id,
@@ -74,7 +75,8 @@ def insert_comment_notification(task_id: str, change_type: str, comment_id: str,
             "mentioned_users": mentioned_users_arr or [],
             "users_involved": users_involved_arr or [],
             "created_at": created_at_iso or datetime.utcnow().isoformat(),
-            "text": comment_text or ""
+            "text": comment_text or "",
+            "isRead": False
         }
         result = notifications.insert_one(notification_doc)
         print(f"✅ Comment notification saved to DB: {result.inserted_id}")
