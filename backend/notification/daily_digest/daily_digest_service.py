@@ -14,7 +14,6 @@ app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
 load_dotenv()
 
-# Configure Flask-Mail (Gmail SMTP)
 app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
 app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT", 587))
 app.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS", "true").lower() == "true"
@@ -153,7 +152,7 @@ def send_digest_email(email, username, overdue, due_today, due_tomorrow, due_thi
                 {generate_task_html(due_tomorrow, "⏰ Due Tomorrow")}
                 {generate_task_html(due_this_week, "📆 Due This Week")}
                 
-                <p>Best regards,<br>Fairprice Gang</p>
+                <p>Best regards,<br>Fairprice Team</p>
             </body>
         </html>
         """
@@ -204,13 +203,12 @@ def scheduler_status():
 def test_daily_digest():
     """Test route to send digest to specific user"""
     try:
-        test_user_id = "293b4d30-b7a9-4344-a0d0-41c0f04ce243"
-        test_email = "mohamedfayaz.email@gmail.com"
-        test_username = "Mohamed Fayaz"
+        test_user_id = "293b4d30-b7a9-4344-a0d0-41c0f04ce243" ##this is user002 on db fyi, tbh test email and username is just for logging purposes, to test u needa change the id to whoever is testing
+        test_email = os.getenv("TEST_EMAIL_RECIPIENT")
+        test_username = "Daily Digest Test User"
         
         print(f"Testing digest for user {test_user_id}")
         
-        # Get user's tasks
         tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{test_user_id}")
         if tasks_response.status_code != 200:
             return jsonify({"error": f"Failed to fetch tasks for user {test_user_id}"}), 500
@@ -218,7 +216,6 @@ def test_daily_digest():
         tasks = tasks_response.json()
         overdue, due_today, due_tomorrow, due_this_week = categorize_tasks(tasks)
         
-        # Send test digest email
         if send_digest_email(test_email, test_username, overdue, due_today, due_tomorrow, due_this_week):
             return jsonify({
                 "status": "success",
@@ -252,7 +249,7 @@ def send_daily_digest():
         error_count = 0
         
         for user in users:
-            user_id = user.get('user_id') or user.get('id')  # Support both field names
+            user_id = user.get('user_id') or user.get('id')  
             email = user.get('email')
             username = user.get('username', 'User')
             
@@ -260,7 +257,6 @@ def send_daily_digest():
                 print(f"⚠️ Skipping user {username} - missing ID or email")
                 continue
             
-            # Get user's tasks
             tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{user_id}")
             if tasks_response.status_code != 200:
                 print(f"⚠️ Failed to fetch tasks for user {user_id}")
@@ -270,7 +266,6 @@ def send_daily_digest():
             tasks = tasks_response.json()
             overdue, due_today, due_tomorrow, due_this_week = categorize_tasks(tasks)
             
-            # Send digest email
             if send_digest_email(email, username, overdue, due_today, due_tomorrow, due_this_week):
                 sent_count += 1
             else:
@@ -290,7 +285,7 @@ def send_daily_digest():
 if __name__ == "__main__":
     print("=" * 60)
     print("Starting Daily Digest Service")
-    print(f"Daily digest scheduled for 1:00 PM ({TIMEZONE})")
+    print(f"Daily digest scheduled for 8am ({TIMEZONE})")
     print(f"Next scheduled run: {scheduler.get_job('daily_digest').next_run_time}")
     print("=" * 60)
     app.run(host="0.0.0.0", port=5957, debug=False, use_reloader=False)
