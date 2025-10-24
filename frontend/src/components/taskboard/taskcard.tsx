@@ -2,8 +2,9 @@
  import * as React from "react";
  import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
  import { Button } from "@/components/ui/button";
- import { formatDateDMY } from "@/lib/utils";
- import { getTaskPriorityColor } from "@/utils/projectUtils";
+import { formatDateDMY } from "@/lib/utils";
+import { getTaskPriorityColor } from "@/utils/projectUtils";
+import { getDueState, dueBadgeClass, DueState } from "@/lib/dueUtils";
 
 export type ColumnKey = "to_do" | "in_progress" | "done" | "blocked";
 
@@ -59,6 +60,9 @@ export default function TaskCard({
   projectMap, // add this
 }: Props & { projectMap?: Record<string, string> }) {
   const [ownerName, setOwnerName] = React.useState<string | null>(null);
+  const [dueState, setDueState] = React.useState<DueState>(() =>
+    task.status === "done" ? "ok" : getDueState(task.due_date)
+  );
 
   React.useEffect(() => {
     if (task.ownerId) {
@@ -67,6 +71,15 @@ export default function TaskCard({
       });
     }
   }, [task.ownerId]);
+
+  // Refresh dueState every 60 seconds so highlighting updates in real time
+  React.useEffect(() => {
+    setDueState(task.status === "done" ? "ok" : getDueState(task.due_date));
+    const id = setInterval(() => {
+      setDueState(task.status === "done" ? "ok" : getDueState(task.due_date));
+    }, 60 * 1000);
+    return () => clearInterval(id);
+  }, [task.due_date, task.status]);
 
   const status = (task.status ?? "to_do") as ColumnKey;
   const meta = STATUS[status];
@@ -133,7 +146,11 @@ export default function TaskCard({
     {projectMap?.[task.project] ?? task.project}
   </span>
 )}
-          {task.due_date && <span className="rounded-md bg-black/[0.06] px-2 py-0.5">Due: {formatDateDMY(task.due_date)}</span>}
+          {task.due_date && (
+            <span className={`rounded-md px-2 py-0.5 ${dueState === "ok" ? "bg-black/[0.06] text-black/60" : dueBadgeClass(dueState)}`}>
+              Due: {formatDateDMY(task.due_date)}
+            </span>
+          )}
         </div>
 
         {/* Delete button */}

@@ -22,6 +22,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn, formatDateDMY } from "@/lib/utils";
+import { getDueState, DueState } from "@/lib/dueUtils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
@@ -79,6 +80,24 @@ export default function TaskBoard() {
     !editDueDate.trim();
 
   const [openTask, setOpenTask] = useState<Task | null>(null);
+
+  const [openTaskDueState, setOpenTaskDueState] = React.useState<DueState>(
+    () => getDueState(openTask?.due_date)
+  );
+
+  // When modal opens or due date changes, compute state and refresh every minute while open
+  React.useEffect(() => {
+    setOpenTaskDueState(
+      openTask?.status === "done" ? "ok" : getDueState(openTask?.due_date)
+    );
+    if (!openTask) return;
+    const id = setInterval(() => {
+      setOpenTaskDueState(
+        openTask?.status === "done" ? "ok" : getDueState(openTask?.due_date)
+      );
+    }, 60 * 1000);
+    return () => clearInterval(id);
+  }, [openTask?.due_date, openTask?.status, openTask]);
 
   // Use subtasks hook
   const subtasks = useSubtasks({
@@ -506,7 +525,17 @@ export default function TaskBoard() {
                   )}
                   {openTask?.tags && <div>Tags: {openTask.tags}</div>}
                   {openTask?.due_date && (
-                    <div>Due Date: {openTask.due_date}</div>
+                    <div>
+                      <span className={
+                        openTaskDueState === "overdue"
+                          ? "text-red-600 font-bold"
+                          : openTaskDueState === "soon"
+                          ? "text-amber-700 font-bold"
+                          : "text-black/80"
+                      }>
+                        Due Date: {formatDateDMY(openTask.due_date)}
+                      </span>
+                    </div>
                   )}
                 </div>
               </div>

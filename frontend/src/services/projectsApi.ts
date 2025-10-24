@@ -58,8 +58,10 @@ export class ProjectsApiService {
     if (!response.ok) {
       // Handle 401 with retry logic (auth token may not be ready yet)
       if (response.status === 401 && retryCount < 3) {
+        // Refresh the session before retrying
+        await supabase.auth.refreshSession();
         // Wait with exponential backoff: 100ms, 200ms, 400ms
-        await new Promise(resolve => setTimeout(resolve, 100 * Math.pow(2, retryCount)));
+        await new Promise(resolve => setTimeout(resolve, 450 * Math.pow(2, retryCount)));
         throw new Error('AUTH_RETRY_NEEDED');
       }
       
