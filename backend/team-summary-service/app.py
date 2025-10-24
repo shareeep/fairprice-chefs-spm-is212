@@ -10,14 +10,22 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from bson import ObjectId
 
 from connection import get_mongodb_connection
 
 app = Flask(__name__)
 CORS(app)
 
-client, db, tasks_collection, projects_collection, index_collection = get_mongodb_connection()
+client, db, tasks_collection, projects_collection = get_mongodb_connection()
 
+# Single collection to store all team summary snapshots
+team_reports_collection = db["team_reports"]
+# Ensure unique constraint per (teamSlug, periodType, period.startDate)
+team_reports_collection.create_index(
+    [("teamSlug", 1), ("periodType", 1), ("period.startDate", 1)],
+    unique=True,
+)
 scheduler = BackgroundScheduler(timezone="Asia/Singapore")
 
 PRIORITY_MAP: Dict[str, float] = {
@@ -222,12 +230,7 @@ def build_projects(tasks: List[Dict[str, object]], users: Dict[str, Dict[str, st
 
 
 def store_snapshot(team: str, team_slug: str, period_type: str, period: Dict[str, str], snapshot: Dict[str, object]) -> None:
-    collection_name = (
-        f"{team_slug}_weekly_{datetime.fromisoformat(period['endDate'].replace('Z', '')).strftime('%d_%m_%y')}"
-        if period_type == "weekly"
-        else f"{team_slug}_{datetime.fromisoformat(period['endDate'].replace('Z', '')).strftime('%m_%Y')}_monthly"
-    )
-
+    # Persist into a single collection (team_reports) with one document per team-period
     snapshot_record = {
         "team": team,
         "teamSlug": team_slug,
@@ -235,31 +238,54 @@ def store_snapshot(team: str, team_slug: str, period_type: str, period: Dict[str
         "periodType": period_type,
         "metrics": snapshot["metrics"],
         "projects": snapshot["projects"],
+        "updatedAt": datetime.now(ZoneInfo("UTC")).isoformat().replace("+00:00", "Z"),
     }
 
-    collection = db[collection_name]
-    collection.delete_many({})
-    collection.insert_one(snapshot_record)
-
-    index_entry = {
-        "team": team,
+    # Composite unique key used for upsert
+    filter_key = {
         "teamSlug": team_slug,
         "periodType": period_type,
-        "periodStart": period["startDate"],
-        "periodEnd": period["endDate"],
-        "generatedAt": period["generatedOn"],
-        "collection": collection_name,
+        "period.startDate": period["startDate"],
     }
 
-    index_collection.update_one(
+    team_reports_collection.update_one(
+        filter_key,
         {
-            "teamSlug": team_slug,
-            "periodType": period_type,
-            "periodStart": period["startDate"],
+            "$set": snapshot_record,
+            "$setOnInsert": {
+                "createdAt": datetime.now(ZoneInfo("UTC")).isoformat().replace("+00:00", "Z")
+            },
         },
-        {"$set": index_entry},
         upsert=True,
     )
+
+    # Optional: clean up legacy per-report collection to reduce clutter
+    if str(os.getenv("TEAM_REPORTS_DROP_LEGACY_COLLECTIONS", "false")).strip().lower() in {"1", "true", "yes"}:
+        try:
+            end_dt = datetime.fromisoformat(period["endDate"].replace("Z", ""))
+            if period_type == "weekly":
+                legacy_collection = f"{team_slug}_weekly_{end_dt.strftime('%d_%m_%y')}"
+            else:
+                legacy_collection = f"{team_slug}_{end_dt.strftime('%m_%Y')}_monthly"
+            if legacy_collection in db.list_collection_names():
+                db.drop_collection(legacy_collection)
+        except Exception:
+            # Ignore cleanup errors to avoid interrupting report generation
+            pass
+    # Optional: clean up legacy per-report collection to reduce clutter
+    # Enable by setting TEAM_REPORTS_DROP_LEGACY_COLLECTIONS=true
+    if str(os.getenv("TEAM_REPORTS_DROP_LEGACY_COLLECTIONS", "false")).strip().lower() in {"1", "true", "yes"}:
+        try:
+            end_dt = datetime.fromisoformat(period["endDate"].replace("Z", ""))
+            if period_type == "weekly":
+                legacy_collection = f"{team_slug}_weekly_{end_dt.strftime('%d_%m_%y')}"
+            else:
+                legacy_collection = f"{team_slug}_{end_dt.strftime('%m_%Y')}_monthly"
+            if legacy_collection in db.list_collection_names():
+                db.drop_collection(legacy_collection)
+        except Exception:
+            # Ignore cleanup errors to avoid interrupting report generation
+            pass
 
 
 def generate_reports(period_type: str) -> None:
@@ -343,22 +369,62 @@ def list_reports() -> object:
     if period_type:
         query["periodType"] = period_type
 
-    docs = list(index_collection.find(query, {"_id": 0}))
-    docs.sort(key=lambda d: d.get("generatedAt", ""), reverse=True)
-    return jsonify(docs), 200
+    # Read directly from the unified collection
+    projection = {
+        "team": 1,
+        "teamSlug": 1,
+        "periodType": 1,
+        "period.startDate": 1,
+        "period.endDate": 1,
+        "period.generatedOn": 1,
+    }
+    docs = list(team_reports_collection.find(query, projection))
+    # Sort by generated timestamp descending
+    docs.sort(key=lambda d: (d.get("period", {}) or {}).get("generatedOn", ""), reverse=True)
+
+    result: List[Dict[str, object]] = []
+    for d in docs:
+        period = d.get("period", {}) or {}
+        result.append(
+            {
+                "team": d.get("team", ""),
+                "teamSlug": d.get("teamSlug", ""),
+                "periodType": d.get("periodType", ""),
+                "periodStart": period.get("startDate", ""),
+                "periodEnd": period.get("endDate", ""),
+                "generatedAt": period.get("generatedOn", ""),
+                # Keep the same field name the frontend expects; now it is the ObjectId string
+                "collection": str(d.get("_id")),
+            }
+        )
+
+    return jsonify(result), 200
 
 
-@app.route("/team-reports/<string:collection>", methods=["GET"])
-def get_report(collection: str) -> object:
-    if not collection:
-        return jsonify({"error": "Collection name is required"}), 400
-    if collection not in db.list_collection_names():
-        return jsonify({"error": "Report not found"}), 404
+@app.route("/team-reports/<string:report_ref>", methods=["GET"])
+def get_report(report_ref: str) -> object:
+    if not report_ref:
+        return jsonify({"error": "Report reference is required"}), 400
 
-    doc = db[collection].find_one({}, {"_id": 0})
-    if not doc:
+    # New model: treat report_ref as the document ObjectId in 'team_reports'
+    try:
+        if len(report_ref) == 24:
+            oid = ObjectId(report_ref)
+            doc = team_reports_collection.find_one({"_id": oid}, {"_id": 0})
+            if doc:
+                return jsonify(doc), 200
+    except Exception:
+        # fall through to legacy handling
+        pass
+
+    # Legacy model: treat report_ref as a dynamic collection name
+    if report_ref in db.list_collection_names():
+        doc = db[report_ref].find_one({}, {"_id": 0})
+        if doc:
+            return jsonify(doc), 200
         return jsonify({"error": "Report is empty"}), 404
-    return jsonify(doc), 200
+
+    return jsonify({"error": "Report not found"}), 404
 
 
 @app.route("/team-reports/run", methods=["POST"])
