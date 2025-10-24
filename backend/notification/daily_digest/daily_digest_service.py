@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import os
 import requests
 import json
+import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -27,21 +28,19 @@ if default_sender:
 
 mail = Mail(app)
 
-USERS_SERVICE_URL = "http://localhost:5710"
-TASKS_SERVICE_URL = "http://localhost:5702"
-
-# Initialize scheduler
-scheduler = BackgroundScheduler()
-scheduler.start()
+USERS_SERVICE_URL = os.getenv("USERS_SERVICE_URL", "http://users-service:5710")
+TASKS_SERVICE_URL = os.getenv("TASKS_SERVICE_URL", "http://tasks-api:5702")
+TIMEZONE = pytz.timezone(os.getenv("TIMEZONE", "Asia/Singapore"))
+scheduler = BackgroundScheduler(timezone=TIMEZONE)
 
 def send_daily_digest_job():
     """Scheduled job to send daily digest"""
-    print(f"🕐 Running scheduled daily digest at {datetime.now()}")
+    print(f"Running scheduled daily digest at {datetime.now(TIMEZONE)}")
+    print(f"Timezone: {TIMEZONE}")
     try:
-        # Get all users
         users_response = requests.get(f"{USERS_SERVICE_URL}/get_users")
         if users_response.status_code != 200:
-            print("❌ Failed to fetch users for scheduled digest")
+            print("Failed to fetch users for scheduled digest")
             return
         
         users = users_response.json()
@@ -49,7 +48,7 @@ def send_daily_digest_job():
         error_count = 0
         
         for user in users:
-            user_id = user.get('id')
+            user_id = user.get('user_id') or user.get('id') 
             email = user.get('email')
             username = user.get('username', 'User')
             
@@ -57,7 +56,6 @@ def send_daily_digest_job():
                 print(f"⚠️ Skipping user {username} - missing ID or email")
                 continue
             
-            # Get user's tasks
             tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{user_id}")
             if tasks_response.status_code != 200:
                 print(f"⚠️ Failed to fetch tasks for user {user_id}")
@@ -67,35 +65,35 @@ def send_daily_digest_job():
             tasks = tasks_response.json()
             overdue, due_today, due_tomorrow, due_this_week = categorize_tasks(tasks)
             
-            # Send digest email
             if send_digest_email(email, username, overdue, due_today, due_tomorrow, due_this_week):
                 sent_count += 1
             else:
                 error_count += 1
         
-        print(f"📊 Scheduled digest completed: {sent_count} sent, {error_count} errors, {len(users)} total users")
+        print(f"Scheduled digest completed: {sent_count} sent, {error_count} errors, {len(users)} total users")
         
     except Exception as e:
         print(f"❌ Error in scheduled daily digest: {str(e)}")
 
-# Schedule daily digest at 8:00 AM every day PLEASE DO NOT LEAVE THE SERVICE RUNNING I CANT HAVE SO MANY EMAILS
 scheduler.add_job(
     func=send_daily_digest_job,
-    trigger=CronTrigger(hour=8, minute=0),
+    trigger=CronTrigger(hour=8, minute=0, timezone=TIMEZONE),
     id='daily_digest',
-    name='Daily Task Digest at 8AM',
+    name='Daily Task Digest at 8:00 AM',
     replace_existing=True
 )
 
+scheduler.start()
+print(f"Scheduler started with timezone: {TIMEZONE}")
+print(f"Next run time: {scheduler.get_job('daily_digest').next_run_time}")
+
 def parse_due_date(due_date_str):
-    """Parse due date string in DD-MM-YYYY format"""
     try:
         return datetime.strptime(due_date_str, "%d-%m-%Y").date()
     except:
         return None
 
 def categorize_tasks(tasks):
-    """Categorize tasks by due date"""
     today = datetime.now().date()
     tomorrow = today + timedelta(days=1)
     week_end = today + timedelta(days=7)
@@ -122,7 +120,6 @@ def categorize_tasks(tasks):
     return overdue, due_today, due_tomorrow, due_this_week
 
 def generate_task_html(tasks, category_name):
-    """Generate HTML for a task category"""
     if not tasks:
         return f"<h3>{category_name}</h3><p>No tasks</p>"
     
@@ -179,6 +176,30 @@ def send_digest_email(email, username, overdue, due_today, due_tomorrow, due_thi
 def health_check():
     return jsonify({"status": "healthy", "service": "daily-digest-service"}), 200
 
+@app.route("/scheduler-status")
+def scheduler_status():
+    """Check scheduler status and next run time"""
+    try:
+        job = scheduler.get_job('daily_digest')
+        if job:
+            return jsonify({
+                "status": "active",
+                "job_name": job.name,
+                "next_run_time": job.next_run_time.isoformat() if job.next_run_time else None,
+                "timezone": str(TIMEZONE),
+                "current_time": datetime.now(TIMEZONE).isoformat()
+            }), 200
+        else:
+            return jsonify({
+                "status": "not_found",
+                "message": "Scheduled job not found"
+            }), 404
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": str(e)
+        }), 500
+
 @app.route("/test-digest")
 def test_daily_digest():
     """Test route to send digest to specific user"""
@@ -187,7 +208,7 @@ def test_daily_digest():
         test_email = "mohamedfayaz.email@gmail.com"
         test_username = "Mohamed Fayaz"
         
-        print(f"🧪 Testing digest for user {test_user_id}")
+        print(f"Testing digest for user {test_user_id}")
         
         # Get user's tasks
         tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{test_user_id}")
@@ -231,7 +252,7 @@ def send_daily_digest():
         error_count = 0
         
         for user in users:
-            user_id = user.get('id')
+            user_id = user.get('user_id') or user.get('id')  # Support both field names
             email = user.get('email')
             username = user.get('username', 'User')
             
@@ -267,7 +288,9 @@ def send_daily_digest():
         return jsonify({"error": str(e)}), 500
 
 if __name__ == "__main__":
+    print("=" * 60)
     print("Starting Daily Digest Service")
-    print("🕐 Daily digest scheduled for 8:00 AM every day")
-    print("🧪 Test route available at /test-digest")
-    app.run(host="0.0.0.0", port=5957, debug=True)
+    print(f"Daily digest scheduled for 1:00 PM ({TIMEZONE})")
+    print(f"Next scheduled run: {scheduler.get_job('daily_digest').next_run_time}")
+    print("=" * 60)
+    app.run(host="0.0.0.0", port=5957, debug=False, use_reloader=False)
