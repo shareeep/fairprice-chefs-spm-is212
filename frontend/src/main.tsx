@@ -12,6 +12,7 @@ import Login from "./pages/login";
 import Projects from "./pages/projects";
 import TaskBoard from "./pages/taskboard";
 import Reports from "./pages/reports";
+import TeamReports from "./pages/teamReports";
 import Timesheet from "./pages/timesheet";
 import Employees from "./pages/employees";
 import Layout from "./components/Layout";
@@ -39,6 +40,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Route path="/reports" element={
                     <ProtectedRoute requiredRoles={['Manager', 'HR']}>
                       <Reports />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/team-reports" element={
+                    <ProtectedRoute requiredRoles={['Manager', 'HR']}>
+                      <TeamReports />
                     </ProtectedRoute>
                   } />
                   <Route path="/employees" element={<Employees />} />
