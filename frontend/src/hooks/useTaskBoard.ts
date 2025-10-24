@@ -25,6 +25,7 @@ export function useTaskBoard(currentUserId: string) {
     }
     return "all";
   });
+  const [tagFilter, setTagFilter] = useState<string[]>([]);
 
   const { user } = useAuth();
   
@@ -34,6 +35,7 @@ export function useTaskBoard(currentUserId: string) {
       localStorage.setItem('taskboard-project-filter', projectFilter);
     }
   }, [projectFilter]);
+  
   
   useEffect(() => {
     let ignore = false;
@@ -144,6 +146,7 @@ export function useTaskBoard(currentUserId: string) {
     const q = query.trim().toLowerCase();
     const priority = priorityFilter;
     const project = projectFilter;
+    const tags = tagFilter;
     
     let filteredBoard = board;
     
@@ -201,13 +204,32 @@ export function useTaskBoard(currentUserId: string) {
       };
     }
     
+    // Apply tag filter
+    if (tags.length > 0) {
+      const tagMatch = (t: Task) => {
+        if (!t.tags) return false;
+        const taskTags = t.tags.split(',').map(tag => tag.trim().toLowerCase());
+        // Check if any of the selected tags match any of the task's tags
+        return tags.some(selectedTag => 
+          taskTags.some(taskTag => taskTag.includes(selectedTag.toLowerCase()))
+        );
+      };
+      
+      filteredBoard = {
+        to_do: filteredBoard.to_do.filter(tagMatch),
+        in_progress: filteredBoard.in_progress.filter(tagMatch),
+        done: filteredBoard.done.filter(tagMatch),
+        blocked: filteredBoard.blocked.filter(tagMatch),
+      };
+    }
+    
     return {
       to_do: sortTasksByPriority(filteredBoard.to_do),
       in_progress: sortTasksByPriority(filteredBoard.in_progress),
       done: sortTasksByPriority(filteredBoard.done),
       blocked: sortTasksByPriority(filteredBoard.blocked),
     };
-  }, [query, priorityFilter, projectFilter, board]);
+  }, [query, priorityFilter, projectFilter, tagFilter, board]);
 
   function onDragEnd(result: any) {
     const { source, destination } = result;
@@ -248,5 +270,5 @@ export function useTaskBoard(currentUserId: string) {
       .catch((err) => console.error("Error deleting task:", err));
   }
 
-  return { board, filtered, query, setQuery, priorityFilter, setPriorityFilter, projectFilter, setProjectFilter, onDragEnd, onDelete };
+  return { board, filtered, query, setQuery, priorityFilter, setPriorityFilter, projectFilter, setProjectFilter, tagFilter, setTagFilter, onDragEnd, onDelete };
 }
