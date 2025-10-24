@@ -58,6 +58,7 @@ class ProjectService:
 
         notification_settings_doc = {
             "project_id": project_id,
+            "name": project_data.name,
             "owner_id": owner_id,
             "allowEmailTask": True,
             "allowInAppTask": True,
