@@ -25,16 +25,28 @@ export function useTaskBoard(currentUserId: string) {
     }
     return "all";
   });
-  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [tagFilter, setTagFilter] = useState<string[]>(() => {
+    // Load from localStorage on initialization
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('taskboard-tag-filter');
+      return saved ? JSON.parse(saved) : [];
+    }
+    return [];
+  });
 
   const { user } = useAuth();
   
-  // Save project filter to localStorage when it changes
   useEffect(() => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('taskboard-project-filter', projectFilter);
     }
   }, [projectFilter]);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('taskboard-tag-filter', JSON.stringify(tagFilter));
+    }
+  }, [tagFilter]);
   
   
   useEffect(() => {
