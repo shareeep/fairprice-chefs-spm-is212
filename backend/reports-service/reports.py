@@ -171,6 +171,36 @@ def _calculate_project_metrics(
     }
 
 
+def _safe_hours(value: Any) -> float:
+    try:
+        if value is None:
+            return 0.0
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _round_hours(value: float) -> float:
+    return round(value, 2)
+
+
+def _resolve_project_name(project_id: str) -> str:
+    if not project_id or projects is None:
+        return project_id
+    try:
+        doc = projects.find_one(
+            {"project_id": project_id},
+            {"_id": 0, "name": 1, "project_name": 1},
+        )
+        if doc:
+            name = doc.get("name") or doc.get("project_name")
+            if name:
+                return str(name)
+    except Exception:
+        pass
+    return project_id
+
+
 @app.route("/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "healthy", "service": "reports-service"}), 200
@@ -301,6 +331,114 @@ def get_project_report(project_id: str):
         return jsonify(result), 200
     except Exception as e:
         print(f"Error generating project report: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/hours/departments", methods=["GET"])
+def list_departments():
+    try:
+        values = timesheets.distinct("department") if timesheets is not None else []
+        departments = sorted({str(value) for value in values if value})
+        return jsonify({"departments": departments}), 200
+    except Exception as e:
+        print(f"Error listing departments: {e}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/hours/project/<project_id>", methods=["GET"])
+def get_project_hours(project_id: str):
+    if not project_id:
+        return jsonify({"error": "Project ID is required"}), 400
+
+    if timesheets is None:
+        return jsonify({"error": "Timesheets collection is not available"}), 500
+
+    try:
+        per_user: Dict[str, float] = {}
+        total = 0.0
+
+        cursor = timesheets.find(
+            {"project_id": project_id},
+            {"_id": 0, "user_id": 1, "hours": 1},
+        )
+
+        for doc in cursor:
+            user_id = str(doc.get("user_id") or "unknown")
+            hours = _safe_hours(doc.get("hours"))
+            per_user[user_id] = per_user.get(user_id, 0.0) + hours
+            total += hours
+
+        contributions = [
+            {"user_id": uid, "hours": _round_hours(value)}
+            for uid, value in sorted(per_user.items(), key=lambda item: item[1], reverse=True)
+        ]
+
+        result = {
+            "project_id": project_id,
+            "project_name": _resolve_project_name(project_id),
+            "total_hours": _round_hours(total),
+            "user_contributions": contributions,
+        }
+        return jsonify(result), 200
+    except Exception as e:
+        print(f"Error generating project hours report: {e}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/hours/department/<department>", methods=["GET"])
+def get_department_hours(department: str):
+    if not department:
+        return jsonify({"error": "Department is required"}), 400
+
+    if timesheets is None:
+        return jsonify({"error": "Timesheets collection is not available"}), 500
+
+    try:
+        per_user: Dict[str, float] = {}
+        per_project: Dict[str, float] = {}
+        total = 0.0
+        matched_department = department
+
+        cursor = timesheets.find(
+            {"department": {"$regex": f"^{department}$", "$options": "i"}},
+            {"_id": 0, "user_id": 1, "project_id": 1, "hours": 1, "department": 1},
+        )
+
+        for doc in cursor:
+            user_id = str(doc.get("user_id") or "unknown")
+            project_id = str(doc.get("project_id") or "unknown")
+            department_value = doc.get("department")
+            if isinstance(department_value, str) and department_value.strip():
+                matched_department = department_value
+
+            hours = _safe_hours(doc.get("hours"))
+            per_user[user_id] = per_user.get(user_id, 0.0) + hours
+            per_project[project_id] = per_project.get(project_id, 0.0) + hours
+            total += hours
+
+        project_breakdown = [
+            {
+                "project_id": pid,
+                "project_name": _resolve_project_name(pid),
+                "hours": _round_hours(value),
+            }
+            for pid, value in sorted(per_project.items(), key=lambda item: item[1], reverse=True)
+        ]
+
+        contributions = [
+            {"user_id": uid, "hours": _round_hours(value)}
+            for uid, value in sorted(per_user.items(), key=lambda item: item[1], reverse=True)
+        ]
+
+        result = {
+            "department": matched_department,
+            "total_hours": _round_hours(total),
+            "project_breakdown": project_breakdown,
+            "user_contributions": contributions,
+        }
+        return jsonify(result), 200
+    except Exception as e:
+        print(f"Error generating department hours report: {e}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 
