@@ -12,79 +12,13 @@ load_dotenv()
 print("Starting notification center service...", flush=True)
 
 app = Flask(__name__)
+CORS(app, resources={r"/*": {"origins": "*"}})
 print("Flask app created", flush=True)
 
-CORS(
-    app,
-    resources={
-        r"/*": {
-            "origins": ["http://localhost:5173", "http://localhost:3000", "*"],
-            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-            "allow_headers": ["Content-Type", "Authorization"],
-        }
-    },
-)
-print("CORS configured", flush=True)
-
-def init_mongodb():
-    print("Initializing MongoDB connection...", flush=True)
-    
-    mongodb_uri = os.getenv("MONGODB_URI")
-    mongodb_db = os.getenv("MONGODB_DB", "fairprice_db")
-    
-    if not mongodb_uri:
-        raise ValueError("MONGODB_URI environment variable is required but not set")
-    
-    print(f"MongoDB database: {mongodb_db}", flush=True)
-    
-    connection_attempts = [
-        {
-            "name": "Standard SRV configuration",
-            "config": {
-                "serverSelectionTimeoutMS": 5000,
-                "connectTimeoutMS": 5000,
-                "socketTimeoutMS": 5000,
-                "maxPoolSize": 10,
-                "retryWrites": True,
-            },
-        },
-        {
-            "name": "Fallback with basic configuration",
-            "config": {
-                "serverSelectionTimeoutMS": 3000,
-                "connectTimeoutMS": 3000,
-                "maxPoolSize": 5,
-            },
-        },
-    ]
-    
-    for attempt in connection_attempts:
-        try:
-            print(f"Trying {attempt['name']}...", flush=True)
-            
-            client = MongoClient(mongodb_uri, **attempt["config"])
-            db = client[mongodb_db]
-            notifications = db["notifications"]
-            
-            client.admin.command("ping")
-            print(f"Successfully connected to MongoDB using {attempt['name']}!", flush=True)
-            
-            return client, db, notifications
-            
-        except Exception as e:
-            print(f"{attempt['name']} failed: {str(e)[:100]}...", flush=True)
-            continue
-    
-    raise ConnectionError("Failed to connect to MongoDB after all attempts")
-
-def get_mongodb_connection():
-    try:
-        return init_mongodb()
-    except Exception as e:
-        print(f"Critical MongoDB connection error: {e}", flush=True)
-        sys.exit(1)
-
-client, db, notifications = get_mongodb_connection()
+uri = os.getenv("MONGODB_URI")
+client = MongoClient(uri)
+db = client["fairprice_db"]
+notifications = db["notifications"]
 
 @app.route("/health", methods=["GET"])
 def health_check():

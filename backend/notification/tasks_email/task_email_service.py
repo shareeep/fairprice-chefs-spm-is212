@@ -22,7 +22,6 @@ users = db["users"]
 notifications = db["notifications"]
 notification_settings=db["notification_settings"]
 
-# Configure Flask-Mail (Gmail SMTP)
 app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
 app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT", 587))
 app.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS", "true").lower() == "true"
@@ -97,7 +96,7 @@ def is_email_allowed(project_id: str) -> bool:
         if not project_id:
             return False
         settings = notification_settings.find_one({"project_id": project_id})
-        # Default allow when no settings document is found (will be tightened later after standardizing)
+        # Default allow when no settings document is found (will b tightened later after standardizing)
         if not settings:
             return True
         return bool(settings.get("allowEmailTask", False))
@@ -198,7 +197,7 @@ def watch_tasks():
                                         <li><strong>Task Creator:</strong> {creator_username}</li>
                                         <li><strong>Assigned Users (Collaborators):</strong> {', '.join(assigned_usernames)}</li>
                                     </ul>
-                                    <p>Best regards,<br>Fairprice Gang</p>
+                                    <p>Best regards,<br>Fairprice Team</p>
                                 </body>
                             </html>
                             """
@@ -290,7 +289,7 @@ def watch_tasks():
                                             <li><strong>Previous Status:</strong> {old_status}</li>
                                             <li><strong>New Status:</strong> {new_status}</li>
                                         </ul>
-                                        <p>Best regards,<br>Fairprice Gang</p>
+                                        <p>Best regards,<br>Fairprice Team</p>
                                     </body>
                                 </html>
                                 """
@@ -379,7 +378,7 @@ def watch_tasks():
                                             <li><strong>Task Creator:</strong> {creator_username}</li>
                                             <li><strong>Assigned Users (Collaborators):</strong> {', '.join(assigned_usernames)}</li>
                                         </ul>
-                                        <p>Best regards,<br>Fairprice Gang</p>
+                                        <p>Best regards,<br>Fairprice Team</p>
                                     </body>
                                 </html>
                                 """
@@ -474,7 +473,7 @@ def watch_tasks():
                                             <li><strong>Task Creator:</strong> {creator_username}</li>
                                             <li><strong>Assigned Users (Collaborators):</strong> {', '.join(assigned_usernames) if assigned_usernames else 'None'}</li>
                                         </ul>
-                                        <p>Best regards,<br>Fairprice Gang</p>
+                                        <p>Best regards,<br>Fairprice Team</p>
                                     </body>
                                 </html>
                                 """
