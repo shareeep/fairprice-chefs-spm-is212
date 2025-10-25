@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, Mail, Bell, MessageSquare, CheckSquare } from 'lucide-react';
 
 type Setting = {
   _id: string;
+  name: string;
   project_id: string;
   status?: string;
   owner_id: string;
@@ -13,17 +18,6 @@ type Setting = {
 };
 
 const SETTINGS_URL = 'http://localhost:5956';
-
-const Toggle: React.FC<{
-  checked?: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-}> = ({ checked, onChange, label }) => (
-  <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-    <input type="checkbox" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
-    <span>{label}</span>
-  </label>
-);
 
 const NotificationSettings: React.FC = () => {
   const { user } = useAuth();
@@ -56,36 +50,130 @@ const NotificationSettings: React.FC = () => {
     }
   };
 
-  if (!user?.id) return <div style={{ padding: 16 }}>Please log in to manage notifications.</div>;
-  if (loading) return <div style={{ padding: 16 }}>Loading settings…</div>;
+  if (!user?.id) {
+    return (
+      <div className="container mx-auto py-16 px-4 flex items-center justify-center min-h-[60vh]">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle>Authentication Required</CardTitle>
+            <CardDescription>Please log in to manage notification settings.</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
 
-  const keys: Array<{ key: keyof Setting; label: string }> = [
-    { key: 'allowEmailTask', label: 'Email: Task Updates' },
-    { key: 'allowInAppTask', label: 'In-App: Task Updates' },
-    { key: 'allowEmailComments', label: 'Email: Comments' },
-    { key: 'allowInAppComments', label: 'In-App: Comments' },
+  if (loading) {
+    return (
+      <div className="container mx-auto py-16 px-4 flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
+          <p className="text-muted-foreground">Loading settings...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const settingConfigs = [
+    { 
+      key: 'allowEmailTask' as keyof Setting, 
+      label: 'Task Updates via Email', 
+      icon: Mail,
+      description: 'Receive email notifications for task activities'
+    },
+    { 
+      key: 'allowInAppTask' as keyof Setting, 
+      label: 'Task Updates (In-App)', 
+      icon: Bell,
+      description: 'Show toast notifications for task activities'
+    },
+    { 
+      key: 'allowEmailComments' as keyof Setting, 
+      label: 'Comments via Email', 
+      icon: MessageSquare,
+      description: 'Receive email notifications for new comments/mentions'
+    },
+    { 
+      key: 'allowInAppComments' as keyof Setting, 
+      label: 'Comments (In-App)', 
+      icon: Bell,
+      description: 'Show toast notifications for new comments/mentions'
+    },
   ];
 
   return (
-    <div style={{ padding: 16, display: 'grid', gap: 16 }}>
-      <h1>Notification Settings</h1>
-      {settings.length === 0 && <div>No settings found.</div>}
-      {settings.map((s) => (
-        <div key={s._id} style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12 }}>
-          <div style={{ fontWeight: 600, marginBottom: 8 }}>Project: {s.project_id}</div>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {keys.map((k) => (
-              <Toggle
-                key={String(k.key)}
-                label={k.label}
-                checked={Boolean(s[k.key])}
-                onChange={(checked) => updateSetting(s.project_id, k.key, checked)}
-              />
-            ))}
-          </div>
-          {saving === s.project_id && <div style={{ marginTop: 8, fontSize: 12 }}>Saving…</div>}
+    <div className="container mx-auto py-8 px-4 max-w-4xl">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2">Notification Settings</h1>
+        <p className="text-muted-foreground">
+          Manage your notification preferences for each project
+        </p>
+      </div>
+
+      {settings.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No Projects Found</h3>
+            <p className="text-muted-foreground">
+              You don't have any projects yet. Settings will appear here once you're assigned to projects.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {settings.map((s) => (
+            <Card key={s._id} className="relative">
+              {saving === s.project_id && (
+                <div className="absolute top-4 right-4">
+                  <Badge variant="secondary" className="flex items-center gap-2">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Saving...
+                  </Badge>
+                </div>
+              )}
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <CheckSquare className="h-5 w-5 text-blue-600" />
+                  <CardTitle>Project: {s.project_id} | {s.name}</CardTitle>
+                </div>
+                <CardDescription>
+                  Configure how you want to receive notifications for this project
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {settingConfigs.map((config) => {
+                    const Icon = config.icon;
+                    return (
+                      <div key={String(config.key)} className="flex items-center justify-between space-x-4 py-2">
+                        <div className="flex items-start space-x-3 flex-1">
+                          <Icon className="h-5 w-5 text-slate-500 mt-0.5" />
+                          <div className="space-y-1">
+                            <Label className="text-sm font-medium leading-none cursor-default">
+                              {config.label}
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                              {config.description}
+                            </p>
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(s[config.key])}
+                          onChange={(e) => updateSetting(s.project_id, config.key, e.target.checked)}
+                          disabled={saving === s.project_id}
+                          className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 };
