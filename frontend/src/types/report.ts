@@ -96,6 +96,29 @@ export interface ProjectReportResponse {
   metrics: ProjectMetrics;
 }
 
+export interface UserHoursContribution {
+  user_id: string;
+  hours: number;
+}
+
+export interface ProjectHoursReport {
+  project_id: string;
+  project_name: string;
+  total_hours: number;
+  user_contributions: UserHoursContribution[];
+}
+
+export interface DepartmentHoursReport {
+  department: string;
+  total_hours: number;
+  project_breakdown: Array<{
+    project_id: string;
+    project_name: string;
+    hours: number;
+  }>;
+  user_contributions: UserHoursContribution[];
+}
+
 // Report mode toggle
 export type ReportMode = 'user' | 'project';
 

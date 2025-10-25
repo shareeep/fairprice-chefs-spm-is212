@@ -15,7 +15,8 @@ import {
   FileText,
   Clock,
   Users,
-  BarChart3
+  BarChart3,
+  PieChart
 } from "lucide-react";
 
 const Navigation = () => {
@@ -70,6 +71,13 @@ const Navigation = () => {
       path: "/reports",
       icon: FileText,
       description: "Task performance reports",
+      roles: ["Manager", "HR"]
+    },
+    {
+      name: "Hours Reports",
+      path: "/hours-reports",
+      icon: PieChart,
+      description: "Project and department hours",
       roles: ["Manager", "HR"]
     },
     {
