@@ -272,20 +272,6 @@ def store_snapshot(team: str, team_slug: str, period_type: str, period: Dict[str
         except Exception:
             # Ignore cleanup errors to avoid interrupting report generation
             pass
-    # Optional: clean up legacy per-report collection to reduce clutter
-    # Enable by setting TEAM_REPORTS_DROP_LEGACY_COLLECTIONS=true
-    if str(os.getenv("TEAM_REPORTS_DROP_LEGACY_COLLECTIONS", "false")).strip().lower() in {"1", "true", "yes"}:
-        try:
-            end_dt = datetime.fromisoformat(period["endDate"].replace("Z", ""))
-            if period_type == "weekly":
-                legacy_collection = f"{team_slug}_weekly_{end_dt.strftime('%d_%m_%y')}"
-            else:
-                legacy_collection = f"{team_slug}_{end_dt.strftime('%m_%Y')}_monthly"
-            if legacy_collection in db.list_collection_names():
-                db.drop_collection(legacy_collection)
-        except Exception:
-            # Ignore cleanup errors to avoid interrupting report generation
-            pass
 
 
 def generate_reports(period_type: str) -> None:
