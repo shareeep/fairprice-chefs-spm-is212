@@ -14,6 +14,8 @@ import type { Project } from '@/types/project'
 import type { DepartmentHoursReport, ProjectHoursReport } from '@/types/report'
 import { toJpeg } from 'html-to-image'
 import jsPDF from 'jspdf'
+import { useUserMap } from '@/hooks/useUsers'
+import { formatReportDate } from '@/utils/reportUtils'
 
 const formatHours = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return '0.00'
@@ -65,8 +67,13 @@ export default function HoursReportsPage() {
 
   const projectOptions = useMemo(() => {
     return projects
+      .filter(p => p.type !== 'personal')
       .map(project => ({ value: project.project_id, label: project.name || project.project_id }))
       .sort((a, b) => a.label.localeCompare(b.label))
+  }, [projects])
+
+  const personalProjectIds = useMemo(() => {
+    return new Set(projects.filter(p => p.type === 'personal').map(p => p.project_id))
   }, [projects])
 
   const departmentOptions = useMemo(() => {
@@ -74,6 +81,8 @@ export default function HoursReportsPage() {
   }, [departments])
 
   const activeReport = mode === 'project' ? projectReport : departmentReport
+  const userIds = useMemo(() => (activeReport?.user_contributions || []).map(u => u.user_id), [activeReport])
+  const userMap = useUserMap(userIds)
 
   const handleModeChange = (nextMode: ReportMode) => {
     if (mode === nextMode) return
@@ -142,9 +151,16 @@ export default function HoursReportsPage() {
         imgWidth = (imgProps.width * imgHeight) / imgProps.height
       }
       pdf.addImage(dataUrl, 'JPEG', margin, margin, imgWidth, imgHeight)
+      const now = new Date()
+      const yyyy = now.getFullYear()
+      const mm = String(now.getMonth() + 1).padStart(2, '0')
+      const dd = String(now.getDate()).padStart(2, '0')
+      const hh = String(now.getHours()).padStart(2, '0')
+      const mn = String(now.getMinutes()).padStart(2, '0')
+      const stamp = `${yyyy}${mm}${dd}-${hh}${mn}`
       const filename = mode === 'project'
-        ? `project-hours-${projectReport?.project_id || 'report'}.pdf`
-        : `department-hours-${departmentReport?.department || 'report'}.pdf`
+        ? `project-hours-${projectReport?.project_id || 'report'}-${stamp}.pdf`
+        : `department-hours-${departmentReport?.department || 'report'}-${stamp}.pdf`
       pdf.save(filename)
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to export report'
@@ -284,6 +300,7 @@ export default function HoursReportsPage() {
                       ? 'Total logged hours across all members in this project.'
                       : 'Total logged hours for this department with project and user breakdowns.'}
                   </p>
+                  <p className="text-xs text-slate-400">Exported: {formatReportDate(new Date())}</p>
                 </div>
                 <Badge variant="secondary" className="text-base font-medium">
                   Total Hours: {formatHours(activeReport.total_hours)}
@@ -304,7 +321,9 @@ export default function HoursReportsPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
-                        {departmentReport.project_breakdown.map(item => (
+                        {departmentReport.project_breakdown
+                          .filter(item => !personalProjectIds.has(item.project_id))
+                          .map(item => (
                           <tr key={item.project_id}>
                             <td className="py-2 pr-4">{item.project_name || item.project_id}</td>
                             <td className="py-2 pr-4 font-medium">{formatHours(item.hours)}</td>
@@ -332,7 +351,7 @@ export default function HoursReportsPage() {
                       <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
                         {activeReport.user_contributions.map((item) => (
                           <tr key={item.user_id}>
-                            <td className="py-2 pr-4">{item.user_id}</td>
+                            <td className="py-2 pr-4">{userMap[item.user_id]?.username || item.user_id}</td>
                             <td className="py-2 pr-4 font-medium">{formatHours(item.hours)}</td>
                           </tr>
                         ))}
