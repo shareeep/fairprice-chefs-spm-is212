@@ -40,7 +40,7 @@ export const API_ROUTES = {
     upsert: '/api/timesheets',
     listAll: '/api/timesheets/all',
   },
-  
+
   // Health checks
   health: {
     auth: '/health', // Will go to auth service via proxy
@@ -65,9 +65,9 @@ export const getServiceUrl = (service: 'auth' | 'projects' | 'tasks' | 'timeshee
     auth: import.meta.env.VITE_AUTH_SERVICE_URL || 'http://localhost:5001',
     projects: import.meta.env.VITE_PROJECTS_SERVICE_URL || 'http://localhost:5000',
     tasks: import.meta.env.VITE_TASKS_SERVICE_URL || 'http://localhost:5702',
-    timesheets: import.meta.env.VITE_TIMESHEETS_SERVICE_URL || 'http://localhost:5705'
+    timesheets: import.meta.env.VITE_TIMESHEETS_SERVICE_URL || 'http://localhost:5705',
   }
-  
+
   return serviceUrls[service]
 }
 
