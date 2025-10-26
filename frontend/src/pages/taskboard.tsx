@@ -90,6 +90,8 @@ export default function TaskBoard() {
   const [priorityFilterOpen, setPriorityFilterOpen] = useState(false);
   const [projectFilterOpen, setProjectFilterOpen] = useState(false);
   const [tagFilterOpen, setTagFilterOpen] = useState(false);
+  const [teamFilterOpen, setTeamFilterOpen] = useState(false);
+  const [departmentFilterOpen, setDepartmentFilterOpen] = useState(false);
 
   // Use subtasks hook
   const subtasks = useSubtasks({
@@ -162,19 +164,39 @@ export default function TaskBoard() {
   const { board, filtered, query, setQuery, priorityFilter, setPriorityFilter, projectFilter, setProjectFilter, tagFilter, setTagFilter, onDragEnd, onDelete } =
     useTaskBoard(currentUserId);
 
-  const allUserIds = [
+  // Collect all user IDs from the original board (not the filtered view)
+  const boardUserIds = [
     ...new Set(
-      Object.values(filtered)
+      Object.values(board)
         .flat()
-        .flatMap((t: Task) => [
-          t.creatorId,
-          t.ownerId,
-          ...(t.assigned_users ?? []),
-        ])
+        .flatMap((t: Task) => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
         .filter(Boolean) as string[]
     ),
   ];
-  const userMap = useUserMap(allUserIds);
+  const userMap = useUserMap(boardUserIds);
+
+  // Team & Department filter state (single-select, 'all' option)
+  const [teamFilter, setTeamFilter] = React.useState<string>("all");
+  const [departmentFilter, setDepartmentFilter] = React.useState<string>("all");
+
+  // Compute available teams & departments from users on the current board
+  const teams = React.useMemo(() => {
+    const set = new Set<string>();
+    boardUserIds.forEach((id) => {
+      const t = (userMap[id] as any)?.team;
+      if (t && typeof t === "string") set.add(t.trim());
+    });
+    return Array.from(set).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  }, [boardUserIds.join(","), userMap]);
+
+  const departments = React.useMemo(() => {
+    const set = new Set<string>();
+    boardUserIds.forEach((id) => {
+      const d = userMap[id]?.department;
+      if (d && typeof d === "string") set.add(d.trim());
+    });
+    return Array.from(set).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  }, [boardUserIds.join(","), userMap]);
 
   async function createTask() {
     if (isCreateDisabled) return;
@@ -356,7 +378,49 @@ export default function TaskBoard() {
     setPriorityFilter("all");
     setProjectFilter("all");
     setTagFilter([]);
+    setTeamFilter("all");
+    setDepartmentFilter("all");
   };
+
+  // Apply team & department filters on top of the existing `filtered` board
+  const finalFiltered = React.useMemo(() => {
+    if (teamFilter === "all" && departmentFilter === "all") return filtered;
+
+    const matchTask = (t: Task) => {
+      const related = [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])].filter(Boolean) as string[];
+
+      if (teamFilter !== "all") {
+        const teamMatch = related.some((id) => {
+          const userTeam = (userMap[id] as any)?.team;
+          return (
+            typeof userTeam === "string" &&
+            userTeam.trim().toLowerCase() === teamFilter.trim().toLowerCase()
+          );
+        });
+        if (!teamMatch) return false;
+      }
+
+      if (departmentFilter !== "all") {
+        const deptMatch = related.some((id) => {
+          const userDept = userMap[id]?.department;
+          return (
+            typeof userDept === "string" &&
+            userDept.trim().toLowerCase() === departmentFilter.trim().toLowerCase()
+          );
+        });
+        if (!deptMatch) return false;
+      }
+
+      return true;
+    };
+
+    return {
+      to_do: filtered.to_do.filter(matchTask),
+      in_progress: filtered.in_progress.filter(matchTask),
+      done: filtered.done.filter(matchTask),
+      blocked: filtered.blocked.filter(matchTask),
+    };
+  }, [filtered, teamFilter, departmentFilter, userMap]);
 
   return (
     <div className="min-h-dvh">
@@ -527,6 +591,95 @@ export default function TaskBoard() {
                         )}
                       </div>
                       
+                      {/* Team Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setTeamFilterOpen(!teamFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Team Filter</span>
+                          {teamFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+
+                        {teamFilterOpen && (
+                          <div className="ml-2 space-y-0.5 max-h-32 overflow-y-auto">
+                            <button
+                              onClick={() => setTeamFilter("all")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                teamFilter === "all" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                teamFilter === "all" ? "bg-blue-500" : "bg-gray-300"
+                              }`} />
+                              All Teams
+                            </button>
+                            {teams.map((t) => (
+                              <button
+                                key={t}
+                                onClick={() => setTeamFilter(t)}
+                                className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                  teamFilter === t ? "bg-accent font-medium" : ""
+                                }`}
+                              >
+                                <div className={`w-2 h-2 rounded-full ${
+                                  teamFilter === t ? "bg-purple-500" : "bg-gray-300"
+                                }`} />
+                                <span className="truncate">{t}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Department Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setDepartmentFilterOpen(!departmentFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Department Filter</span>
+                          {departmentFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+
+                        {departmentFilterOpen && (
+                          <div className="ml-2 space-y-0.5 max-h-32 overflow-y-auto">
+                            <button
+                              onClick={() => setDepartmentFilter("all")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                departmentFilter === "all" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                departmentFilter === "all" ? "bg-blue-500" : "bg-gray-300"
+                              }`} />
+                              All Departments
+                            </button>
+                            {departments.map((d) => (
+                              <button
+                                key={d}
+                                onClick={() => setDepartmentFilter(d)}
+                                className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                  departmentFilter === d ? "bg-accent font-medium" : ""
+                                }`}
+                              >
+                                <div className={`w-2 h-2 rounded-full ${
+                                  departmentFilter === d ? "bg-purple-500" : "bg-gray-300"
+                                }`} />
+                                <span className="truncate">{d}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                       {/* Tag Filter - Collapsible */}
                       <div className="space-y-1">
                         <button
@@ -618,8 +771,8 @@ export default function TaskBoard() {
                             : "Blocked"}
                         </div>
 
-                        {filtered[col].length ? (
-                          filtered[col].map((t: Task, idx: number) => (
+                        {finalFiltered[col].length ? (
+                          finalFiltered[col].map((t: Task, idx: number) => (
                             <Draggable
                               draggableId={t.taskId ?? `${t.title}-${idx}`}
                               index={idx}
