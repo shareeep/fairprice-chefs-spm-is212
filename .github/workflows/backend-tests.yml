@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [auth, projects, tasks, users, comments, project_utils_service, reports-service, subtasks, timesheet]
+        service: [auth, projects, tasks, users, comments, project_utils_service, reports-service, subtasks, timesheet, "notification/tasks_email", "notification/tasks_inapp","notification/comments_email","notification/comments_inapp","notification/notification_settings","notification/daily_digest","notification/notification_center" ]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
