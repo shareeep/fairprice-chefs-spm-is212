@@ -26,7 +26,7 @@ chmod +x pre-push-hook.sh
 
 - ✅ Runs frontend tests, linting, and type checks
 - ✅ Runs backend tests and linting for modified services
-- ✅ Runs security checks (Bandit, pip-audit)
+- ✅ Runs secret scanning (gitleaks)
 - ⏱️ Takes ~1-2 minutes
 - 🚫 Blocks push if checks fail
 

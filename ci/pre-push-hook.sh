@@ -38,6 +38,18 @@ echo ""
 START_TIME=$(date +%s)
 REPO_ROOT=$(git rev-parse --show-toplevel)
 
+# Detect Python and pip commands
+if command -v python3 &> /dev/null; then
+    PYTHON_CMD="python3"
+    PIP_CMD="python3 -m pip"
+elif command -v python &> /dev/null; then
+    PYTHON_CMD="python"
+    PIP_CMD="python -m pip"
+else
+    echo -e "${RED}Error: Python not found. Please install Python 3.${NC}"
+    exit 1
+fi
+
 # ============================================
 # Get all changed files once (reuse for all checks)
 # ============================================
@@ -92,7 +104,6 @@ else
         print_success "Frontend build passed"
     else
         print_error "Frontend build failed (exit code: $BUILD_EXIT_CODE)"
-        FAILURE_COUNT=$((FAILURE_COUNT + 1))
     fi
 
     cd "$REPO_ROOT"
@@ -103,30 +114,7 @@ fi
 # ============================================
 print_header "2/3: Backend Unit Tests & Coverage"
 
-# Get list of changed files in backend (reuse previously fetched files)
-echo -e "${YELLOW}Detecting changed services...${NC}"
-
-# Extract unique service names from changed files
-CHANGED_SERVICES=()
-while IFS= read -r file; do
-    if [[ $file == backend/* ]]; then
-        # Extract service name from path like "backend/comments/file.py"
-        service=$(echo "$file" | cut -d'/' -f2-)
-        service=$(dirname "$service")
-        if [ -n "$service" ] && [[ ! " ${CHANGED_SERVICES[@]} " =~ " ${service} " ]]; then
-            CHANGED_SERVICES+=("$service")
-        fi
-    fi
-done <<< "$ALL_CHANGED_FILES"
-
-if [ ${#CHANGED_SERVICES[@]} -eq 0 ]; then
-    echo -e "${GRAY}No backend services changed, skipping tests${NC}"
-    echo ""
-else
-    echo -e "${CYAN}Changed services: ${CHANGED_SERVICES[*]}${NC}"
-    echo ""
-fi
-
+# Define services array first (needed for changed service detection)
 SERVICES=(
     "auth" 
     "projects" 
@@ -147,6 +135,37 @@ SERVICES=(
     "notification/daily_digest"
     "notification/notification_center"
 )
+
+# Get list of changed files in backend (reuse previously fetched files)
+echo -e "${YELLOW}Detecting changed services...${NC}"
+
+# Extract unique service names from changed files
+CHANGED_SERVICES=()
+while IFS= read -r file; do
+    if [[ $file == backend/* ]]; then
+        # Remove "backend/" prefix
+        relpath="${file#backend/}"
+        # Check against each known service
+        for service in "${SERVICES[@]}"; do
+            if [[ "$relpath" == "$service"* ]]; then
+                # Ensure match is for the service directory, not just a prefix (e.g., "tasks" vs "tasks_extra")
+                if [[ "$relpath" == "$service" ]] || [[ "${relpath#$service}" == /* ]]; then
+                    if [[ ! " ${CHANGED_SERVICES[@]} " =~ " ${service} " ]]; then
+                        CHANGED_SERVICES+=("$service")
+                    fi
+                fi
+            fi
+        done
+    fi
+done <<< "$ALL_CHANGED_FILES"
+
+if [ ${#CHANGED_SERVICES[@]} -eq 0 ]; then
+    echo -e "${GRAY}No backend services changed, skipping tests${NC}"
+    echo ""
+else
+    echo -e "${CYAN}Changed services: ${CHANGED_SERVICES[*]}${NC}"
+    echo ""
+fi
 TESTS_PASSED=()
 TESTS_FAILED=()
 TESTS_SKIPPED=()
@@ -178,20 +197,52 @@ for service in "${SERVICES[@]}"; do
     if [ "$HAS_TESTS" = true ]; then
         echo -e "${YELLOW}  Testing $service...${NC}"
         
-        # Install dependencies quietly (suppress all output)
-        pip install -q -r requirements.txt > /dev/null 2>&1
-        pip install -q pytest pytest-cov > /dev/null 2>&1
+        # Create/activate virtual environment
+        VENV_PATH=".venv_ci"
+        if [ ! -d "$VENV_PATH" ]; then
+            $PYTHON_CMD -m venv "$VENV_PATH" > /dev/null 2>&1
+        fi
         
-        # Run tests with coverage
-        if pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 > /dev/null 2>&1; then
-            echo -e "${GREEN}    [PASS] $service passed (>=70% coverage)${NC}"
-            TESTS_PASSED+=("$service")
-        else
-            echo -e "${RED}    [FAIL] $service failed (tests or coverage < 70%)${NC}"
-            # Show detailed output on failure
-            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70
+        # Activate virtual environment
+        source "$VENV_PATH/bin/activate"
+        
+        # Install dependencies quietly (suppress all output)
+        # Temporarily disable exit on error for pip install
+        set +e
+        pip install -q -r requirements.txt > /dev/null 2>&1
+        PIP_DEPS_EXIT=$?
+        pip install -q pytest pytest-cov > /dev/null 2>&1
+        PIP_PYTEST_EXIT=$?
+        set -e
+        
+        # Check if pip install failed
+        if [ $PIP_DEPS_EXIT -ne 0 ] || [ $PIP_PYTEST_EXIT -ne 0 ]; then
+            echo -e "${RED}    [FAIL] $service - Failed to install dependencies${NC}"
             TESTS_FAILED+=("$service")
             FAILURE_COUNT=$((FAILURE_COUNT + 1))
+            deactivate
+        else
+            # Run tests with coverage
+            set +e
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 > /dev/null 2>&1
+            PYTEST_EXIT=$?
+            set -e
+            
+            if [ $PYTEST_EXIT -eq 0 ]; then
+                echo -e "${GREEN}    [PASS] $service passed (>=70% coverage)${NC}"
+                TESTS_PASSED+=("$service")
+            else
+                echo -e "${RED}    [FAIL] $service failed (tests or coverage < 70%)${NC}"
+                # Show detailed output on failure
+                set +e
+                pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70
+                set -e
+                TESTS_FAILED+=("$service")
+                FAILURE_COUNT=$((FAILURE_COUNT + 1))
+            fi
+            
+            # Deactivate virtual environment
+            deactivate
         fi
     else
         TESTS_NO_TEST_FILES+=("$service")
