@@ -146,7 +146,7 @@ def watch_tasks():
                     user_details = {}
                     for user_id in user_ids:
                         try:
-                            response = requests.get(f'http://localhost:5710/get_user/{user_id}')
+                            response = requests.get(f'http://users-service:5710/get_user/{user_id}')
                             if response.status_code == 200:
                                 data = response.json()
                                 user_details[user_id] = {
@@ -235,7 +235,7 @@ def watch_tasks():
                         user_details = {}
                         for user_id in user_ids:
                             try:
-                                response = requests.get(f'http://localhost:5710/get_user/{user_id}')
+                                response = requests.get(f'http://users-service:5710/get_user/{user_id}')
                                 if response.status_code == 200:
                                     data = response.json()
                                     user_details[user_id] = {
@@ -324,7 +324,7 @@ def watch_tasks():
                         user_details = {}
                         for user_id in user_ids:
                             try:
-                                response = requests.get(f'http://localhost:5710/get_user/{user_id}')
+                                response = requests.get(f'http://users-service:5710/get_user/{user_id}')
                                 if response.status_code == 200:
                                     data = response.json()
                                     user_details[user_id] = {
@@ -419,7 +419,7 @@ def watch_tasks():
                         user_details = {}
                         for user_id in user_ids:
                             try:
-                                response = requests.get(f'http://localhost:5710/get_user/{user_id}')
+                                response = requests.get(f'http://users-service:5710/get_user/{user_id}')
                                 if response.status_code == 200:
                                     data = response.json()
                                     user_details[user_id] = {
