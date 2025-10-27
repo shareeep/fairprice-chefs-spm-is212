@@ -196,10 +196,29 @@ foreach ($service in $services) {
         
         # Create/activate virtual environment
         $venvPath = ".venv_ci"
+        $reqHashFile = Join-Path $venvPath ".req_hash"
+        $needsInstall = $false
+        
         if (!(Test-Path $venvPath)) {
+            Write-Host "    → Creating virtual environment..." -ForegroundColor DarkGray
             $ErrorActionPreference = "Continue"
             python -m venv $venvPath *>$null
             $ErrorActionPreference = "Stop"
+            $needsInstall = $true
+        } else {
+            # Check if requirements.txt changed
+            if (Test-Path "requirements.txt") {
+                $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+                if (Test-Path $reqHashFile) {
+                    $savedHash = Get-Content $reqHashFile -Raw
+                    if ($savedHash.Trim() -ne $currentHash) {
+                        $needsInstall = $true
+                        Write-Host "    → Requirements changed, reinstalling..." -ForegroundColor DarkGray
+                    }
+                } else {
+                    $needsInstall = $true
+                }
+            }
         }
         
         # Activate virtual environment
@@ -208,13 +227,34 @@ foreach ($service in $services) {
             & $activateScript
         }
         
-        # Install dependencies quietly (suppress all output and don't treat warnings as errors)
-        $ErrorActionPreference = "Continue"
-        pip install -q -r requirements.txt *>$null
-        $pipDepsExit = $LASTEXITCODE
-        pip install -q pytest pytest-cov *>$null
-        $pipPytestExit = $LASTEXITCODE
-        $ErrorActionPreference = "Stop"
+        # Install dependencies only if needed
+        if ($needsInstall) {
+            Write-Host "    → Installing dependencies..." -ForegroundColor DarkGray
+            $ErrorActionPreference = "Continue"
+            pip install -r requirements.txt 2>&1 | ForEach-Object { 
+                if ($_ -match "Collecting|Downloading|Installing|Successfully installed") {
+                    Write-Host "      $_" -ForegroundColor DarkGray
+                }
+            }
+            $pipDepsExit = $LASTEXITCODE
+            pip install pytest pytest-cov 2>&1 | ForEach-Object { 
+                if ($_ -match "Collecting|Downloading|Installing|Successfully installed") {
+                    Write-Host "      $_" -ForegroundColor DarkGray
+                }
+            }
+            $pipPytestExit = $LASTEXITCODE
+            
+            # Save hash if install succeeded
+            if ($pipDepsExit -eq 0 -and $pipPytestExit -eq 0 -and (Test-Path "requirements.txt")) {
+                $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+                $currentHash | Out-File $reqHashFile -NoNewline
+            }
+            $ErrorActionPreference = "Stop"
+        } else {
+            Write-Host "    → Using cached dependencies" -ForegroundColor DarkGray
+            $pipDepsExit = 0
+            $pipPytestExit = 0
+        }
         
         # Check if pip install failed
         if ($pipDepsExit -ne 0 -or $pipPytestExit -ne 0) {
@@ -223,9 +263,19 @@ foreach ($service in $services) {
             $script:FailureCount++
             deactivate
         } else {
-            # Run tests with coverage
+            # Run tests with coverage and show live output
+            Write-Host "    → Running tests with coverage..." -ForegroundColor DarkGray
             $ErrorActionPreference = "Continue"
-            $output = pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1
+            
+            # Show test output in real-time
+            $output = @()
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1 | ForEach-Object {
+                $output += $_
+                # Show test execution lines in real-time
+                if ($_ -match "^test_|PASSED|FAILED|ERROR|::") {
+                    Write-Host "      $_" -ForegroundColor DarkGray
+                }
+            }
             $pytestExit = $LASTEXITCODE
             $ErrorActionPreference = "Stop"
             
@@ -234,7 +284,7 @@ foreach ($service in $services) {
                 $testsPassed += $service
             } else {
                 Write-Host "    [FAIL] $service failed (tests or coverage < 70%)" -ForegroundColor Red
-                Write-Host $output -ForegroundColor Gray
+                Write-Host ($output -join "`n") -ForegroundColor Gray
                 $testsFailed += $service
                 $script:FailureCount++
             }

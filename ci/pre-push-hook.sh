@@ -199,21 +199,53 @@ for service in "${SERVICES[@]}"; do
         
         # Create/activate virtual environment
         VENV_PATH=".venv_ci"
+        REQ_HASH_FILE="$VENV_PATH/.req_hash"
+        NEEDS_INSTALL=false
+        
         if [ ! -d "$VENV_PATH" ]; then
+            echo -e "${GRAY}    → Creating virtual environment...${NC}"
             $PYTHON_CMD -m venv "$VENV_PATH" > /dev/null 2>&1
+            NEEDS_INSTALL=true
+        else
+            # Check if requirements.txt changed
+            if [ -f "requirements.txt" ]; then
+                CURRENT_HASH=$(md5sum requirements.txt 2>/dev/null | cut -d' ' -f1 || md5 -q requirements.txt 2>/dev/null)
+                if [ -f "$REQ_HASH_FILE" ]; then
+                    SAVED_HASH=$(cat "$REQ_HASH_FILE")
+                    if [ "$SAVED_HASH" != "$CURRENT_HASH" ]; then
+                        NEEDS_INSTALL=true
+                        echo -e "${GRAY}    → Requirements changed, reinstalling...${NC}"
+                    fi
+                else
+                    NEEDS_INSTALL=true
+                fi
+            fi
         fi
         
         # Activate virtual environment
         source "$VENV_PATH/bin/activate"
         
-        # Install dependencies quietly (suppress all output)
-        # Temporarily disable exit on error for pip install
-        set +e
-        pip install -q -r requirements.txt > /dev/null 2>&1
-        PIP_DEPS_EXIT=$?
-        pip install -q pytest pytest-cov > /dev/null 2>&1
-        PIP_PYTEST_EXIT=$?
-        set -e
+        # Install dependencies only if needed
+        if [ "$NEEDS_INSTALL" = true ]; then
+            echo -e "${GRAY}    → Installing dependencies...${NC}"
+            # Temporarily disable exit on error for pip install
+            set +e
+            pip install -r requirements.txt 2>&1 | grep -E "Collecting|Downloading|Installing|Successfully installed" | sed 's/^/      /'
+            PIP_DEPS_EXIT=$?
+            pip install pytest pytest-cov 2>&1 | grep -E "Collecting|Downloading|Installing|Successfully installed" | sed 's/^/      /'
+            PIP_PYTEST_EXIT=$?
+            
+            # Save hash if install succeeded
+            if [ $PIP_DEPS_EXIT -eq 0 ] && [ $PIP_PYTEST_EXIT -eq 0 ] && [ -f "requirements.txt" ]; then
+                CURRENT_HASH=$(md5sum requirements.txt 2>/dev/null | cut -d' ' -f1 || md5 -q requirements.txt 2>/dev/null)
+                echo "$CURRENT_HASH" > "$REQ_HASH_FILE"
+            fi
+            set -e
+        else
+            echo -e "${GRAY}    → Using cached dependencies${NC}"
+            PIP_DEPS_EXIT=0
+            PIP_PYTEST_EXIT=0
+        fi
         
         # Check if pip install failed
         if [ $PIP_DEPS_EXIT -ne 0 ] || [ $PIP_PYTEST_EXIT -ne 0 ]; then
@@ -222,10 +254,15 @@ for service in "${SERVICES[@]}"; do
             FAILURE_COUNT=$((FAILURE_COUNT + 1))
             deactivate
         else
-            # Run tests with coverage
+            # Run tests with coverage and show live output
+            echo -e "${GRAY}    → Running tests with coverage...${NC}"
             set +e
-            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 > /dev/null 2>&1
+            
+            # Show test output in real-time
+            OUTPUT=$(mktemp)
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1 | tee "$OUTPUT" | grep -E "^test_|PASSED|FAILED|ERROR|::" | sed 's/^/      /'
             PYTEST_EXIT=$?
+            
             set -e
             
             if [ $PYTEST_EXIT -eq 0 ]; then
@@ -233,13 +270,13 @@ for service in "${SERVICES[@]}"; do
                 TESTS_PASSED+=("$service")
             else
                 echo -e "${RED}    [FAIL] $service failed (tests or coverage < 70%)${NC}"
-                # Show detailed output on failure
-                set +e
-                pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70
-                set -e
+                # Show full output on failure
+                cat "$OUTPUT"
                 TESTS_FAILED+=("$service")
                 FAILURE_COUNT=$((FAILURE_COUNT + 1))
             fi
+            
+            rm -f "$OUTPUT"
             
             # Deactivate virtual environment
             deactivate
