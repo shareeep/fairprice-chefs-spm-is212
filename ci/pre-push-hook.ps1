@@ -35,11 +35,26 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # ============================================
 # Get all changed files once (reuse for all checks)
 # ============================================
+# Determine the remote branch being pushed to
+$currentBranch = git rev-parse --abbrev-ref HEAD
+$remoteBranch = "origin/$currentBranch"
+
+# Check if remote branch exists, otherwise fall back to origin/main
 $ErrorActionPreference = "Continue"
-$allChangedFiles = git diff --name-only HEAD 2>&1 | Where-Object { $_ -notlike "warning:*" }
+$remoteBranchExists = git rev-parse --verify $remoteBranch 2>&1
+$ErrorActionPreference = "Stop"
+
+if (!$remoteBranchExists -or $remoteBranchExists -like "*fatal*") {
+    $remoteBranch = "origin/main"
+}
+
+# Compare against the remote branch being pushed to
+$ErrorActionPreference = "Continue"
+$allChangedFiles = git diff --name-only "$remoteBranch...HEAD" 2>&1 | Where-Object { $_ -notlike "warning:*" -and $_ -notlike "fatal:*" }
+
+# If that fails or returns nothing, check working directory changes
 if (!$allChangedFiles) {
-    # If no staged changes, check against origin
-    $allChangedFiles = git diff --name-only origin/main...HEAD 2>&1 | Where-Object { $_ -notlike "warning:*" }
+    $allChangedFiles = git diff --name-only HEAD 2>&1 | Where-Object { $_ -notlike "warning:*" }
 }
 $ErrorActionPreference = "Stop"
 
