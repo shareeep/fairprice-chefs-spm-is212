@@ -1,5 +1,53 @@
 # CI Setup for FairPrice SPM
 
+## 🔧 Pre-Push Hook Installation (One-Time Setup)
+
+### **Automatic checks before every push** 🚀
+
+Install the pre-push hook once to automatically run tests and linting before pushing code:
+
+### Windows
+
+```powershell
+cd ci
+.\install-hooks.ps1
+```
+
+### Mac/Linux
+
+```bash
+cd ci
+chmod +x install-hooks.sh
+chmod +x pre-push-hook.sh
+./install-hooks.sh
+```
+
+**What it does:**
+
+- ✅ Runs frontend tests, linting, and type checks
+- ✅ Runs backend tests and linting for modified services
+- ✅ Runs security checks (Bandit, pip-audit)
+- ⏱️ Takes ~1-2 minutes
+- 🚫 Blocks push if checks fail
+
+**To skip checks (emergency only):**
+
+```bash
+git push --no-verify
+```
+
+**To uninstall:**
+
+```bash
+# Mac/Linux
+rm .git/hooks/pre-push
+
+# Windows
+del .git\hooks\pre-push
+```
+
+---
+
 ### ⚙️ Configuration
 
 - **[.ruff.toml](.ruff.toml)** - Python linting configuration (shared across all backend services)
