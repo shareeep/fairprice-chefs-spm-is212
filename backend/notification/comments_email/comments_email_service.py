@@ -137,7 +137,7 @@ def watch_comments():
                 user_details = {}
                 for uid in detail_lookup_ids:
                     try:
-                        response = requests.get(f'http://localhost:5710/get_user/{uid}')
+                        response = requests.get(f'http://users-service:5710/get_user/{uid}')
                         if response.status_code == 200:
                             data = response.json()
                             user_details[uid] = {
@@ -253,6 +253,6 @@ def send_test_email():
         }), 500
 
 
-if __name__ == "__main__":
-    watch_comments()
-    app.run(host="0.0.0.0", port=5969, debug=True)
+if __name__ == "__main__": # pragma: no cover
+    watch_comments() # pragma: no cover
+    app.run(host="0.0.0.0", port=5969, debug=True) # pragma: no cover
