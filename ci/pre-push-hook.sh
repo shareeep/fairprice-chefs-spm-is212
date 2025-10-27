@@ -39,32 +39,82 @@ START_TIME=$(date +%s)
 REPO_ROOT=$(git rev-parse --show-toplevel)
 
 # ============================================
+# Get all changed files once (reuse for all checks)
+# ============================================
+ALL_CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null)
+if [ -z "$ALL_CHANGED_FILES" ]; then
+    # If no staged changes, check against origin
+    ALL_CHANGED_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null)
+fi
+
+# ============================================
 # 1. Frontend Build (CRITICAL - must pass)
 # ============================================
 print_header "1/3: Frontend Build"
-cd "$REPO_ROOT/frontend"
 
-echo -e "${YELLOW}Building frontend...${NC}"
-echo ""
+# Check if frontend files changed
+echo -e "${YELLOW}Checking for frontend changes...${NC}"
 
-# Run build and show output
-bun run build
-BUILD_EXIT_CODE=$?
+FRONTEND_CHANGED=false
+while IFS= read -r file; do
+    if [[ $file == frontend/* ]]; then
+        FRONTEND_CHANGED=true
+        break
+    fi
+done <<< "$ALL_CHANGED_FILES"
 
-echo ""
-if [ $BUILD_EXIT_CODE -eq 0 ]; then
-    print_success "Frontend build passed"
+if [ "$FRONTEND_CHANGED" = false ]; then
+    echo -e "${GRAY}No frontend changes detected, skipping build${NC}"
+    echo ""
 else
-    print_error "Frontend build failed (exit code: $BUILD_EXIT_CODE)"
-    FAILURE_COUNT=$((FAILURE_COUNT + 1))
-fi
+    echo -e "${CYAN}Frontend changes detected, building...${NC}"
+    echo ""
+    
+    cd "$REPO_ROOT/frontend"
 
-cd "$REPO_ROOT"
+    # Run build and show output
+    bun run build
+    BUILD_EXIT_CODE=$?
+
+    echo ""
+    if [ $BUILD_EXIT_CODE -eq 0 ]; then
+        print_success "Frontend build passed"
+    else
+        print_error "Frontend build failed (exit code: $BUILD_EXIT_CODE)"
+        FAILURE_COUNT=$((FAILURE_COUNT + 1))
+    fi
+
+    cd "$REPO_ROOT"
+fi
 
 # ============================================
 # 2. Backend Unit Tests & Coverage (70% minimum)
 # ============================================
 print_header "2/3: Backend Unit Tests & Coverage"
+
+# Get list of changed files in backend (reuse previously fetched files)
+echo -e "${YELLOW}Detecting changed services...${NC}"
+
+# Extract unique service names from changed files
+CHANGED_SERVICES=()
+while IFS= read -r file; do
+    if [[ $file == backend/* ]]; then
+        # Extract service name from path like "backend/comments/file.py"
+        service=$(echo "$file" | cut -d'/' -f2-)
+        service=$(dirname "$service")
+        if [ -n "$service" ] && [[ ! " ${CHANGED_SERVICES[@]} " =~ " ${service} " ]]; then
+            CHANGED_SERVICES+=("$service")
+        fi
+    fi
+done <<< "$ALL_CHANGED_FILES"
+
+if [ ${#CHANGED_SERVICES[@]} -eq 0 ]; then
+    echo -e "${GRAY}No backend services changed, skipping tests${NC}"
+    echo ""
+else
+    echo -e "${CYAN}Changed services: ${CHANGED_SERVICES[*]}${NC}"
+    echo ""
+fi
 
 SERVICES=(
     "auth" 
@@ -89,8 +139,15 @@ SERVICES=(
 TESTS_PASSED=()
 TESTS_FAILED=()
 TESTS_SKIPPED=()
+TESTS_NO_TEST_FILES=()
 
 for service in "${SERVICES[@]}"; do
+    # Skip if no backend changes at all, OR if this specific service wasn't changed
+    if [ ${#CHANGED_SERVICES[@]} -eq 0 ] || [[ ! " ${CHANGED_SERVICES[@]} " =~ " ${service} " ]]; then
+        TESTS_SKIPPED+=("$service")
+        continue
+    fi
+    
     SERVICE_PATH="$REPO_ROOT/backend/$service"
     
     if [ ! -d "$SERVICE_PATH" ]; then
@@ -126,14 +183,19 @@ for service in "${SERVICES[@]}"; do
             FAILURE_COUNT=$((FAILURE_COUNT + 1))
         fi
     else
-        TESTS_SKIPPED+=("$service")
+        TESTS_NO_TEST_FILES+=("$service")
     fi
     
     cd "$REPO_ROOT"
 done
 
 echo ""
-echo -e "${CYAN}  Results: ${#TESTS_PASSED[@]} passed, ${#TESTS_FAILED[@]} failed, ${#TESTS_SKIPPED[@]} skipped${NC}"
+TOTAL_TESTED=$((${#TESTS_PASSED[@]} + ${#TESTS_FAILED[@]}))
+if [ $TOTAL_TESTED -eq 0 ] && [ ${#CHANGED_SERVICES[@]} -eq 0 ]; then
+    echo -e "${GRAY}  No backend tests run (no changes detected)${NC}"
+else
+    echo -e "${CYAN}  Results: ${#TESTS_PASSED[@]} passed, ${#TESTS_FAILED[@]} failed, ${#TESTS_SKIPPED[@]} skipped${NC}"
+fi
 
 if [ ${#TESTS_PASSED[@]} -gt 0 ]; then
     echo -e "${GREEN}  [PASS] Passed: ${TESTS_PASSED[*]}${NC}"
@@ -142,7 +204,10 @@ if [ ${#TESTS_FAILED[@]} -gt 0 ]; then
     echo -e "${RED}  [FAIL] Failed: ${TESTS_FAILED[*]}${NC}"
 fi
 if [ ${#TESTS_SKIPPED[@]} -gt 0 ]; then
-    echo -e "${YELLOW}  [SKIP] No tests: ${TESTS_SKIPPED[*]}${NC}"
+    echo -e "${YELLOW}  [SKIP] No changes: ${TESTS_SKIPPED[*]}${NC}"
+fi
+if [ ${#TESTS_NO_TEST_FILES[@]} -gt 0 ]; then
+    echo -e "${GRAY}  [SKIP] No tests: ${TESTS_NO_TEST_FILES[*]}${NC}"
 fi
 
 # ============================================

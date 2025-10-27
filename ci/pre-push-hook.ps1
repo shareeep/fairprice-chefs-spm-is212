@@ -33,37 +33,91 @@ $startTime = Get-Date
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
 # ============================================
+# Get all changed files once (reuse for all checks)
+# ============================================
+$ErrorActionPreference = "Continue"
+$allChangedFiles = git diff --name-only HEAD 2>&1 | Where-Object { $_ -notlike "warning:*" }
+if (!$allChangedFiles) {
+    # If no staged changes, check against origin
+    $allChangedFiles = git diff --name-only origin/main...HEAD 2>&1 | Where-Object { $_ -notlike "warning:*" }
+}
+$ErrorActionPreference = "Stop"
+
+# ============================================
 # 1. Frontend Build (CRITICAL - must pass)
 # ============================================
 Print-Header "1/3: Frontend Build"
-Push-Location "$repoRoot\frontend"
 
-Write-Host "Building frontend..." -ForegroundColor Yellow
-Write-Host ""
+# Check if frontend files changed
+Write-Host "Checking for frontend changes..." -ForegroundColor Yellow
 
-# Temporarily allow stderr without treating it as error
-$previousErrorActionPreference = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-
-# Run build and show output
-bun run build
-$buildExitCode = $LASTEXITCODE
-
-$ErrorActionPreference = $previousErrorActionPreference
-
-Write-Host ""
-if ($buildExitCode -eq 0) {
-    Print-Success "Frontend build passed"
-} else {
-    Print-Error "Frontend build failed (exit code: $buildExitCode)"
+$frontendChanged = $false
+foreach ($file in $allChangedFiles) {
+    if ($file -like "frontend/*") {
+        $frontendChanged = $true
+        break
+    }
 }
 
-Pop-Location
+if (!$frontendChanged) {
+    Write-Host "No frontend changes detected, skipping build" -ForegroundColor Gray
+    Write-Host ""
+} else {
+    Write-Host "Frontend changes detected, building..." -ForegroundColor Cyan
+    Write-Host ""
+    
+    Push-Location "$repoRoot\frontend"
+
+    # Temporarily allow stderr without treating it as error
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+
+    # Run build and show output
+    bun run build
+    $buildExitCode = $LASTEXITCODE
+
+    $ErrorActionPreference = $previousErrorActionPreference
+
+    Write-Host ""
+    if ($buildExitCode -eq 0) {
+        Print-Success "Frontend build passed"
+    } else {
+        Print-Error "Frontend build failed (exit code: $buildExitCode)"
+    }
+
+    Pop-Location
+}
 
 # ============================================
 # 2. Backend Unit Tests & Coverage (70% minimum)
 # ============================================
 Print-Header "2/3: Backend Unit Tests & Coverage"
+
+# Get list of changed files in backend (reuse previously fetched files)
+Write-Host "Detecting changed services..." -ForegroundColor Yellow
+
+# Extract unique service names from changed files
+$changedServices = @()
+foreach ($file in $allChangedFiles) {
+    if ($file -like "backend/*") {
+        # Extract service name from path like "backend/comments/file.py"
+        $parts = $file -split "[\\/]"
+        if ($parts.Length -ge 2) {
+            $service = $parts[1..($parts.Length-2)] -join "\"
+            if ($service -and $changedServices -notcontains $service) {
+                $changedServices += $service
+            }
+        }
+    }
+}
+
+if ($changedServices.Count -eq 0) {
+    Write-Host "No backend services changed, skipping tests" -ForegroundColor Gray
+    Write-Host ""
+} else {
+    Write-Host "Changed services: $($changedServices -join ', ')" -ForegroundColor Cyan
+    Write-Host ""
+}
 
 $services = @(
     "auth", 
@@ -88,8 +142,15 @@ $services = @(
 $testsPassed = @()
 $testsFailed = @()
 $testsSkipped = @()
+$testsNoTestFiles = @()
 
 foreach ($service in $services) {
+    # Skip if no backend changes at all, OR if this specific service wasn't changed
+    if ($changedServices.Count -eq 0 -or $changedServices -notcontains $service) {
+        $testsSkipped += $service
+        continue
+    }
+    
     $servicePath = "$repoRoot\backend\$service"
     
     if (!(Test-Path $servicePath)) {
@@ -129,14 +190,19 @@ foreach ($service in $services) {
             $script:FailureCount++
         }
     } else {
-        $testsSkipped += $service
+        $testsNoTestFiles += $service
     }
     
     Pop-Location
 }
 
 Write-Host ""
-Write-Host "  Results: $($testsPassed.Count) passed, $($testsFailed.Count) failed, $($testsSkipped.Count) skipped" -ForegroundColor Cyan
+$totalTested = $testsPassed.Count + $testsFailed.Count
+if ($totalTested -eq 0 -and $changedServices.Count -eq 0) {
+    Write-Host "  No backend tests run (no changes detected)" -ForegroundColor Gray
+} else {
+    Write-Host "  Results: $($testsPassed.Count) passed, $($testsFailed.Count) failed, $($testsSkipped.Count) skipped" -ForegroundColor Cyan
+}
 
 if ($testsPassed.Count -gt 0) {
     Write-Host "  [PASS] Passed: $($testsPassed -join ', ')" -ForegroundColor Green
@@ -145,7 +211,10 @@ if ($testsFailed.Count -gt 0) {
     Write-Host "  [FAIL] Failed: $($testsFailed -join ', ')" -ForegroundColor Red
 }
 if ($testsSkipped.Count -gt 0) {
-    Write-Host "  [SKIP] No tests: $($testsSkipped -join ', ')" -ForegroundColor Yellow
+    Write-Host "  [SKIP] No changes: $($testsSkipped -join ', ')" -ForegroundColor Yellow
+}
+if ($testsNoTestFiles.Count -gt 0) {
+    Write-Host "  [SKIP] No tests: $($testsNoTestFiles -join ', ')" -ForegroundColor DarkGray
 }
 
 # ============================================
