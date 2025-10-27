@@ -41,10 +41,21 @@ REPO_ROOT=$(git rev-parse --show-toplevel)
 # ============================================
 # Get all changed files once (reuse for all checks)
 # ============================================
-ALL_CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null)
+# Determine the remote branch being pushed to
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+REMOTE_BRANCH="origin/${CURRENT_BRANCH}"
+
+# Check if remote branch exists, otherwise fall back to origin/main
+if ! git rev-parse --verify "$REMOTE_BRANCH" >/dev/null 2>&1; then
+    REMOTE_BRANCH="origin/main"
+fi
+
+# Compare against the remote branch being pushed to
+ALL_CHANGED_FILES=$(git diff --name-only "${REMOTE_BRANCH}...HEAD" 2>/dev/null)
+
+# If that fails or returns nothing, check working directory changes
 if [ -z "$ALL_CHANGED_FILES" ]; then
-    # If no staged changes, check against origin
-    ALL_CHANGED_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null)
+    ALL_CHANGED_FILES=$(git diff --name-only HEAD 2>/dev/null)
 fi
 
 # ============================================
