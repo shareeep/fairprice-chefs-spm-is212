@@ -21,8 +21,13 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { cn, formatDateDMY } from "@/lib/utils";
-import { getDueState, DueState } from "@/lib/dueUtils";
 import { useTaskBoard, ColumnKey } from "@/hooks/useTaskBoard";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserMap } from "@/hooks/useUsers";
@@ -44,7 +49,7 @@ export default function TaskBoard() {
   const [USERS, setUsers] = React.useState<any[]>([]);
   const [ALLUSERS, setAllUsers] = React.useState<any[]>([]);
   const [PROJUSERS, setProjUsers] = React.useState<any[]>([]);
-  const [PROJECTS, setProjects] = React.useState<any[]>([]);
+  const [PROJECTS, setProjects] = React.useState<Record<string, string>>({});
   const [selectedOwnerId, setSelectedOwnerId] =
     React.useState<string>(currentUserId);
 
@@ -55,7 +60,7 @@ export default function TaskBoard() {
   const [newPriority, setNewPriority] = useState<number>(1);
   const [newAssignees, setNewAssignees] = useState<string[]>([]);
   const [newTags, setNewTags] = useState("");
-  const [newProject, setNewProject] = useState<any>(PROJECTS[0]);
+  const [newProject, setNewProject] = useState<any>(Object.keys(PROJECTS)[0]);
   const [newDueDate, setNewDueDate] = useState("");
   const [newDueDateISO, setNewDueDateISO] = useState("");
   const [newColumn, setNewColumn] = useState<ColumnKey>("to_do");
@@ -80,24 +85,13 @@ export default function TaskBoard() {
     !editDueDate.trim();
 
   const [openTask, setOpenTask] = useState<Task | null>(null);
-
-  const [openTaskDueState, setOpenTaskDueState] = React.useState<DueState>(
-    () => getDueState(openTask?.due_date)
-  );
-
-  // When modal opens or due date changes, compute state and refresh every minute while open
-  React.useEffect(() => {
-    setOpenTaskDueState(
-      openTask?.status === "done" ? "ok" : getDueState(openTask?.due_date)
-    );
-    if (!openTask) return;
-    const id = setInterval(() => {
-      setOpenTaskDueState(
-        openTask?.status === "done" ? "ok" : getDueState(openTask?.due_date)
-      );
-    }, 60 * 1000);
-    return () => clearInterval(id);
-  }, [openTask?.due_date, openTask?.status, openTask]);
+  
+  // Filter UI state
+  const [priorityFilterOpen, setPriorityFilterOpen] = useState(false);
+  const [projectFilterOpen, setProjectFilterOpen] = useState(false);
+  const [tagFilterOpen, setTagFilterOpen] = useState(false);
+  const [teamFilterOpen, setTeamFilterOpen] = useState(false);
+  const [departmentFilterOpen, setDepartmentFilterOpen] = useState(false);
 
   // Use subtasks hook
   const subtasks = useSubtasks({
@@ -131,14 +125,11 @@ export default function TaskBoard() {
       openTask?.taskId
     ) {
       fetch(
-        `http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`
+        `http://localhost:5702/get_task_users/${openTask.taskId}`
       )
         .then((res) => res.json())
-        .then((data) => {
-          console.log("Task members fetched:", data);
-          setProjUsers(data.task_users || []);
-        })
-        .catch((err) => console.error("Error fetching task members:", err));
+        .then((data) => setProjUsers(data))
+        .catch((err) => console.error(err));
     }
   }, [
     subtasks.showAddSubtask,
@@ -150,7 +141,7 @@ export default function TaskBoard() {
   React.useEffect(() => {
     fetch(`http://localhost:5769/projects/by-user/${currentUserId}`)
       .then((res) => res.json())
-      .then((data) => setProjects(data.projects || []))
+      .then((data) => setProjects(data.projects || {}))
       .catch((err) => console.error(err));
   }, [currentUserId]);
 
@@ -170,22 +161,42 @@ export default function TaskBoard() {
     setNewAssignees((prev) => prev.filter((a) => a !== selectedOwnerId));
   }, [selectedOwnerId]);
 
-  const { filtered, query, setQuery, onDragEnd, onDelete } =
+  const { board, filtered, query, setQuery, priorityFilter, setPriorityFilter, projectFilter, setProjectFilter, tagFilter, setTagFilter, onDragEnd, onDelete } =
     useTaskBoard(currentUserId);
 
-  const allUserIds = [
+  // Collect all user IDs from the original board (not the filtered view)
+  const boardUserIds = [
     ...new Set(
-      Object.values(filtered)
+      Object.values(board)
         .flat()
-        .flatMap((t: Task) => [
-          t.creatorId,
-          t.ownerId,
-          ...(t.assigned_users ?? []),
-        ])
+        .flatMap((t: Task) => [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])])
         .filter(Boolean) as string[]
     ),
   ];
-  const userMap = useUserMap(allUserIds);
+  const userMap = useUserMap(boardUserIds);
+
+  // Team & Department filter state (single-select, 'all' option)
+  const [teamFilter, setTeamFilter] = React.useState<string>("all");
+  const [departmentFilter, setDepartmentFilter] = React.useState<string>("all");
+
+  // Compute available teams & departments from users on the current board
+  const teams = React.useMemo(() => {
+    const set = new Set<string>();
+    boardUserIds.forEach((id) => {
+      const t = (userMap[id] as any)?.team;
+      if (t && typeof t === "string") set.add(t.trim());
+    });
+    return Array.from(set).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  }, [boardUserIds.join(","), userMap]);
+
+  const departments = React.useMemo(() => {
+    const set = new Set<string>();
+    boardUserIds.forEach((id) => {
+      const d = userMap[id]?.department;
+      if (d && typeof d === "string") set.add(d.trim());
+    });
+    return Array.from(set).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  }, [boardUserIds.join(","), userMap]);
 
   async function createTask() {
     if (isCreateDisabled) return;
@@ -240,7 +251,7 @@ export default function TaskBoard() {
         setNewPriority(1);
         setNewAssignees([]);
         setNewTags("");
-        setNewProject(PROJECTS[0]);
+        setNewProject(Object.keys(PROJECTS)[0]);
         setNewColumn("to_do");
         setNewDueDate("");
         setNewDueDateISO("");
@@ -251,9 +262,9 @@ export default function TaskBoard() {
   }
 
   function openEdit(t: Task) {
-    setEditDraft({ ...t });
-    setEditAssignees([...(t.assigned_users ?? [])]);
-    setEditDueDate(t.due_date ?? "");
+    setEditDraft(t);
+    setEditDueDate(t.due_date || "");
+    setEditAssignees(t.assigned_users || []);
     setShowEdit(true);
   }
 
@@ -293,10 +304,14 @@ export default function TaskBoard() {
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(JSON.stringify(json));
-        setShowEdit(false);
-        setOpenTask(null);
       })
-      .catch((err) => console.error("Failed to update:", err));
+      .catch((err) => console.error("Update failed:", err))
+      .finally(() => {
+        setShowEdit(false);
+        setEditDraft(null);
+        setEditDueDate("");
+        setEditAssignees([]);
+      });
   }
 
   function handleStatusChange(t: Task, status: ColumnKey) {
@@ -343,6 +358,70 @@ export default function TaskBoard() {
     subtasks.setConfirmDeleteSubtask(null);
   };
 
+  // Get all available tags from ALL tasks (not filtered ones)
+  const allTags = React.useMemo(() => {
+    const tagSet = new Set<string>();
+    // Use the original board data, not filtered data
+    Object.values(board).flat().forEach(task => {
+      if (task.tags) {
+        task.tags.split(',').forEach(tag => {
+          const trimmedTag = tag.trim();
+          if (trimmedTag) tagSet.add(trimmedTag);
+        });
+      }
+    });
+    return Array.from(tagSet).sort();
+  }, [board]);
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    setPriorityFilter("all");
+    setProjectFilter("all");
+    setTagFilter([]);
+    setTeamFilter("all");
+    setDepartmentFilter("all");
+  };
+
+  // Apply team & department filters on top of the existing `filtered` board
+  const finalFiltered = React.useMemo(() => {
+    if (teamFilter === "all" && departmentFilter === "all") return filtered;
+
+    const matchTask = (t: Task) => {
+      const related = [t.creatorId, t.ownerId, ...(t.assigned_users ?? [])].filter(Boolean) as string[];
+
+      if (teamFilter !== "all") {
+        const teamMatch = related.some((id) => {
+          const userTeam = (userMap[id] as any)?.team;
+          return (
+            typeof userTeam === "string" &&
+            userTeam.trim().toLowerCase() === teamFilter.trim().toLowerCase()
+          );
+        });
+        if (!teamMatch) return false;
+      }
+
+      if (departmentFilter !== "all") {
+        const deptMatch = related.some((id) => {
+          const userDept = userMap[id]?.department;
+          return (
+            typeof userDept === "string" &&
+            userDept.trim().toLowerCase() === departmentFilter.trim().toLowerCase()
+          );
+        });
+        if (!deptMatch) return false;
+      }
+
+      return true;
+    };
+
+    return {
+      to_do: filtered.to_do.filter(matchTask),
+      in_progress: filtered.in_progress.filter(matchTask),
+      done: filtered.done.filter(matchTask),
+      blocked: filtered.blocked.filter(matchTask),
+    };
+  }, [filtered, teamFilter, departmentFilter, userMap]);
+
   return (
     <div className="min-h-dvh">
       {/* Page container */}
@@ -379,13 +458,288 @@ export default function TaskBoard() {
                 >
                   ＋
                 </Button>
-                <Button
-                  className="cursor-pointer"
-                  variant="secondary"
-                  size="icon"
-                >
-                  ⋮
-                </Button>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      className="cursor-pointer"
+                      variant="secondary"
+                      size="icon"
+                    >
+                      ⋮
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-72" align="end">
+                    <div className="space-y-2">
+                      {/* Header with Clear All */}
+                      <div className="flex items-center justify-between pb-2 border-b">
+                        <h4 className="font-medium text-sm">Filter Tasks</h4>
+                        <button
+                          onClick={clearAllFilters}
+                          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+                        >
+                          <X className="h-3 w-3" />
+                          Clear All
+                        </button>
+                      </div>
+                      
+                      {/* Priority Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setPriorityFilterOpen(!priorityFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Priority Filter</span>
+                          {priorityFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+                        
+                        {priorityFilterOpen && (
+                          <div className="ml-2 space-y-0.5">
+                            <button
+                              onClick={() => setPriorityFilter("all")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                priorityFilter === "all" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                priorityFilter === "all" ? "bg-blue-500" : "bg-gray-300"
+                              }`} />
+                              All Priorities
+                            </button>
+                            <button
+                              onClick={() => setPriorityFilter("high")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                priorityFilter === "high" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                priorityFilter === "high" ? "bg-red-500" : "bg-gray-300"
+                              }`} />
+                              High (8-10)
+                            </button>
+                            <button
+                              onClick={() => setPriorityFilter("medium")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                priorityFilter === "medium" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                priorityFilter === "medium" ? "bg-yellow-500" : "bg-gray-300"
+                              }`} />
+                              Medium (4-7)
+                            </button>
+                            <button
+                              onClick={() => setPriorityFilter("low")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                priorityFilter === "low" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                priorityFilter === "low" ? "bg-green-500" : "bg-gray-300"
+                              }`} />
+                              Low (1-3)
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Project Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setProjectFilterOpen(!projectFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Project Filter</span>
+                          {projectFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+                        
+                        {projectFilterOpen && (
+                          <div className="ml-2 space-y-0.5 max-h-32 overflow-y-auto">
+                            <button
+                              onClick={() => setProjectFilter("all")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                projectFilter === "all" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                projectFilter === "all" ? "bg-blue-500" : "bg-gray-300"
+                              }`} />
+                              All Projects
+                            </button>
+                            {PROJARR.map((project) => (
+                              <button
+                                key={project.project_id}
+                                onClick={() => setProjectFilter(project.project_id)}
+                                className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                  projectFilter === project.project_id ? "bg-accent font-medium" : ""
+                                }`}
+                              >
+                                <div className={`w-2 h-2 rounded-full ${
+                                  projectFilter === project.project_id ? "bg-purple-500" : "bg-gray-300"
+                                }`} />
+                                <span className="truncate">{project.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Team Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setTeamFilterOpen(!teamFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Team Filter</span>
+                          {teamFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+
+                        {teamFilterOpen && (
+                          <div className="ml-2 space-y-0.5 max-h-32 overflow-y-auto">
+                            <button
+                              onClick={() => setTeamFilter("all")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                teamFilter === "all" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                teamFilter === "all" ? "bg-blue-500" : "bg-gray-300"
+                              }`} />
+                              All Teams
+                            </button>
+                            {teams.map((t) => (
+                              <button
+                                key={t}
+                                onClick={() => setTeamFilter(t)}
+                                className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                  teamFilter === t ? "bg-accent font-medium" : ""
+                                }`}
+                              >
+                                <div className={`w-2 h-2 rounded-full ${
+                                  teamFilter === t ? "bg-purple-500" : "bg-gray-300"
+                                }`} />
+                                <span className="truncate">{t}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Department Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setDepartmentFilterOpen(!departmentFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Department Filter</span>
+                          {departmentFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+
+                        {departmentFilterOpen && (
+                          <div className="ml-2 space-y-0.5 max-h-32 overflow-y-auto">
+                            <button
+                              onClick={() => setDepartmentFilter("all")}
+                              className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                departmentFilter === "all" ? "bg-accent font-medium" : ""
+                              }`}
+                            >
+                              <div className={`w-2 h-2 rounded-full ${
+                                departmentFilter === "all" ? "bg-blue-500" : "bg-gray-300"
+                              }`} />
+                              All Departments
+                            </button>
+                            {departments.map((d) => (
+                              <button
+                                key={d}
+                                onClick={() => setDepartmentFilter(d)}
+                                className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                  departmentFilter === d ? "bg-accent font-medium" : ""
+                                }`}
+                              >
+                                <div className={`w-2 h-2 rounded-full ${
+                                  departmentFilter === d ? "bg-purple-500" : "bg-gray-300"
+                                }`} />
+                                <span className="truncate">{d}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      {/* Tag Filter - Collapsible */}
+                      <div className="space-y-1">
+                        <button
+                          onClick={() => setTagFilterOpen(!tagFilterOpen)}
+                          className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground py-1"
+                        >
+                          <span>Tag Filter</span>
+                          {tagFilterOpen ? (
+                            <ChevronDown className="h-3 w-3" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3" />
+                          )}
+                        </button>
+                        
+                        {tagFilterOpen && (
+                          <div className="ml-2 space-y-0.5 max-h-32 overflow-y-auto">
+                            {allTags.length === 0 ? (
+                              <div className="text-xs text-muted-foreground px-2 py-1">
+                                No tags available
+                              </div>
+                            ) : (
+                              <>
+                                {/* Show selected tags count */}
+                                {tagFilter.length > 0 && (
+                                  <div className="text-xs text-muted-foreground px-2 py-1 border-b">
+                                    {tagFilter.length} tag{tagFilter.length !== 1 ? 's' : ''} selected
+                                  </div>
+                                )}
+                                
+                                {allTags.map((tag) => (
+                                  <button
+                                    key={tag}
+                                    onClick={() => {
+                                      if (tagFilter.includes(tag)) {
+                                        setTagFilter(tagFilter.filter(t => t !== tag));
+                                      } else {
+                                        setTagFilter([...tagFilter, tag]);
+                                      }
+                                    }}
+                                    className={`w-full text-left px-2 py-1 text-xs rounded hover:bg-accent flex items-center gap-2 ${
+                                      tagFilter.includes(tag) ? "bg-accent font-medium" : ""
+                                    }`}
+                                  >
+                                    <div className={`w-2 h-2 rounded-full ${
+                                      tagFilter.includes(tag) ? "bg-orange-500" : "bg-gray-300"
+                                    }`} />
+                                    <span className="truncate">{tag}</span>
+                                    {tagFilter.includes(tag) && (
+                                      <span className="ml-auto text-xs text-orange-600">✓</span>
+                                    )}
+                                  </button>
+                                ))}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </CardHeader>
@@ -417,8 +771,8 @@ export default function TaskBoard() {
                             : "Blocked"}
                         </div>
 
-                        {filtered[col].length ? (
-                          filtered[col].map((t: Task, idx: number) => (
+                        {finalFiltered[col].length ? (
+                          finalFiltered[col].map((t: Task, idx: number) => (
                             <Draggable
                               draggableId={t.taskId ?? `${t.title}-${idx}`}
                               index={idx}
@@ -525,17 +879,7 @@ export default function TaskBoard() {
                   )}
                   {openTask?.tags && <div>Tags: {openTask.tags}</div>}
                   {openTask?.due_date && (
-                    <div>
-                      <span className={
-                        openTaskDueState === "overdue"
-                          ? "text-red-600 font-bold"
-                          : openTaskDueState === "soon"
-                          ? "text-amber-700 font-bold"
-                          : "text-black/80"
-                      }>
-                        Due Date: {formatDateDMY(openTask.due_date)}
-                      </span>
-                    </div>
+                    <div>Due Date: {openTask.due_date}</div>
                   )}
                 </div>
               </div>
@@ -989,7 +1333,7 @@ export default function TaskBoard() {
               <div>
                 <Label>Project</Label>
                 <Select
-                  value={editDraft?.project ?? PROJECTS[0]}
+                  value={editDraft?.project ?? Object.keys(PROJECTS)[0]}
                   onValueChange={(v) =>
                     setEditDraft((d) => (d ? { ...d, project: v } : d))
                   }

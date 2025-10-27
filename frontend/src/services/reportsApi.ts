@@ -2,7 +2,12 @@
 // Dev note: This service calls the reports backend directly on port 5704.
 // If you later add a Vite proxy, you can switch to relative paths.
 
-import type { UserReportResponse, ProjectReportResponse } from "@/types/report";
+import type {
+  UserReportResponse,
+  ProjectReportResponse,
+  ProjectHoursReport,
+  DepartmentHoursReport,
+} from "@/types/report";
 
 const REPORTS_BASE_URL =
   import.meta.env.VITE_REPORTS_SERVICE_URL || "http://localhost:5704";
@@ -67,4 +72,54 @@ export async function getProjectReport(
     );
   }
   return (await res.json()) as ProjectReportResponse;
+}
+
+export async function listReportDepartments(): Promise<string[]> {
+  const url = `${REPORTS_BASE_URL}/hours/departments`;
+  const res = await fetch(url, { method: "GET" });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `Failed to list departments (${res.status}): ${text || res.statusText}`
+    );
+  }
+  const payload = (await res.json()) as { departments?: unknown };
+  if (!payload || !Array.isArray(payload.departments)) {
+    return [];
+  }
+  return payload.departments.map((value) => String(value));
+}
+
+export async function getProjectHoursReport(
+  projectId: string
+): Promise<ProjectHoursReport> {
+  const url = `${REPORTS_BASE_URL}/hours/project/${encodeURIComponent(
+    projectId
+  )}`;
+  const res = await fetch(url, { method: "GET" });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `Failed to fetch project hours (${res.status}): ${text || res.statusText}`
+    );
+  }
+  return (await res.json()) as ProjectHoursReport;
+}
+
+export async function getDepartmentHoursReport(
+  department: string
+): Promise<DepartmentHoursReport> {
+  const url = `${REPORTS_BASE_URL}/hours/department/${encodeURIComponent(
+    department
+  )}`;
+  const res = await fetch(url, { method: "GET" });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `Failed to fetch department hours (${res.status}): ${
+        text || res.statusText
+      }`
+    );
+  }
+  return (await res.json()) as DepartmentHoursReport;
 }

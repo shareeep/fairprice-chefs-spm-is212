@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { Project } from '@/types/project';
-import projectsApi from '@/services/projectsApi';
+import projectsApi, { UpdateProjectData } from '@/services/projectsApi';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface UseProjectsReturn {
@@ -355,18 +355,37 @@ export const useProjects = (): UseProjectsReturn => {
     description: string,
     status: string
   ) => {
-    if (!name.trim()) return;
+    // Build update payload but omit empty or unchanged fields to avoid backend validation errors
+    const updates: Record<string, unknown> = {};
+    const trimmedName = name?.trim();
+    const trimmedDescription = description?.trim();
+    const newStatus = status;
+
+    // Include name only if non-empty and different from current project name
+    if (trimmedName && trimmedName.length > 0 && trimmedName !== selectedProject?.name) {
+      updates.name = trimmedName;
+    }
+
+    // Include description only if non-empty and different from current project description
+    // Important: do NOT send empty string as it will fail Pydantic min_length=1 on backend
+    if (typeof trimmedDescription === 'string' && trimmedDescription.length > 0 && trimmedDescription !== selectedProject?.description) {
+      updates.description = trimmedDescription;
+    }
+
+    // Include status only if it changed
+    if (newStatus && newStatus !== selectedProject?.status) {
+      updates.status = newStatus;
+    }
+
+    // Nothing to update
+    if (Object.keys(updates).length === 0) return;
 
     // Store the currently selected project to preserve it after update
     const currentlySelectedProject = selectedProject;
 
     try {
       // Update project and get the updated project data directly from API
-      const updatedProject = await projectsApi.updateProject(projectId, {
-        name: name.trim(),
-        description: description.trim(),
-        status: status,
-      });
+  const updatedProject = await projectsApi.updateProject(projectId, updates as UpdateProjectData);
 
       console.log('✅ Project updated:', updatedProject.project_id);
 
@@ -374,6 +393,12 @@ export const useProjects = (): UseProjectsReturn => {
       if (currentlySelectedProject && currentlySelectedProject.project_id === projectId) {
         setSelectedProject(updatedProject);
       }
+
+      // Also eagerly update the projects list so UI reflecting list/details updates immediately
+      setProjects(prev => {
+        if (!Array.isArray(prev) || prev.length === 0) return prev;
+        return prev.map(p => (p.project_id === updatedProject.project_id ? { ...p, ...updatedProject } : p));
+      });
 
       // Reload projects list in background to keep the list in sync
       // Don't await this to avoid any potential selection interference

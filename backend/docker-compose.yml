@@ -148,6 +148,26 @@ services:
       retries: 3
       start_period: 40s
 
+  team-summary-service:
+    build:
+      context: ./team-summary-service
+      dockerfile: Dockerfile
+    container_name: team-summary-service
+    env_file:
+      - ./.env
+    ports:
+      - "${TEAM_SUMMARY_SERVICE_PORT:-5712}:5712"
+    volumes:
+      - ./team-summary-service:/app
+      - /app/__pycache__
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5712/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
   timesheet-service:
     build:
       context: ./timesheet

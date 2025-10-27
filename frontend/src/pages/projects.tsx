@@ -57,7 +57,12 @@ export default function Projects() {
   } = useProjects();
 
   const canCreate = canUserCreateProjects;
+  // Permission used for the inline Edit button (based on currently selected project)
   const canEdit = selectedProject ? canUserEditProject(selectedProject) : false;
+  // Permission used for the edit dialog submit button and dialog controls.
+  // Use the explicit editingProject so dialog state isn't affected by a change
+  // to `selectedProject` while the modal is open (prevents intermittent disabling).
+  const canEditForDialog = editingProject ? canUserEditProject(editingProject) : false;
 
   // Change number of projects to load and refresh list (also updates task counts)
   const handleProjectLimitChange = (limit: number) => {
@@ -456,7 +461,7 @@ export default function Projects() {
           setNewProjectDescription('');
           setNewProjectStatus('active');
         }}
-        isSubmitDisabled={!newProjectName.trim() || !canCreate || creatingProject}
+  isSubmitDisabled={!newProjectName.trim() || !newProjectDescription.trim() || !canCreate || creatingProject}
         submitButtonText={!canCreate ? 'Staff cannot create projects' : creatingProject ? 'Creating...' : undefined}
       />
 
@@ -484,8 +489,8 @@ export default function Projects() {
         showDeleteButton={true}
         editingProject={editingProject}
         currentUser={user}
-        isSubmitDisabled={!newProjectName.trim() || !canEdit}
-        submitButtonText={!canEdit ? 'You cannot edit this project' : undefined}
+  isSubmitDisabled={!newProjectName.trim() || !newProjectDescription.trim() || !canEditForDialog}
+        submitButtonText={!canEditForDialog ? 'You cannot edit this project' : undefined}
       />
     </div>
   );
