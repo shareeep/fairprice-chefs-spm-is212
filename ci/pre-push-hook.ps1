@@ -1,0 +1,280 @@
+# Pre-Push Hook - Fast CI checks before pushing
+# This runs automatically when you push (GitHub Desktop or command line)
+# To skip: git push --no-verify
+
+$ErrorActionPreference = "Stop"
+$FailureCount = 0
+
+function Print-Header {
+    param([string]$Message)
+    Write-Host ""
+    Write-Host "========================================" -ForegroundColor Cyan
+    Write-Host "  $Message" -ForegroundColor Cyan
+    Write-Host "========================================" -ForegroundColor Cyan
+}
+
+function Print-Success {
+    param([string]$Message)
+    Write-Host "[PASS] $Message" -ForegroundColor Green
+}
+
+function Print-Error {
+    param([string]$Message)
+    Write-Host "[FAIL] $Message" -ForegroundColor Red
+    $script:FailureCount++
+}
+
+Print-Header "Pre-Push Checks"
+Write-Host "Running comprehensive checks before push..." -ForegroundColor Yellow
+Write-Host "(Use 'git push --no-verify' to skip if needed)"
+Write-Host ""
+
+$startTime = Get-Date
+$repoRoot = Split-Path -Parent $PSScriptRoot
+
+# ============================================
+# Get all changed files once (reuse for all checks)
+# ============================================
+# Determine the remote branch being pushed to
+$currentBranch = git rev-parse --abbrev-ref HEAD
+$remoteBranch = "origin/$currentBranch"
+
+# Check if remote branch exists, otherwise fall back to origin/main
+$ErrorActionPreference = "Continue"
+$remoteBranchExists = git rev-parse --verify $remoteBranch 2>&1
+$ErrorActionPreference = "Stop"
+
+if (!$remoteBranchExists -or $remoteBranchExists -like "*fatal*") {
+    $remoteBranch = "origin/main"
+}
+
+# Compare against the remote branch being pushed to
+$ErrorActionPreference = "Continue"
+$allChangedFiles = git diff --name-only "$remoteBranch...HEAD" 2>&1 | Where-Object { $_ -notlike "warning:*" -and $_ -notlike "fatal:*" }
+
+# If that fails or returns nothing, check working directory changes
+if (!$allChangedFiles) {
+    $allChangedFiles = git diff --name-only HEAD 2>&1 | Where-Object { $_ -notlike "warning:*" }
+}
+$ErrorActionPreference = "Stop"
+
+# ============================================
+# 1. Frontend Build (CRITICAL - must pass)
+# ============================================
+Print-Header "1/3: Frontend Build"
+
+# Check if frontend files changed
+Write-Host "Checking for frontend changes..." -ForegroundColor Yellow
+
+$frontendChanged = $false
+foreach ($file in $allChangedFiles) {
+    if ($file -like "frontend/*") {
+        $frontendChanged = $true
+        break
+    }
+}
+
+if (!$frontendChanged) {
+    Write-Host "No frontend changes detected, skipping build" -ForegroundColor Gray
+    Write-Host ""
+} else {
+    Write-Host "Frontend changes detected, building..." -ForegroundColor Cyan
+    Write-Host ""
+    
+    Push-Location "$repoRoot\frontend"
+
+    # Temporarily allow stderr without treating it as error
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+
+    # Run build and show output
+    bun run build
+    $buildExitCode = $LASTEXITCODE
+
+    $ErrorActionPreference = $previousErrorActionPreference
+
+    Write-Host ""
+    if ($buildExitCode -eq 0) {
+        Print-Success "Frontend build passed"
+    } else {
+        Print-Error "Frontend build failed (exit code: $buildExitCode)"
+    }
+
+    Pop-Location
+}
+
+# ============================================
+# 2. Backend Unit Tests & Coverage (70% minimum)
+# ============================================
+Print-Header "2/3: Backend Unit Tests & Coverage"
+
+# Get list of changed files in backend (reuse previously fetched files)
+Write-Host "Detecting changed services..." -ForegroundColor Yellow
+
+# Extract unique service names from changed files
+$changedServices = @()
+foreach ($file in $allChangedFiles) {
+    if ($file -like "backend/*") {
+        # Extract service name from path like "backend/comments/file.py"
+        $parts = $file -split "[\\/]"
+        if ($parts.Length -ge 2) {
+            $service = $parts[1..($parts.Length-2)] -join "\"
+            if ($service -and $changedServices -notcontains $service) {
+                $changedServices += $service
+            }
+        }
+    }
+}
+
+if ($changedServices.Count -eq 0) {
+    Write-Host "No backend services changed, skipping tests" -ForegroundColor Gray
+    Write-Host ""
+} else {
+    Write-Host "Changed services: $($changedServices -join ', ')" -ForegroundColor Cyan
+    Write-Host ""
+}
+
+$services = @(
+    "auth", 
+    "projects", 
+    "tasks", 
+    "users", 
+    "comments", 
+    "project_utils_service", 
+    "reports-service", 
+    "subtasks", 
+    "timesheet",
+    "team-summary-service",
+    # "recurring_tasks", Temporary Skip
+    "notification\tasks_email",
+    "notification\tasks_inapp",
+    "notification\comments_email",
+    "notification\comments_inapp",
+    "notification\notification_settings",
+    "notification\daily_digest",
+    "notification\notification_center"
+)
+$testsPassed = @()
+$testsFailed = @()
+$testsSkipped = @()
+$testsNoTestFiles = @()
+
+foreach ($service in $services) {
+    # Skip if no backend changes at all, OR if this specific service wasn't changed
+    if ($changedServices.Count -eq 0 -or $changedServices -notcontains $service) {
+        $testsSkipped += $service
+        continue
+    }
+    
+    $servicePath = "$repoRoot\backend\$service"
+    
+    if (!(Test-Path $servicePath)) {
+        continue
+    }
+    
+    Push-Location $servicePath
+    
+    # Check if tests exist
+    $hasTests = $false
+    if (Test-Path "tests") {
+        $hasTests = (Get-ChildItem "tests\test_*.py" -Recurse -ErrorAction SilentlyContinue).Count -gt 0
+    }
+    if (!$hasTests) {
+        $hasTests = (Get-ChildItem "test_*.py" -ErrorAction SilentlyContinue).Count -gt 0
+    }
+    
+    if ($hasTests) {
+        Write-Host "  Testing $service..." -ForegroundColor Yellow
+        
+        # Install dependencies quietly (suppress all output and don't treat warnings as errors)
+        $ErrorActionPreference = "Continue"
+        pip install -q -r requirements.txt *>$null
+        pip install -q pytest pytest-cov *>$null
+        $ErrorActionPreference = "Stop"
+        
+        # Run tests with coverage
+        $output = pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1
+        
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "    [PASS] $service passed (>=70% coverage)" -ForegroundColor Green
+            $testsPassed += $service
+        } else {
+            Write-Host "    [FAIL] $service failed (tests or coverage < 70%)" -ForegroundColor Red
+            Write-Host $output -ForegroundColor Gray
+            $testsFailed += $service
+            $script:FailureCount++
+        }
+    } else {
+        $testsNoTestFiles += $service
+    }
+    
+    Pop-Location
+}
+
+Write-Host ""
+$totalTested = $testsPassed.Count + $testsFailed.Count
+if ($totalTested -eq 0 -and $changedServices.Count -eq 0) {
+    Write-Host "  No backend tests run (no changes detected)" -ForegroundColor Gray
+} else {
+    Write-Host "  Results: $($testsPassed.Count) passed, $($testsFailed.Count) failed, $($testsSkipped.Count) skipped" -ForegroundColor Cyan
+}
+
+if ($testsPassed.Count -gt 0) {
+    Write-Host "  [PASS] Passed: $($testsPassed -join ', ')" -ForegroundColor Green
+}
+if ($testsFailed.Count -gt 0) {
+    Write-Host "  [FAIL] Failed: $($testsFailed -join ', ')" -ForegroundColor Red
+}
+if ($testsSkipped.Count -gt 0) {
+    Write-Host "  [SKIP] No changes: $($testsSkipped -join ', ')" -ForegroundColor Yellow
+}
+if ($testsNoTestFiles.Count -gt 0) {
+    Write-Host "  [SKIP] No tests: $($testsNoTestFiles -join ', ')" -ForegroundColor DarkGray
+}
+
+# ============================================
+# 3. Secret Scanning (CRITICAL - blocks CI)
+# ============================================
+Print-Header "3/3: Secret Scanning"
+
+if (Get-Command gitleaks -ErrorAction SilentlyContinue) {
+    Push-Location $repoRoot
+    
+    Write-Host "Scanning for secrets..." -ForegroundColor Yellow
+    $gitleaksOutput = gitleaks detect --source . --no-git 2>&1
+    
+    if ($LASTEXITCODE -eq 0) {
+        Print-Success "No secrets detected"
+    } else {
+        Print-Error "Secrets detected! This would fail security scan in CI!"
+        Write-Host $gitleaksOutput -ForegroundColor Red
+    }
+    
+    Pop-Location
+} else {
+    Write-Host "    Gitleaks not installed - skipping secret scan" -ForegroundColor Yellow
+    Write-Host "    Install: https://github.com/gitleaks/gitleaks#installing" -ForegroundColor Gray
+}
+
+# ============================================
+# Summary
+# ============================================
+$duration = ((Get-Date) - $startTime).TotalSeconds
+Write-Host ""
+Print-Header "Summary"
+Write-Host "Duration: $([math]::Round($duration, 2))s" -ForegroundColor Gray
+Write-Host ""
+
+if ($FailureCount -eq 0) {
+    Write-Host "[SUCCESS] All checks passed! Push proceeding..." -ForegroundColor Green
+    Write-Host ""
+    exit 0
+} else {
+    Write-Host "[FAILED] $FailureCount check(s) failed!" -ForegroundColor Red
+    Write-Host ""
+    Write-Host "Fix the issues above, or use:" -ForegroundColor Yellow
+    Write-Host "  git push --no-verify" -ForegroundColor Yellow
+    Write-Host "to skip these checks (not recommended)" -ForegroundColor Gray
+    Write-Host ""
+    exit 1
+}

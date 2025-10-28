@@ -8,7 +8,7 @@ from connection import get_mongodb_connection
 print("🚀 Starting subtasks service...", flush=True)
 
 app = Flask(__name__)
-print("⚡ Flask app created", flush=True)
+print("Flask app created", flush=True)
 
 CORS(
     app,

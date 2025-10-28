@@ -179,16 +179,14 @@ class RecurringTaskService:
             return True, None
         
         # Validate interval
-        interval = task_data.get('recurrence_interval_days')
-        if not interval:
+        if 'recurrence_interval_days' not in task_data or task_data.get('recurrence_interval_days') is None:
             return False, "recurrence_interval_days is required when is_recurring=true"
-        
         try:
-            interval = int(interval)
-            if interval < 1:
-                return False, "recurrence_interval_days must be >= 1"
+            interval = int(task_data.get('recurrence_interval_days'))
         except (ValueError, TypeError):
             return False, "recurrence_interval_days must be a valid integer"
+        if interval < 1:
+            return False, "recurrence_interval_days must be >= 1"
         
         return True, None
     
