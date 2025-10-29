@@ -311,6 +311,8 @@ export default function TaskBoard() {
         setEditDraft(null);
         setEditDueDate("");
         setEditAssignees([]);
+        // Close the task modal as well
+        setOpenTask(null);
       });
   }
 
