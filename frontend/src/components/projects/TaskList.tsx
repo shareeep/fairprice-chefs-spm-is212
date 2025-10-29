@@ -139,37 +139,37 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId
         className="w-full"
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <TabsList>
-            <TabsTrigger value={'cards' as const}>
-              <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <TabsList className="w-full sm:w-auto overflow-x-auto">
+            <TabsTrigger value={'cards' as const} className="flex-1 sm:flex-initial min-w-fit" title="Card View">
+              <span className="flex items-center gap-1 sm:gap-2">
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <rect x="3" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
                   <rect x="14" y="3" width="7" height="7" rx="1" strokeWidth="2"/>
                   <rect x="3" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
                   <rect x="14" y="14" width="7" height="7" rx="1" strokeWidth="2"/>
                 </svg>
-                Card View
+                <span className="hidden min-[450px]:inline">Card View</span>
               </span>
             </TabsTrigger>
-            <TabsTrigger value={'timeline' as const}>
-              <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <TabsTrigger value={'timeline' as const} className="flex-1 sm:flex-initial min-w-fit" title="Timeline View">
+              <span className="flex items-center gap-1 sm:gap-2">
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <rect x="3" y="4" width="18" height="4" rx="1" strokeWidth="2"/>
                   <rect x="3" y="10" width="12" height="4" rx="1" strokeWidth="2"/>
                   <rect x="3" y="16" width="15" height="4" rx="1" strokeWidth="2"/>
                 </svg>
-                Timeline View
+                <span className="hidden min-[450px]:inline">Timeline View</span>
               </span>
             </TabsTrigger>
-            <TabsTrigger value={'calendar' as const}>
-              <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <TabsTrigger value={'calendar' as const} className="flex-1 sm:flex-initial min-w-fit" title="Team Schedule">
+              <span className="flex items-center gap-1 sm:gap-2">
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <rect x="3" y="4" width="18" height="18" rx="2" strokeWidth="2"/>
                   <line x1="3" y1="9" x2="21" y2="9" strokeWidth="2"/>
                   <line x1="9" y1="4" x2="9" y2="9" strokeWidth="2"/>
                   <line x1="15" y1="4" x2="15" y2="9" strokeWidth="2"/>
                 </svg>
-                Team Schedule
+                <span className="hidden min-[450px]:inline">Team Schedule</span>
               </span>
             </TabsTrigger>
           </TabsList>
