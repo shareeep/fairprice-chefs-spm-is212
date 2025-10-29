@@ -208,11 +208,11 @@ export const TeamWorkloadCalendar: React.FC<TeamWorkloadCalendarProps> = ({
       {/* Calendar */}
       <CalendarProvider className="border border-slate-200 rounded-lg bg-white">
         <CalendarDate>
-          <CalendarDatePicker>
-            <CalendarMonthPicker />
-            <CalendarYearPicker end={latestYear} start={earliestYear} />
+          <CalendarDatePicker className="flex-wrap gap-2">
+            <CalendarMonthPicker className="w-32 sm:w-40" />
+            <CalendarYearPicker className="w-24 sm:w-40" end={latestYear} start={earliestYear} />
           </CalendarDatePicker>
-          <CalendarDatePagination />
+          <CalendarDatePagination className="flex-shrink-0" />
         </CalendarDate>
         <CalendarHeader />
         <WorkloadCalendarBody workloadData={workloadData} />

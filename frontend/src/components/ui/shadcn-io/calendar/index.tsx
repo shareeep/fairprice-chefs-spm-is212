@@ -430,7 +430,7 @@ export type CalendarDateProps = {
 };
 
 export const CalendarDate = ({ children }: CalendarDateProps) => (
-  <div className="flex items-center justify-between p-3">{children}</div>
+  <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-3">{children}</div>
 );
 
 export type CalendarHeaderProps = {
