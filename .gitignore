@@ -144,6 +144,8 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+backend/**/.venv_ci/
+
 
 # Spyder project settings
 .spyderproject
