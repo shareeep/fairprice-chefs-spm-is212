@@ -34,8 +34,8 @@ const TaskList: React.FC<TaskListProps> = ({ tasks, isLoading = false, projectId
     if (!tasks) return [];
     return Array.from(new Set(
       tasks
-        .filter(task => !task.assigned_users || task.assigned_users.length === 0)
         .map(task => task.ownerId)
+        .filter(Boolean)
     ));
   }, [tasks]);
 
