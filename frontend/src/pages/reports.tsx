@@ -100,6 +100,14 @@ export default function ReportsPage() {
     setFilteredProjects(filtered);
   }, [projectSearch, projectStatusFilter, projects]);
 
+  // Prepare owner IDs from all projects for name resolution
+  const ownerIds = React.useMemo<string[]>(() => {
+    return projects.map(p => p.owner_id).filter(Boolean);
+  }, [projects]);
+
+  // Resolve user names for project owners
+  const { userNames: ownerNames } = useUserNames(ownerIds);
+
   // Prepare member IDs for name resolution, now sourced from either the project report or the project details
   const memberIds = React.useMemo<string[]>(() => {
     if (reportMode === 'project' && projectStaff.length > 0) {
@@ -414,8 +422,18 @@ export default function ReportsPage() {
                   <p className="text-sm text-slate-600 mb-3">
                     {project.description || 'No description available'}
                   </p>
-                  <div className="flex justify-between text-xs text-slate-500">
-                    <span>{project.members?.length || 0} members</span>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs text-slate-500">
+                      <span>{project.members?.length || 0} members</span>
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      <span className="font-medium">Owner:</span> {
+                        // If owner_name is just "User {uuid}", try to resolve the actual name
+                        (project.owner_name && !project.owner_name.startsWith('User '))
+                          ? project.owner_name
+                          : (ownerNames.get(project.owner_id) || project.owner_name || project.owner_id || 'Unknown')
+                      }
+                    </div>
                   </div>
                 </CardContent>
               </Card>
