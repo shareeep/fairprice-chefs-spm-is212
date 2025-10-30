@@ -36,13 +36,13 @@ export default defineConfig({
     baseURL: 'http://localhost:5173',
     
     // Collect trace when retrying the failed test
-    trace: 'on-first-retry',
+    trace: 'on',
     
     // Screenshot on failure
     screenshot: 'only-on-failure',
     
     // Video on failure
-    video: 'retain-on-failure',
+    video: 'on',
   },
 
   // Configure projects for major browsers
