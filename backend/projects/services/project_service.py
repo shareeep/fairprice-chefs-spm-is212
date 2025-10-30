@@ -166,13 +166,14 @@ class ProjectService:
         # Create a new personal project (only when no valid/normalizable doc exists)
         now = datetime.utcnow()
         project_id = generate_project_id(is_personal=True)
+        display_name = owner_name or f"User {owner_id}"
         project_doc = {
             "project_id": project_id,
             "name": "Personal Tasks",
-            "description": "",
+            "description": f"{display_name}'s personal workspace!",
             "status": "active",
             "owner_id": owner_id,
-            "owner_name": owner_name or f"User {owner_id}",
+            "owner_name": display_name,
             "type": "personal",
             "members": [],
             "created_date": now,
