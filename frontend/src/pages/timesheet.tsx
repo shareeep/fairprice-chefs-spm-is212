@@ -31,7 +31,7 @@ export default function TimesheetPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState("")
 
-  // Load all projects the user can access
+  // Load all projects the user can access AND can log hours for
   const loadAllProjects = useCallback(async (): Promise<Project[]> => {
     // Probe total
     const perPage = 100
@@ -57,11 +57,36 @@ export default function TimesheetPage() {
     }
     // De-dup by project_id and filter out personal projects
     const map = new Map(all.map(p => [p.project_id, p]))
-    const list = Array.from(map.values()).filter(p => p.type !== 'personal')
+    let list = Array.from(map.values()).filter(p => p.type !== 'personal')
+    
+    // For timesheet, only show projects where the user is a member or has tasks
+    // This ensures users (including HR) only see projects they can actually log hours for
+    if (user?.id) {
+      list = list.filter(project => {
+        // User is the owner
+        if (project.owner_id === user.id) {
+          return true
+        }
+        // User is in the members list
+        const members = project.members || []
+        const isMember = members.some(m => {
+          if (typeof m === 'string') return m === user.id
+          if (typeof m === 'object' && m !== null) return m.user_id === user.id
+          return false
+        })
+        if (isMember) {
+          return true
+        }
+        // Note: We can't check task membership from frontend without additional API calls
+        // The backend will still enforce access when saving, providing an additional safety check
+        return false
+      })
+    }
+    
     // sort by name asc for stable UI
     list.sort((a, b) => a.name.localeCompare(b.name))
     return list
-  }, [])
+  }, [user?.id])
 
   // Load timesheets for projects (best-effort, don't block UI entirely)
   const hydrateTimesheets = useCallback(async (projects: Project[]) => {
