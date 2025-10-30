@@ -115,7 +115,12 @@ export default function ReportsPage() {
     }
     if (!selectedProject) return [];
     const members = selectedProject.members as Project["members"];
-    if (!Array.isArray(members) || members.length === 0) return [];
+    
+    // For personal tasks (no members), include the owner
+    if (!Array.isArray(members) || members.length === 0) {
+      return selectedProject.owner_id ? [selectedProject.owner_id] : [];
+    }
+    
     return typeof members[0] === "string"
       ? (members as string[])
       : (members as ProjectMember[]).map((x) => x.user_id);
@@ -421,7 +426,12 @@ export default function ReportsPage() {
                   </p>
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-slate-500">
-                      <span>{project.members?.length || 0} members</span>
+                      <span>
+                        {(() => {
+                          const count = project.members?.length || (project.owner_id ? 1 : 0);
+                          return `${count} member${count === 1 ? '' : 's'}`;
+                        })()}
+                      </span>
                     </div>
                     <div className="text-xs text-slate-600">
                       <span className="font-medium">Owner:</span> {
@@ -497,7 +507,7 @@ export default function ReportsPage() {
                 ))}
               </div>
 
-              {(!selectedProject.members || selectedProject.members.length === 0) && (
+              {normalizedMembers.length === 0 && (
                 <div className="text-center py-8 text-slate-500">
                   No members in this project.
                 </div>
