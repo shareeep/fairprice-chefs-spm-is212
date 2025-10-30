@@ -7,256 +7,155 @@ version: 2
 
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 updates:
+  # Frontend - Grouped dependencies to minimize PRs
   - package-ecosystem: "bun"
     directory: "/frontend"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
       day: "monday"
       time: "09:00"
       timezone: "Asia/Singapore"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "frontend"
-      - "react"
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
     groups:
-      # Group React-related packages together
-      react:
+      # Group ALL frontend dependencies together
+      all-dependencies:
         patterns:
-          - "react"
-          - "react-*"
-          - "@types/react*"
-      # Group Vite and build tools
-      build-tools:
-        patterns:
-          - "vite"
-          - "vite-*"
-          - "@vitejs/*"
-          - "rollup"
-          - "esbuild"
-      # Group testing tools
-      testing:
-        patterns:
-          - "@playwright/*"
-          - "playwright"
-          - "vitest"
-          - "@testing-library/*"
+          - "*"
 
-  # Backend Python Services - Flask Apps
+  # Backend Python Services - All grouped together
   - package-ecosystem: "pip"
     directory: "/backend/auth"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "auth-service"
-    commit-message:
-      prefix: "chore(deps-auth)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/projects"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "projects-service"
-    commit-message:
-      prefix: "chore(deps-projects)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/tasks"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "tasks-service"
-    commit-message:
-      prefix: "chore(deps-tasks)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/users"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "users-service"
-    commit-message:
-      prefix: "chore(deps-users)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/comments"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "comments-service"
-    commit-message:
-      prefix: "chore(deps-comments)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/subtasks"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "subtasks-service"
-    commit-message:
-      prefix: "chore(deps-subtasks)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/timesheet"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "timesheet-service"
-    commit-message:
-      prefix: "chore(deps-timesheet)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/reports-service"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "reports-service"
-    commit-message:
-      prefix: "chore(deps-reports)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/backend/project_utils_service"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 3
+      interval: "monthly"
+    open-pull-requests-limit: 1
     labels:
       - "dependencies"
       - "backend"
-      - "utils-service"
-    commit-message:
-      prefix: "chore(deps-utils)"
+    groups:
+      all-backend:
+        patterns:
+          - "*"
 
-  # Docker - Base Images in Dockerfiles
-  - package-ecosystem: "docker"
-    directory: "/backend/auth"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-      - "auth-service"
+  # Docker & GitHub Actions - Disabled (uncomment if needed)
+  # - package-ecosystem: "docker"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "monthly"
+  #   open-pull-requests-limit: 1
 
-  - package-ecosystem: "docker"
-    directory: "/backend/projects"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-      - "projects-service"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/tasks"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/users"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/comments"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/subtasks"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/timesheet"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/reports-service"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  - package-ecosystem: "docker"
-    directory: "/backend/project_utils_service"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-    labels:
-      - "dependencies"
-      - "docker"
-
-  # GitHub Actions Workflows
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "wednesday"
-    labels:
-      - "dependencies"
-      - "github-actions"
-      - "ci-cd"
-    commit-message:
-      prefix: "chore(ci)"
+  # - package-ecosystem: "github-actions"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "monthly"
+  #   open-pull-requests-limit: 1
 

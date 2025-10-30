@@ -284,9 +284,19 @@ const calculateInnerOffset = (
   const startOfRange = startOf(date);
   const endOfRange = endOf(date);
   const totalRangeDays = differenceIn(endOfRange, startOfRange);
-  const dayOfMonth = date.getDate();
+  
+  // For daily range: calculate offset based on hours within the day
+  // For monthly/quarterly range: calculate offset based on day within the month
+  let innerValue: number;
+  if (range === 'daily') {
+    // For daily view, use the time of day (hours + minutes + seconds)
+    innerValue = differenceIn(date, startOfRange);
+  } else {
+    // For monthly/quarterly, use the day of month (0-indexed)
+    innerValue = date.getDate() - 1;
+  }
 
-  return (dayOfMonth / totalRangeDays) * columnWidth;
+  return (innerValue / totalRangeDays) * columnWidth;
 };
 
 const GanttContext = createContext<GanttContextProps>({

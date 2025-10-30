@@ -1,22 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { AUTH_PATHS } from './fixtures/auth-paths';
+import { AUTH_PATHS } from '../tests/fixtures/auth-paths';
 
 /**
- * Task Creation Test
+ * Playwright E2E: Task Creation Test
  * - Creates a task with full details (title, description, project, priority, tags, due date)
  * - Verifies task is created and appears in the task board
  */
 
-test.describe('Task Creation', () => {
+test.describe('Playwright E2E: Task Creation', () => {
   test.use({
     storageState: AUTH_PATHS.manager,
   });
 
   // Use a unique timestamp to avoid conflicts
   const timestamp = Date.now();
-  const TASK_TITLE = `Playwright Test Task ${timestamp}`;
-  const TASK_DESCRIPTION = 'Test task created by Playwright';
-  const TASK_TAGS = 'testing, automation';
+  const TASK_TITLE = `Playwright E2E Create Task ${timestamp}`;
+  const TASK_DESCRIPTION = 'Playwright E2E: Test task created by Playwright automation';
+  const TASK_TAGS = 'playwright, e2e, testing';
   const TASK_DUE_DATE = '2025-10-24';
   const PROJECT_NAME = 'Personal Tasks';
   const TASK_PRIORITY = '5';

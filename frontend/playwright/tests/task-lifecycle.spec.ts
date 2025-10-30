@@ -2,26 +2,26 @@ import { test, expect, Page } from '@playwright/test';
 import { AUTH_PATHS } from './fixtures/auth-paths';
 
 /**
- * Task Lifecycle Test
+ * Playwright E2E: Task Lifecycle Test
  * - Creates a task with basic details
  * - Edits the task title and description
  * - Deletes the task and verifies it's gone
  */
 
-test.describe('Task Lifecycle - Create, Edit, Delete', () => {
+test.describe('Playwright E2E: Task Lifecycle - Create, Edit, Delete', () => {
   test.use({
     storageState: AUTH_PATHS.manager,
   });
 
   // Use a unique timestamp to avoid conflicts
   const timestamp = Date.now();
-  const TASK_TITLE = `Simple Task ${timestamp}`;
-  const TASK_DESCRIPTION = 'Original task description';
-  const EDITED_TITLE = `Simple Task Edited ${timestamp}`;
-  const EDITED_DESCRIPTION = 'Updated task description';
+  const TASK_TITLE = `Playwright E2E Task ${timestamp}`;
+  const TASK_DESCRIPTION = 'Playwright E2E: Original task description for lifecycle test';
+  const EDITED_TITLE = `Playwright E2E Task Edited ${timestamp}`;
+  const EDITED_DESCRIPTION = 'Playwright E2E: Updated task description for lifecycle test';
   const PROJECT_NAME = 'Personal Tasks';
   const TASK_DUE_DATE = '2025-11-15';
-  const TASK_TAGS = 'testing, automation';
+  const TASK_TAGS = 'playwright, e2e, testing';
 
   // ==========================================
   // HELPER FUNCTIONS
@@ -151,10 +151,15 @@ test.describe('Task Lifecycle - Create, Edit, Delete', () => {
   }
 
   async function deleteTask(page: Page, taskTitle: string) {
-    console.log(`\n   → Clicking delete button`);
+    console.log(`\n   → Clicking delete button for task: "${taskTitle}"`);
 
-    // Simply find and click the Delete button
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    // Find the task card by title and click its Delete button using Playwright best practices
+    // Filter to get the specific task, then find the Delete button within that task
+    await page
+      .getByRole('button')
+      .filter({ hasText: taskTitle })
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
     console.log('   ✓ Clicked delete button');
 
     // Wait for confirmation dialog if present
@@ -173,11 +178,11 @@ test.describe('Task Lifecycle - Create, Edit, Delete', () => {
   // MAIN TEST
   // ==========================================
 
-  test('Create, edit, and delete a task', async ({ page, browserName }) => {
+  test('Playwright E2E: Create, edit, and delete a task', async ({ page, browserName }) => {
     // Skip if not chromium
     test.skip(browserName !== 'chromium', 'This test only runs on Chromium');
 
-    console.log(`\n🚀 Starting task lifecycle test\n`);
+    console.log(`\n🚀 Starting Playwright E2E task lifecycle test\n`);
 
     // STEP 1: Navigate to board
     console.log('📍 STEP 1: Navigate to Task Board');
