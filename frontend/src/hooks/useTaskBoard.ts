@@ -91,17 +91,28 @@ export function useTaskBoard(currentUserId: string) {
 
     socket.on("task_updated", (update: any) => {
       setBoard((prev) => {
-        const next: BoardState = { to_do: [], in_progress: [], done: [], blocked: [] };
+        const next: BoardState = { ...prev };
+        
+        // Find and update the task in its current column
         for (const col of Object.keys(prev) as ColumnKey[]) {
-          for (const task of prev[col]) {
-            if (task.taskId === update.taskId) {
-              const merged = { ...task, ...update };
-              next[(merged.status ?? task.status) as ColumnKey].push(merged);
+          const taskIndex = prev[col].findIndex((t) => t.taskId === update.taskId);
+          if (taskIndex !== -1) {
+            const merged = { ...prev[col][taskIndex], ...update };
+            const newStatus = (merged.status ?? col) as ColumnKey;
+            
+            // If status changed, move to new column
+            if (newStatus !== col) {
+              next[col] = prev[col].filter((t) => t.taskId !== update.taskId);
+              next[newStatus] = [...prev[newStatus], merged]; // Add to end of new column
             } else {
-              next[col].push(task);
+              // Status didn't change, update in place to preserve order
+              next[col] = [...prev[col]];
+              next[col][taskIndex] = merged;
             }
+            break;
           }
         }
+        
         return next;
       });
     });
@@ -244,24 +255,32 @@ export function useTaskBoard(currentUserId: string) {
   }, [query, priorityFilter, projectFilter, tagFilter, board]);
 
   function onDragEnd(result: any) {
-    const { source, destination } = result;
+    const { source, destination, draggableId } = result;
     if (!destination) return;
     const from = source.droppableId as ColumnKey;
     const to = destination.droppableId as ColumnKey;
     if (from === to && source.index === destination.index) return;
 
     setBoard((prev) => {
-      const next: BoardState = { ...prev, [from]: [...prev[from]], [to]: [...prev[to]] };
-      const [moved] = next[from].splice(source.index, 1);
-      moved.status = to;
+      // Find the task by draggableId (which is the taskId) instead of using index
+      const taskToMove = prev[from].find((task) => task.taskId === draggableId);
+      if (!taskToMove) return prev;
+
+      const next: BoardState = {
+        ...prev,
+        [from]: prev[from].filter((task) => task.taskId !== draggableId),
+        [to]: from === to ? prev[from].filter((task) => task.taskId !== draggableId) : [...prev[to]]
+      };
+
+      taskToMove.status = to;
+      next[to].splice(destination.index, 0, taskToMove);
 
       fetch("http://localhost:5702/update_task_status", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: moved.taskId, status: to }),
+        body: JSON.stringify({ taskId: taskToMove.taskId, status: to }),
       }).catch((err) => console.error("Error updating task:", err));
 
-      next[to].splice(destination.index, 0, moved);
       return next;
     });
   }
