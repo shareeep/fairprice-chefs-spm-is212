@@ -167,11 +167,11 @@ def create_user():
             "email": email,
             "username": username,
             "temp_password": temp_password
-        }), 201
+    }), 201
 
     except Exception as e:
         return jsonify({"error": f"Unexpected error: {str(e)}"}), 500
 
 
 if __name__ == "__main__":
-    app.run(port=5710)
+    app.run(port=5710)  # pragma: no cover
