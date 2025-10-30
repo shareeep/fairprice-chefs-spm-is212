@@ -193,7 +193,8 @@ export default function Projects() {
       // If page change completed but we already have a selected project, just clear the pending flag
       setPendingPageChange(false);
     }
-  }, [pendingPageChange, loading, projects, selectedProject, setSearchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPageChange, loading, projects, selectedProject]);
 
 
   // Mock task creation for frontend development
@@ -313,34 +314,31 @@ export default function Projects() {
   }
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh bg-slate-50">
       {/* Page container with card wrapper */}
       <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">
         <Card className="shadow-soft overflow-hidden">
           {/* Mobile Projects Toggle Button - Only visible on mobile/tablet (below 1024px) */}
-          <div className="lg:hidden border-b border-slate-200 px-4 py-3">
+          <div className="lg:hidden border-b border-slate-200 px-4 py-3 bg-white sticky top-0 z-10">
               <button
                 onClick={() => setShowMobileProjectsList(!showMobileProjectsList)}
-                className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+                className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50 py-1 px-3 rounded-md transition-colors"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
-                <span className="text-slate-700">
+                <span className="text-slate-900 font-semibold">
                   {showMobileProjectsList ? 'Back to Project' : 'View Projects'}
                 </span>
-                {selectedProject && !showMobileProjectsList && (
-                  <span className="text-slate-500 truncate">• {selectedProject.name}</span>
-                )}
             </button>
           </div>
   
             {/* Main Layout - Responsive */}
-            <div className="lg:flex">
+            <div className="lg:flex lg:min-h-0">
         {/* Projects Sidebar - Hidden on mobile/tablet unless toggled */}
         <div className={`${
           showMobileProjectsList ? 'block' : 'hidden'
-        } lg:block lg:flex-shrink-0`}>
+        } lg:block lg:flex-shrink-0 lg:overflow-y-auto`}>
           {loading || creatingProject ? (
             <ProjectSidebarSkeleton count={projectLimit === 0 ? 5 : projectLimit} />
           ) : (
@@ -368,20 +366,20 @@ export default function Projects() {
           {/* Main Content - Always visible, full width on mobile/tablet */}
           <div className={`${
             showMobileProjectsList ? 'hidden lg:flex' : 'flex'
-          } flex-1`}>
+          } flex-1 lg:overflow-y-auto`}>
           {loading || creatingProject || (isInitialLoad && loadingDetails) ? (
             // Show full page skeleton during initial load OR when loading first project's tasks
             <ProjectDetailSkeleton />
           ) : selectedProject ? (
-            <div className="w-full bg-slate-50">
+            <div className="w-full bg-slate-50 overflow-y-auto">
               {/* Project Header */}
               <div className="bg-white p-4 lg:p-6 border-b border-slate-200">
                 <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-4 gap-4">
-                  <div className="flex-1">
-                    <h1 className="text-xl lg:text-2xl font-bold text-slate-900 mb-2">
+                  <div className="flex-1 min-w-0">
+                    <h1 className="text-xl lg:text-2xl font-bold text-slate-900 mb-2 break-words">
                       {selectedProject.name}
                     </h1>
-                    <p className="text-slate-600 mb-3 text-sm lg:text-base">
+                    <p className="text-slate-600 mb-3 text-sm lg:text-base break-words">
                       {selectedProject.description}
                     </p>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
@@ -389,10 +387,10 @@ export default function Projects() {
                         {formatStatus(selectedProject.status)}
                       </span>
                       <div className="flex flex-col sm:flex-row gap-1 sm:gap-4 text-xs lg:text-sm text-slate-600">
-                        <span>
+                        <span className="whitespace-nowrap">
                           Owner: <UserName userId={selectedProject.owner_id} className="font-medium" />
                         </span>
-                        <span>
+                        <span className="whitespace-nowrap">
                           Created: {new Date(selectedProject.created_date).toLocaleDateString()}
                         </span>
                       </div>
@@ -402,13 +400,13 @@ export default function Projects() {
                     onClick={() => { if (canEdit) openEditProject(selectedProject); }}
                     disabled={!canEdit}
                     title={!canEdit ? 'You are not allowed to edit this project' : undefined}
-                    className={`px-3 py-2 lg:px-4 border rounded-md flex items-center gap-2 text-sm w-fit ${
+                    className={`px-3 py-2 lg:px-4 border rounded-md flex items-center gap-2 text-sm w-fit flex-shrink-0 ${
                       canEdit
                         ? 'text-slate-600 border-slate-300 hover:bg-slate-50'
                         : 'text-slate-400 border-slate-200 cursor-not-allowed bg-slate-50'
                     }`}
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                     <span className="hidden sm:inline">Edit Project</span>

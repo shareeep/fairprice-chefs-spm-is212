@@ -20,7 +20,7 @@ import {
   yesNo,
   convertProjectMetrics,
 } from "@/utils/reportUtils";
-import { useUserNames } from "@/hooks/useUserService";
+import { useUserNames, useUserProfiles } from "@/hooks/useUserService";
 import { Search, Users, ArrowLeft } from "lucide-react";
 import { toJpeg } from 'html-to-image';
 import jsPDF from 'jspdf';
@@ -100,6 +100,14 @@ export default function ReportsPage() {
     setFilteredProjects(filtered);
   }, [projectSearch, projectStatusFilter, projects]);
 
+  // Prepare owner IDs from all projects for name resolution
+  const ownerIds = React.useMemo<string[]>(() => {
+    return projects.map(p => p.owner_id).filter(Boolean);
+  }, [projects]);
+
+  // Resolve user names for project owners
+  const { userNames: ownerNames } = useUserNames(ownerIds);
+
   // Prepare member IDs for name resolution, now sourced from either the project report or the project details
   const memberIds = React.useMemo<string[]>(() => {
     if (reportMode === 'project' && projectStaff.length > 0) {
@@ -107,7 +115,12 @@ export default function ReportsPage() {
     }
     if (!selectedProject) return [];
     const members = selectedProject.members as Project["members"];
-    if (!Array.isArray(members) || members.length === 0) return [];
+    
+    // For personal tasks (no members), include the owner
+    if (!Array.isArray(members) || members.length === 0) {
+      return selectedProject.owner_id ? [selectedProject.owner_id] : [];
+    }
+    
     return typeof members[0] === "string"
       ? (members as string[])
       : (members as ProjectMember[]).map((x) => x.user_id);
@@ -115,25 +128,22 @@ export default function ReportsPage() {
 
   // Resolve user names for current project's members
   const { userNames } = useUserNames(memberIds);
+  
+  // Fetch full user profiles to get actual system roles
+  const { userProfiles } = useUserProfiles(memberIds);
 
-  // Normalize members to a consistent shape for rendering
+  // Normalize members to a consistent shape for rendering with actual user roles
   const normalizedMembers = React.useMemo(
     () =>
       memberIds.map((id) => {
-        // Try to find a ProjectMember entry if available to get role hint
-        let role: ProjectMember["role"] | "staff" = "staff";
-        const members = selectedProject?.members as Project["members"] | undefined;
-        if (members && Array.isArray(members) && members.length > 0 && typeof members[0] !== "string") {
-          const found = (members as ProjectMember[]).find((m) => m.user_id === id);
-          if (found?.role) role = found.role;
-        }
+        const profile = userProfiles.get(id);
         return {
           user_id: id,
-          user_name: userNames.get(id) || id,
-          role,
+          user_name: profile?.username || userNames.get(id) || id,
+          role: profile?.role || "Staff", // Use actual system role from Supabase
         };
       }),
-    [memberIds, selectedProject, userNames]
+    [memberIds, userProfiles, userNames]
   );
 
   // Handle project selection
@@ -414,8 +424,23 @@ export default function ReportsPage() {
                   <p className="text-sm text-slate-600 mb-3">
                     {project.description || 'No description available'}
                   </p>
-                  <div className="flex justify-between text-xs text-slate-500">
-                    <span>{project.members?.length || 0} members</span>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs text-slate-500">
+                      <span>
+                        {(() => {
+                          const count = project.members?.length || (project.owner_id ? 1 : 0);
+                          return `${count} member${count === 1 ? '' : 's'}`;
+                        })()}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      <span className="font-medium">Owner:</span> {
+                        // If owner_name is just "User {uuid}", try to resolve the actual name
+                        (project.owner_name && !project.owner_name.startsWith('User '))
+                          ? project.owner_name
+                          : (ownerNames.get(project.owner_id) || project.owner_name || project.owner_id || 'Unknown')
+                      }
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -472,8 +497,8 @@ export default function ReportsPage() {
                         </div>
                         <div>
                           <div className="font-medium">{member.user_name}</div>
-                          <div className="text-sm text-slate-500">
-                            {member.user_id} • {member.role}
+                          <div className="text-sm text-slate-500 capitalize">
+                            {member.role}
                           </div>
                         </div>
                       </div>
@@ -482,7 +507,7 @@ export default function ReportsPage() {
                 ))}
               </div>
 
-              {(!selectedProject.members || selectedProject.members.length === 0) && (
+              {normalizedMembers.length === 0 && (
                 <div className="text-center py-8 text-slate-500">
                   No members in this project.
                 </div>

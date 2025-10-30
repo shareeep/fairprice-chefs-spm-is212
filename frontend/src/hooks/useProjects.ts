@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { Project } from '@/types/project';
 import projectsApi, { UpdateProjectData } from '@/services/projectsApi';
 import { useAuth } from '@/hooks/useAuth';
@@ -60,6 +60,9 @@ export const useProjects = (): UseProjectsReturn => {
   // HR-only filter states
   const [filterMode, setFilterMode] = useState<'me' | 'all'>('me');
 
+  // Track if we've already ensured personal project for this user session
+  const personalProjectEnsured = useRef<string | null>(null);
+
   // Current authenticated user (role/id for RBAC)
   const { user, getToken } = useAuth();
   const role = (user?.role || '').toString().toLowerCase();
@@ -115,11 +118,14 @@ export const useProjects = (): UseProjectsReturn => {
         return;
       }
 
-      // Ensure personal project exists (idempotent; safe to call)
-      try {
-        await projectsApi.ensurePersonalProject();
-      } catch {
-        // Non-fatal: continue to load projects even if ensure call fails
+      // Ensure personal project exists (idempotent; only call once per user session)
+      if (personalProjectEnsured.current !== user.id) {
+        try {
+          await projectsApi.ensurePersonalProject();
+          personalProjectEnsured.current = user.id;
+        } catch {
+          // Non-fatal: continue to load projects even if ensure call fails
+        }
       }
 
       // Probe total for display and potential "All" loads

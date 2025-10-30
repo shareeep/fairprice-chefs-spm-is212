@@ -108,32 +108,7 @@ if (!$frontendChanged) {
 # ============================================
 Print-Header "2/3: Backend Unit Tests & Coverage"
 
-# Get list of changed files in backend (reuse previously fetched files)
-Write-Host "Detecting changed services..." -ForegroundColor Yellow
-
-# Extract unique service names from changed files
-$changedServices = @()
-foreach ($file in $allChangedFiles) {
-    if ($file -like "backend/*") {
-        # Extract service name from path like "backend/comments/file.py"
-        $parts = $file -split "[\\/]"
-        if ($parts.Length -ge 2) {
-            $service = $parts[1..($parts.Length-2)] -join "\"
-            if ($service -and $changedServices -notcontains $service) {
-                $changedServices += $service
-            }
-        }
-    }
-}
-
-if ($changedServices.Count -eq 0) {
-    Write-Host "No backend services changed, skipping tests" -ForegroundColor Gray
-    Write-Host ""
-} else {
-    Write-Host "Changed services: $($changedServices -join ', ')" -ForegroundColor Cyan
-    Write-Host ""
-}
-
+# Define services array first (needed for changed service detection)
 $services = @(
     "auth", 
     "projects", 
@@ -154,6 +129,39 @@ $services = @(
     "notification\daily_digest",
     "notification\notification_center"
 )
+
+# Get list of changed files in backend (reuse previously fetched files)
+Write-Host "Detecting changed services..." -ForegroundColor Yellow
+
+# Extract unique service names from changed files
+$changedServices = @()
+foreach ($file in $allChangedFiles) {
+    if ($file -like "backend/*") {
+        # Remove "backend/" prefix and normalize to forward slashes
+        $relpath = $file -replace '^backend[/\\]', '' -replace '\\', '/'
+        # Check against each known service
+        foreach ($service in $services) {
+            # Normalize service path to forward slashes for comparison
+            $normalizedService = $service -replace '\\', '/'
+            if ($relpath -like "$normalizedService*") {
+                # Ensure match is for the service directory, not just a prefix
+                if ($relpath -eq $normalizedService -or $relpath -like "$normalizedService/*") {
+                    if ($changedServices -notcontains $service) {
+                        $changedServices += $service
+                    }
+                }
+            }
+        }
+    }
+}
+
+if ($changedServices.Count -eq 0) {
+    Write-Host "No backend services changed, skipping tests" -ForegroundColor Gray
+    Write-Host ""
+} else {
+    Write-Host "Changed services: $($changedServices -join ', ')" -ForegroundColor Cyan
+    Write-Host ""
+}
 $testsPassed = @()
 $testsFailed = @()
 $testsSkipped = @()
@@ -186,23 +194,103 @@ foreach ($service in $services) {
     if ($hasTests) {
         Write-Host "  Testing $service..." -ForegroundColor Yellow
         
-        # Install dependencies quietly (suppress all output and don't treat warnings as errors)
-        $ErrorActionPreference = "Continue"
-        pip install -q -r requirements.txt *>$null
-        pip install -q pytest pytest-cov *>$null
-        $ErrorActionPreference = "Stop"
+        # Create/activate virtual environment
+        $venvPath = ".venv_ci"
+        $reqHashFile = Join-Path $venvPath ".req_hash"
+        $needsInstall = $false
         
-        # Run tests with coverage
-        $output = pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1
-        
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host "    [PASS] $service passed (>=70% coverage)" -ForegroundColor Green
-            $testsPassed += $service
+        if (!(Test-Path $venvPath)) {
+            Write-Host "    → Creating virtual environment..." -ForegroundColor DarkGray
+            $ErrorActionPreference = "Continue"
+            python -m venv $venvPath *>$null
+            $ErrorActionPreference = "Stop"
+            $needsInstall = $true
         } else {
-            Write-Host "    [FAIL] $service failed (tests or coverage < 70%)" -ForegroundColor Red
-            Write-Host $output -ForegroundColor Gray
+            # Check if requirements.txt changed
+            if (Test-Path "requirements.txt") {
+                $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+                if (Test-Path $reqHashFile) {
+                    $savedHash = Get-Content $reqHashFile -Raw
+                    if ($savedHash.Trim() -ne $currentHash) {
+                        $needsInstall = $true
+                        Write-Host "    → Requirements changed, reinstalling..." -ForegroundColor DarkGray
+                    }
+                } else {
+                    $needsInstall = $true
+                }
+            }
+        }
+        
+        # Activate virtual environment
+        $activateScript = Join-Path $venvPath "Scripts\Activate.ps1"
+        if (Test-Path $activateScript) {
+            & $activateScript
+        }
+        
+        # Install dependencies only if needed
+        if ($needsInstall) {
+            Write-Host "    → Installing dependencies..." -ForegroundColor DarkGray
+            $ErrorActionPreference = "Continue"
+            pip install -r requirements.txt 2>&1 | ForEach-Object { 
+                if ($_ -match "Collecting|Downloading|Installing|Successfully installed") {
+                    Write-Host "      $_" -ForegroundColor DarkGray
+                }
+            }
+            $pipDepsExit = $LASTEXITCODE
+            pip install pytest pytest-cov 2>&1 | ForEach-Object { 
+                if ($_ -match "Collecting|Downloading|Installing|Successfully installed") {
+                    Write-Host "      $_" -ForegroundColor DarkGray
+                }
+            }
+            $pipPytestExit = $LASTEXITCODE
+            
+            # Save hash if install succeeded
+            if ($pipDepsExit -eq 0 -and $pipPytestExit -eq 0 -and (Test-Path "requirements.txt")) {
+                $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+                $currentHash | Out-File $reqHashFile -NoNewline
+            }
+            $ErrorActionPreference = "Stop"
+        } else {
+            Write-Host "    → Using cached dependencies" -ForegroundColor DarkGray
+            $pipDepsExit = 0
+            $pipPytestExit = 0
+        }
+        
+        # Check if pip install failed
+        if ($pipDepsExit -ne 0 -or $pipPytestExit -ne 0) {
+            Write-Host "    [FAIL] $service - Failed to install dependencies" -ForegroundColor Red
             $testsFailed += $service
             $script:FailureCount++
+            deactivate
+        } else {
+            # Run tests with coverage and show live output
+            Write-Host "    → Running tests with coverage..." -ForegroundColor DarkGray
+            $ErrorActionPreference = "Continue"
+            
+            # Show test output in real-time
+            $output = @()
+            pytest -v --tb=short --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1 | ForEach-Object {
+                $output += $_
+                # Show test execution lines in real-time
+                if ($_ -match "^test_|PASSED|FAILED|ERROR|::") {
+                    Write-Host "      $_" -ForegroundColor DarkGray
+                }
+            }
+            $pytestExit = $LASTEXITCODE
+            $ErrorActionPreference = "Stop"
+            
+            if ($pytestExit -eq 0) {
+                Write-Host "    [PASS] $service passed (>=70% coverage)" -ForegroundColor Green
+                $testsPassed += $service
+            } else {
+                Write-Host "    [FAIL] $service failed (tests or coverage < 70%)" -ForegroundColor Red
+                Write-Host ($output -join "`n") -ForegroundColor Gray
+                $testsFailed += $service
+                $script:FailureCount++
+            }
+            
+            # Deactivate virtual environment
+            deactivate
         }
     } else {
         $testsNoTestFiles += $service

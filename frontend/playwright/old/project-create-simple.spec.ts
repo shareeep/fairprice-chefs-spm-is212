@@ -1,22 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { AUTH_PATHS } from './fixtures/auth-paths';
+import { AUTH_PATHS } from '../tests/fixtures/auth-paths';
 
 /**
- * Simple Project Creation Test
+ * Playwright E2E: Simple Project Creation Test
  * - Only runs on Chromium
  * - Creates ONE project and verifies it appears
  * - Cleans up by deleting the project at the end
  */
 
-test.describe('Simple Project Creation', () => {  
+test.describe('Playwright E2E: Simple Project Creation', () => {  
   test.use({ 
     storageState: AUTH_PATHS.manager,
   });
 
   // Use a unique timestamp to avoid conflicts
   const timestamp = Date.now();
-  const PROJECT_NAME = `Test Project ${timestamp}`;
-  const PROJECT_DESC = 'Simple test project for E2E testing';
+  const PROJECT_NAME = `Playwright E2E Simple Project ${timestamp}`;
+  const PROJECT_DESC = 'Playwright E2E: Simple test project for E2E testing';
 
   test('Create and delete a project', async ({ page, browserName }) => {
     // Skip if not chromium

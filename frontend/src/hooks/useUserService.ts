@@ -142,3 +142,40 @@ export const useUserNames = (userIds: string[]) => {
 
   return { userNames, loading };
 };
+
+// Custom hook for displaying user names and roles in components
+export const useUserProfiles = (userIds: string[]) => {
+  const [userProfiles, setUserProfiles] = useState<Map<string, UserProfile>>(new Map());
+  const [loading, setLoading] = useState(false);
+  const { getUsersByIds } = useUserService();
+
+  // Create a stable key for the dependency array
+  const userIdsKey = userIds.sort().join(',');
+
+  useEffect(() => {
+    if (userIds.length === 0) {
+      setUserProfiles(new Map());
+      return;
+    }
+
+    const fetchUsers = async () => {
+      setLoading(true);
+      try {
+        const users = await getUsersByIds(userIds);
+        setUserProfiles(users);
+      } catch (err) {
+        console.error('Failed to fetch user profiles:', err);
+        // Fallback to empty profiles
+        setUserProfiles(new Map());
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUsers();
+    // Only depend on userIdsKey (stable string) to prevent infinite loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userIdsKey]);
+
+  return { userProfiles, loading };
+};

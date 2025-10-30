@@ -125,11 +125,18 @@ export default function TaskBoard() {
       openTask?.taskId
     ) {
       fetch(
-        `http://localhost:5702/get_task_users/${openTask.taskId}`
+        `http://localhost:5702/get_task_users/${openTask.taskId}/${currentUserId}`
       )
         .then((res) => res.json())
-        .then((data) => setProjUsers(data))
-        .catch((err) => console.error(err));
+        .then((data) => {
+          // Extract task_users array from response
+          const users = data.task_users || data;
+          setProjUsers(Array.isArray(users) ? users : []);
+        })
+        .catch((err) => {
+          console.error("Error fetching task users:", err);
+          setProjUsers([]); // Set empty array on error
+        });
     }
   }, [
     subtasks.showAddSubtask,
@@ -311,6 +318,8 @@ export default function TaskBoard() {
         setEditDraft(null);
         setEditDueDate("");
         setEditAssignees([]);
+        // Close the task modal as well
+        setOpenTask(null);
       });
   }
 

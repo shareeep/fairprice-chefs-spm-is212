@@ -435,9 +435,8 @@ def get_or_create_personal_project(user_data):
     """
     try:
         owner_id = user_data["id"]
-        owner_name = (
-            f"User {owner_id}"  # TODO: replace with real profile lookup if available
-        )
+        # Use username from JWT if available, otherwise fall back to User {id}
+        owner_name = user_data.get("username") or f"User {owner_id}"
         service = ProjectService()
         project = service.get_or_create_personal_project(
             owner_id=owner_id, owner_name=owner_name
