@@ -85,6 +85,72 @@ def get_tasks(ownerId):
         return jsonify({"error": f"Internal server error: {str(e)}"}), 500
 
 
+@app.route("/get_tasks_for_users", methods=["POST"])
+def get_tasks_for_users():
+    try:
+        payload = request.get_json(silent=True) or {}
+        user_ids = payload.get("userIds") or payload.get("user_ids")
+
+        if not isinstance(user_ids, list) or not user_ids:
+            return (
+                jsonify({"error": "userIds must be a non-empty list"}),
+                400,
+            )
+
+        # Normalize and deduplicate IDs
+        normalized_ids = [uid for uid in {str(uid).strip() for uid in user_ids} if uid]
+
+        if not normalized_ids:
+            return jsonify({"tasksByUser": {}, "totalTasks": 0}), 200
+
+        query = {
+            "$or": [
+                {"ownerId": {"$in": normalized_ids}},
+                {"creatorId": {"$in": normalized_ids}},
+                {"assigned_users": {"$in": normalized_ids}},
+            ]
+        }
+
+        print(
+            f"🔍 Bulk tasks lookup for users: {normalized_ids} with query: {query}",
+            flush=True,
+        )
+
+        matched_tasks = list(tasks.find(query, {"_id": 0}))
+        print(f"📚 Matched {len(matched_tasks)} tasks across user set", flush=True)
+
+        tasks_by_user = {uid: [] for uid in normalized_ids}
+
+        for task in matched_tasks:
+            participants = set()
+            owner_id = task.get("ownerId")
+            creator_id = task.get("creatorId")
+            assigned_users = task.get("assigned_users") or []
+
+            if owner_id:
+                participants.add(owner_id)
+            if creator_id:
+                participants.add(creator_id)
+            if isinstance(assigned_users, list):
+                participants.update({uid for uid in assigned_users if uid})
+
+            for participant in participants:
+                if participant in tasks_by_user:
+                    tasks_by_user[participant].append(task)
+
+        return jsonify({
+            "tasksByUser": tasks_by_user,
+            "totalTasks": len(matched_tasks),
+        })
+
+    except Exception as e:
+        print(f"💥 Error in get_tasks_for_users: {str(e)}", flush=True)
+        import traceback
+
+        traceback.print_exc()
+        return jsonify({"error": f"Internal server error: {str(e)}"}), 500
+
+
 # CREATE Task
 @app.route("/add_task", methods=["POST"])
 def add_task():

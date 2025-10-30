@@ -5,7 +5,6 @@ from dotenv import load_dotenv
 from datetime import datetime, timedelta
 import os
 import requests
-import json
 import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -31,6 +30,40 @@ USERS_SERVICE_URL = os.getenv("USERS_SERVICE_URL", "http://users-service:5710")
 TASKS_SERVICE_URL = os.getenv("TASKS_SERVICE_URL", "http://tasks-api:5702")
 TIMEZONE = pytz.timezone(os.getenv("TIMEZONE", "Asia/Singapore"))
 scheduler = BackgroundScheduler(timezone=TIMEZONE)
+try:
+    REQUEST_TIMEOUT_SECONDS = float(os.getenv("DAILY_DIGEST_HTTP_TIMEOUT", "6"))
+except ValueError:
+    REQUEST_TIMEOUT_SECONDS = 6.0
+
+
+def fetch_tasks_for_users(user_ids):
+    """Retrieve relevant tasks for a batch of users via the aggregated API."""
+    if not user_ids:
+        return {}
+
+    try:
+        response = requests.post(
+            f"{TASKS_SERVICE_URL}/get_tasks_for_users",
+            json={"userIds": user_ids},
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+        if response.status_code != 200:
+            print(
+                f"⚠️ Failed to fetch tasks for users (status {response.status_code})",
+                flush=True,
+            )
+            return {}
+
+        data = response.json() or {}
+        tasks_by_user = data.get("tasksByUser")
+        if isinstance(tasks_by_user, dict):
+            return {uid: tasks_by_user.get(uid, []) for uid in user_ids}
+
+        print("⚠️ Unexpected tasks payload shape", flush=True)
+    except Exception as e:
+        print(f"❌ Error fetching tasks for users: {str(e)}", flush=True)
+
+    return {}
 
 def send_daily_digest_job():
     """Scheduled job to send daily digest"""
@@ -45,23 +78,32 @@ def send_daily_digest_job():
         users = users_response.json()
         sent_count = 0
         error_count = 0
-        
+
+        eligible_users = []
         for user in users:
-            user_id = user.get('user_id') or user.get('id') 
+            user_id = user.get('user_id') or user.get('id')
             email = user.get('email')
             username = user.get('username', 'User')
-            
+
             if not user_id or not email:
                 print(f"⚠️ Skipping user {username} - missing ID or email")
                 continue
-            
-            tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{user_id}")
-            if tasks_response.status_code != 200:
-                print(f"⚠️ Failed to fetch tasks for user {user_id}")
-                error_count += 1
-                continue
-            
-            tasks = tasks_response.json()
+
+            eligible_users.append({
+                "user_id": user_id,
+                "email": email,
+                "username": username,
+            })
+
+        user_ids = [entry["user_id"] for entry in eligible_users]
+        tasks_by_user = fetch_tasks_for_users(user_ids)
+
+        for entry in eligible_users:
+            user_id = entry["user_id"]
+            email = entry["email"]
+            username = entry["username"]
+
+            tasks = tasks_by_user.get(user_id, [])
             overdue, due_today, due_tomorrow, due_this_week = categorize_tasks(tasks)
             
             if send_digest_email(email, username, overdue, due_today, due_tomorrow, due_this_week):
@@ -209,11 +251,8 @@ def test_daily_digest():
         
         print(f"Testing digest for user {test_user_id}")
         
-        tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{test_user_id}")
-        if tasks_response.status_code != 200:
-            return jsonify({"error": f"Failed to fetch tasks for user {test_user_id}"}), 500
-        
-        tasks = tasks_response.json()
+        tasks_by_user = fetch_tasks_for_users([test_user_id])
+        tasks = tasks_by_user.get(test_user_id, [])
         overdue, due_today, due_tomorrow, due_this_week = categorize_tasks(tasks)
         
         if send_digest_email(test_email, test_username, overdue, due_today, due_tomorrow, due_this_week):
@@ -247,23 +286,32 @@ def send_daily_digest():
         users = users_response.json()
         sent_count = 0
         error_count = 0
-        
+
+        eligible_users = []
         for user in users:
-            user_id = user.get('user_id') or user.get('id')  
+            user_id = user.get('user_id') or user.get('id')
             email = user.get('email')
             username = user.get('username', 'User')
-            
+
             if not user_id or not email:
                 print(f"⚠️ Skipping user {username} - missing ID or email")
                 continue
-            
-            tasks_response = requests.get(f"{TASKS_SERVICE_URL}/get_tasks/{user_id}")
-            if tasks_response.status_code != 200:
-                print(f"⚠️ Failed to fetch tasks for user {user_id}")
-                error_count += 1
-                continue
-            
-            tasks = tasks_response.json()
+
+            eligible_users.append({
+                "user_id": user_id,
+                "email": email,
+                "username": username,
+            })
+
+        user_ids = [entry["user_id"] for entry in eligible_users]
+        tasks_by_user = fetch_tasks_for_users(user_ids)
+
+        for entry in eligible_users:
+            user_id = entry["user_id"]
+            email = entry["email"]
+            username = entry["username"]
+
+            tasks = tasks_by_user.get(user_id, [])
             overdue, due_today, due_tomorrow, due_this_week = categorize_tasks(tasks)
             
             if send_digest_email(email, username, overdue, due_today, due_tomorrow, due_this_week):
