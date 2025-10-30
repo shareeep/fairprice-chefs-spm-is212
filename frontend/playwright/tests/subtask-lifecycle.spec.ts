@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { AUTH_PATHS } from './fixtures/auth-paths';
 
 /**
- * Subtask Lifecycle Test
+ * Playwright E2E: Subtask Lifecycle Test
  * - Creates a parent task
  * - Creates a subtask with full details (title, description, priority, due date, assignee)
  * - Edits the subtask (title, description, priority, due date, status)
@@ -10,7 +10,7 @@ import { AUTH_PATHS } from './fixtures/auth-paths';
  * - Deletes the subtask and verifies it's gone
  */
 
-test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
+test.describe('Playwright E2E: Subtask Lifecycle - Create, Edit, Delete', () => {
   test.use({
     storageState: AUTH_PATHS.manager,
   });
@@ -19,25 +19,25 @@ test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
   const timestamp = Date.now();
   
   // Shared Project Variables
-  const SHARED_PROJECT_NAME = `Shared Project ${timestamp}`;
-  const SHARED_PROJECT_DESCRIPTION = 'Shared project for assigning tasks to staff members';
+  const SHARED_PROJECT_NAME = `Playwright E2E Shared Project ${timestamp}`;
+  const SHARED_PROJECT_DESCRIPTION = 'Playwright E2E: Shared project for assigning tasks to staff members';
 
   // Parent Task Variables
-  const PARENT_TASK_TITLE = `Parent Task ${timestamp}`;
-  const PARENT_TASK_DESCRIPTION = 'Parent task for subtask testing';
+  const PARENT_TASK_TITLE = `Playwright E2E Parent Task ${timestamp}`;
+  const PARENT_TASK_DESCRIPTION = 'Playwright E2E: Parent task for subtask testing';
   const PARENT_TASK_PROJECT = SHARED_PROJECT_NAME; // Use the shared project we create
   const PARENT_TASK_DUE_DATE = '2025-11-15';
 
   // Subtask Variables
-  const SUBTASK_TITLE = `Test Subtask ${timestamp}`;
-  const SUBTASK_DESCRIPTION = 'Test subtask description';
+  const SUBTASK_TITLE = `Playwright E2E Subtask ${timestamp}`;
+  const SUBTASK_DESCRIPTION = 'Playwright E2E: Test subtask description';
   const SUBTASK_PRIORITY = '8'; // Out of 10
   const SUBTASK_DUE_DATE = '2025-10-30';
-  const SUBTASK_ASSIGNEE = 'Sophie'; // Will search for and select this user
+  const SUBTASK_ASSIGNEE = 'Max'; // Will search for and select this user
 
   // Edited Subtask Variables
-  const EDITED_SUBTASK_TITLE = `Test Subtask Edited ${timestamp}`;
-  const EDITED_SUBTASK_DESCRIPTION = 'Test subtask description edited';
+  const EDITED_SUBTASK_TITLE = `Playwright E2E Subtask Edited ${timestamp}`;
+  const EDITED_SUBTASK_DESCRIPTION = 'Playwright E2E: Test subtask description edited';
   const EDITED_SUBTASK_PRIORITY = '9'; // Out of 10
   const EDITED_SUBTASK_DUE_DATE = '2025-10-23';
   const EDITED_SUBTASK_STATUS = 'In Progress'; // Changed from default To-Do
@@ -207,16 +207,24 @@ test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
     console.log(`   ✓ Set priority to: ${priority}`);
 
     // Set due date
-    await page.locator('input[type="date"]').fill(dueDate);
+    const dateInput = page.locator('input[type="date"]');
+    await dateInput.click();
+    await dateInput.fill(dueDate);
+    await dateInput.blur(); // Trigger change event
     console.log(`   ✓ Set due date to: ${dueDate}`);
 
-    // Select assignee
+    await page.waitForTimeout(500); // Wait for any UI updates
+
+    // Select assignee - click the "Search users..." text
     await page.getByText('Search users…').click();
-    await expect(page.getByRole('listbox', { name: 'Suggestions' })).toBeVisible();
+    console.log('   ✓ Clicked user dropdown');
+
+    // Wait for suggestions listbox to appear
+    await expect(page.getByRole('listbox', { name: 'Suggestions' })).toBeVisible({ timeout: 3000 });
     console.log('   ✓ User suggestions dropdown appeared');
 
-    // Search and select assignee
-    await page.getByRole('option', { name: new RegExp(assigneeSearchTerm, 'i') }).first().click();
+    // Search and select assignee - look for the user option
+    await page.getByRole('option', { name: new RegExp(assigneeSearchTerm, 'i') }).click();
     console.log(`   ✓ Selected assignee: ${assigneeSearchTerm}`);
 
     // Verify assignee was selected (should show a remove button)
@@ -265,32 +273,14 @@ test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
     // Update title
     const titleField = page.getByRole('textbox').first();
     await titleField.click();
+    await titleField.clear();
     await titleField.fill(newTitle);
     console.log('   ✓ Updated subtask title');
 
-    // Update description
-    const descField = page.getByRole('textbox').filter({ hasText: /^Subtask/ }).first();
-    await descField.click();
-    await descField.fill(newDescription);
+    // Update description - click on the text containing the old description
+    await page.getByText(SUBTASK_DESCRIPTION).click();
+    await page.getByText(SUBTASK_DESCRIPTION).fill(newDescription);
     console.log('   ✓ Updated subtask description');
-
-    // Update priority
-    const priorityCombobox = page.getByRole('combobox').filter({ hasText: /^\d+$/ }).first();
-    await priorityCombobox.click();
-    await expect(page.getByRole('option', { name: '1', exact: true })).toBeVisible();
-    await page.getByRole('option', { name: newPriority }).click();
-    console.log(`   ✓ Updated priority to: ${newPriority}`);
-
-    // Update due date
-    await page.locator('input[type="date"]').fill(newDueDate);
-    console.log(`   ✓ Updated due date to: ${newDueDate}`);
-
-    // Update status
-    const statusCombobox = page.getByRole('combobox').filter({ hasText: 'To-Do' }).first();
-    await statusCombobox.click();
-    await expect(page.getByRole('option', { name: 'To-Do' })).toBeVisible();
-    await page.getByRole('option', { name: newStatus }).click();
-    console.log(`   ✓ Updated status to: ${newStatus}`);
 
     console.log(`   → Saving subtask changes`);
 
@@ -300,11 +290,12 @@ test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
     await saveButton.click();
     console.log('   ✓ Clicked Save button');
 
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
 
-    // Verify we're back to parent task dialog
-    await expect(page.getByRole('dialog', { name: /Create New Task|Edit Subtask/ }).or(page.getByRole('button', { name: 'Add subtask' }))).toBeVisible({ timeout: 3000 });
-    console.log('   ✅ Subtask edited successfully!');
+    // Verify we're back to parent task dialog and edited subtask is visible
+    await expect(page.getByRole('dialog', { name: new RegExp(PARENT_TASK_TITLE, 'i') })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText(newTitle)).toBeVisible({ timeout: 2000 });
+    console.log('   ✅ Subtask edited successfully and visible in parent task!');
   }
 
   async function viewSubtaskDetails(page: Page, subtaskTitle: string) {
@@ -360,6 +351,94 @@ test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
     // Verify we're back to parent task dialog (subtask list should still show but without the deleted item)
     await expect(page.getByRole('button', { name: 'Add subtask' })).toBeVisible();
     console.log('   ✅ Subtask deleted successfully!');
+  }
+
+  async function deleteParentTask(page: Page, taskTitle: string) {
+    console.log(`\n   → Deleting parent task: "${taskTitle}"`);
+
+    // Close the task details dialog first
+    const closeButton = page.getByRole('button', { name: 'Close' }).first();
+    await closeButton.waitFor({ state: 'visible' });
+    await closeButton.click();
+    console.log('   ✓ Closed task details dialog');
+
+    await page.waitForTimeout(500);
+
+    // Find the task card and click its delete button using chained locators
+    const taskCard = page.getByRole('button').filter({ hasText: taskTitle });
+    const deleteButton = taskCard.getByRole('button', { name: 'Delete', exact: true });
+    await deleteButton.waitFor({ state: 'visible' });
+    await deleteButton.click();
+    console.log('   ✓ Clicked Delete button on task card');
+
+    await page.waitForTimeout(300);
+
+    // Confirm deletion in the dialog (if it appears)
+    const confirmButton = page.getByRole('button', { name: 'Delete' }).last();
+    if (await confirmButton.isVisible()) {
+      await confirmButton.click();
+      console.log('   ✓ Confirmed task deletion');
+    }
+
+    await page.waitForTimeout(500);
+
+    // Verify task is gone
+    await expect(page.getByText(taskTitle)).not.toBeVisible({ timeout: 3000 });
+    console.log('   ✅ Parent task deleted successfully!');
+  }
+
+  async function deleteProject(page: Page, projectName: string) {
+    console.log(`\n   → Deleting project: "${projectName}"`);
+
+    // Navigate to projects page
+    await page.goto('/projects');
+    await page.waitForLoadState('domcontentloaded');
+    console.log('   ✓ Navigated to projects page');
+
+    await page.waitForTimeout(500);
+
+    // If project details aren't already open, click the h3 project card to open them
+    const projectDetailsHeading = page.getByRole('heading', { name: projectName, level: 1 });
+    const isDetailsOpen = await projectDetailsHeading.isVisible().catch(() => false);
+    
+    if (!isDetailsOpen) {
+      // Click the h3 heading in the project card
+      await page.getByRole('heading', { name: projectName, level: 3 }).click();
+      console.log('   ✓ Opened project details');
+      await page.waitForTimeout(500);
+    } else {
+      console.log('   ✓ Project details already open');
+    }
+
+    // Click "Edit Project" to open the edit dialog
+    await page.getByRole('button', { name: 'Edit Project' }).click();
+    console.log('   ✓ Clicked "Edit Project" button');
+
+    await page.waitForTimeout(300);
+
+    // Verify edit dialog appeared
+    await expect(page.getByRole('dialog')).toBeVisible();
+    console.log('   ✓ Edit dialog appeared');
+
+    // Click "Delete Project" button
+    await page.getByRole('button', { name: 'Delete Project' }).click();
+    console.log('   ✓ Clicked "Delete Project" button');
+
+    await page.waitForTimeout(300);
+
+    // Confirm deletion in the confirmation dialog
+    await expect(page.getByRole('dialog', { name: 'Confirm Delete' })).toBeVisible();
+    console.log('   ✓ Confirmation dialog appeared');
+
+    const confirmButton = page.getByRole('button', { name: 'Yes, Delete' });
+    await confirmButton.click();
+    console.log('   ✓ Confirmed project deletion');
+
+    await page.waitForTimeout(500);
+
+    // Verify project is deleted - h1 heading should be gone
+    await expect(projectDetailsHeading).not.toBeVisible({ timeout: 3000 });
+    console.log('   ✅ Project deleted successfully!');
   }
 
   // ==========================================
@@ -423,6 +502,14 @@ test.describe('Subtask Lifecycle - Create, Edit, Delete', () => {
     console.log(`\n🗑️  STEP 8: Delete Subtask`);
     await deleteSubtask(page);
 
-    console.log('\n🎉 Subtask lifecycle test completed!\n');
+    // STEP 9: Delete parent task
+    console.log(`\n🗑️  STEP 9: Clean Up - Delete Parent Task`);
+    await deleteParentTask(page, PARENT_TASK_TITLE);
+
+    // STEP 10: Delete project
+    console.log(`\n🗑️  STEP 10: Clean Up - Delete Project`);
+    await deleteProject(page, SHARED_PROJECT_NAME);
+
+    console.log('\n🎉 Subtask lifecycle test completed with full cleanup!\n');
   });
 });

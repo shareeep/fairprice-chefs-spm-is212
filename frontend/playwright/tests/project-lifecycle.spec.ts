@@ -2,23 +2,23 @@ import { test, expect, Page } from '@playwright/test';
 import { AUTH_PATHS } from './fixtures/auth-paths';
 
 /**
- * Project Creation, Edit, and Deletion Test
+ * Playwright E2E: Project Creation, Edit, and Deletion Test
  * - Tests full lifecycle of a project for HR user
  * - Creates a project, edits it, and deletes it
  * - Verifies each action completes successfully
  */
 
-test.describe('Project Lifecycle - HR User', () => {
+test.describe('Playwright E2E: Project Lifecycle - HR User', () => {
   test.use({
     storageState: AUTH_PATHS.hr,
   });
 
   // Use a unique timestamp to avoid conflicts
   const timestamp = Date.now();
-  const PROJECT_NAME = `HR Test Project ${timestamp}`;
-  const PROJECT_DESC = 'Test project for HR user lifecycle testing';
-  const EDITED_NAME = `HR Test Project Edited ${timestamp}`;
-  const EDITED_DESC = 'Updated description for HR test project';
+  const PROJECT_NAME = `Playwright E2E HR Project ${timestamp}`;
+  const PROJECT_DESC = 'Playwright E2E: Test project for HR user lifecycle testing';
+  const EDITED_NAME = `Playwright E2E HR Project Edited ${timestamp}`;
+  const EDITED_DESC = 'Playwright E2E: Updated description for HR test project';
 
   // ==========================================
   // HELPER FUNCTIONS
@@ -27,7 +27,7 @@ test.describe('Project Lifecycle - HR User', () => {
   async function navigateToProjects(page: Page) {
     console.log('   → Navigating to projects page');
     await page.goto('/projects');
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     console.log('   ✓ Navigated to /projects');
   }
 
@@ -51,10 +51,15 @@ test.describe('Project Lifecycle - HR User', () => {
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 5000 });
     console.log('   ✓ Dialog closed');
 
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+
+    // Click on the project card to navigate to it (in case app selects a different project)
+    console.log(`   → Navigating to created project`);
+    await page.getByRole('heading', { name, level: 3 }).click();
+    await page.waitForTimeout(300);
 
     // Verify project creation by checking header contains the project name
-    await expect(page.locator('h1')).toContainText(name);
+    await expect(page.locator('h1')).toContainText(name, { timeout: 5000 });
     console.log('   ✅ Project created successfully!');
   }
 
@@ -81,10 +86,10 @@ test.describe('Project Lifecycle - HR User', () => {
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 5000 });
     console.log('   ✓ Dialog closed');
 
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
 
-    // Verify edit by checking if new name appears in header
-    await expect(page.locator('h1')).toContainText(newName);
+    // Verify edit by checking if new name appears in the h1 header (wait for potential navigation)
+    await expect(page.locator('h1')).toContainText(newName, { timeout: 5000 });
     console.log('   ✅ Project edited successfully!');
   }
 
@@ -107,10 +112,10 @@ test.describe('Project Lifecycle - HR User', () => {
     await page.getByRole('button', { name: 'Yes, Delete' }).click();
     console.log('   ✓ Confirmed deletion');
 
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
 
-    // Verify project is gone
-    await expect(page.getByText(projectName)).toHaveCount(0, { timeout: 3000 });
+    // Verify project is deleted - should not find project card in the list
+    await expect(page.getByRole('heading', { name: projectName, level: 3 })).not.toBeVisible({ timeout: 3000 });
     console.log('   ✅ Project deleted successfully!');
   }
 
@@ -150,17 +155,17 @@ test.describe('Project Lifecycle - HR User', () => {
 // MANAGER USER TEST SUITE
 // ==========================================
 
-test.describe('Project Lifecycle - Manager User', () => {
+test.describe('Playwright E2E: Project Lifecycle - Manager User', () => {
   test.use({
     storageState: AUTH_PATHS.manager,
   });
 
   // Use a unique timestamp to avoid conflicts
   const timestamp = Date.now();
-  const PROJECT_NAME = `Manager Test Project ${timestamp}`;
-  const PROJECT_DESC = 'Test project for Manager user lifecycle testing';
-  const EDITED_NAME = `Manager Test Project Edited ${timestamp}`;
-  const EDITED_DESC = 'Updated description for Manager test project';
+  const PROJECT_NAME = `Playwright E2E Manager Project ${timestamp}`;
+  const PROJECT_DESC = 'Playwright E2E: Test project for Manager user lifecycle testing';
+  const EDITED_NAME = `Playwright E2E Manager Project Edited ${timestamp}`;
+  const EDITED_DESC = 'Playwright E2E: Updated description for Manager test project';
 
   // ==========================================
   // HELPER FUNCTIONS
@@ -169,7 +174,7 @@ test.describe('Project Lifecycle - Manager User', () => {
   async function navigateToProjects(page: Page) {
     console.log('   → Navigating to projects page');
     await page.goto('/projects');
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     console.log('   ✓ Navigated to /projects');
   }
 
@@ -193,10 +198,15 @@ test.describe('Project Lifecycle - Manager User', () => {
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 5000 });
     console.log('   ✓ Dialog closed');
 
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+
+    // Click on the project card to navigate to it (in case app selects a different project)
+    console.log(`   → Navigating to created project`);
+    await page.getByRole('heading', { name, level: 3 }).click();
+    await page.waitForTimeout(300);
 
     // Verify project creation by checking header contains the project name
-    await expect(page.locator('h1')).toContainText(name);
+    await expect(page.locator('h1')).toContainText(name, { timeout: 5000 });
     console.log('   ✅ Project created successfully!');
   }
 
@@ -223,10 +233,10 @@ test.describe('Project Lifecycle - Manager User', () => {
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 5000 });
     console.log('   ✓ Dialog closed');
 
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
 
-    // Verify edit by checking if new name appears in header
-    await expect(page.locator('h1')).toContainText(newName);
+    // Verify edit by checking if new name appears in the h1 header (wait for potential navigation)
+    await expect(page.locator('h1')).toContainText(newName, { timeout: 5000 });
     console.log('   ✅ Project edited successfully!');
   }
 
@@ -249,10 +259,10 @@ test.describe('Project Lifecycle - Manager User', () => {
     await page.getByRole('button', { name: 'Yes, Delete' }).click();
     console.log('   ✓ Confirmed deletion');
 
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
 
-    // Verify project is deleted - text should not be found
-    await expect(page.getByText(projectName)).toHaveCount(0, { timeout: 3000 });
+    // Verify project is deleted - should not find project card in the list
+    await expect(page.getByRole('heading', { name: projectName, level: 3 })).not.toBeVisible({ timeout: 3000 });
     console.log('   ✅ Project deleted successfully!');
   }
 
@@ -292,7 +302,7 @@ test.describe('Project Lifecycle - Manager User', () => {
 // STAFF USER TEST SUITE
 // ==========================================
 
-test.describe('Project Access Control - Staff User', () => {
+test.describe('Playwright E2E: Project Access Control - Staff User', () => {
   test.use({
     storageState: AUTH_PATHS.staff,
   });
@@ -306,7 +316,7 @@ test.describe('Project Access Control - Staff User', () => {
     // STEP 1: Navigate to projects page
     console.log('📍 STEP 1: Navigate to Projects');
     await page.goto('/projects');
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
     console.log('   ✓ Navigated to /projects');
 
     // STEP 2: Verify "+ New" button is disabled
@@ -322,6 +332,31 @@ test.describe('Project Access Control - Staff User', () => {
     // Verify button is disabled
     await expect(newButton).toBeDisabled();
     console.log('   ✓ "+ New" button is disabled');
+
+    // STEP 3: Attempt to click and verify no dialog appears (or error message shows)
+    console.log('\n🚫 STEP 3: Verify Clicking Does Nothing');
+    console.log('   → Attempting to click disabled button');
+    
+    // Try to force click (should do nothing since it's disabled)
+    await newButton.click({ force: true }).catch(() => {
+      console.log('   ✓ Click blocked (expected behavior)');
+    });
+    
+    // Verify no dialog appeared
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+    console.log('   ✓ No dialog appeared');
+
+    // Check if there's a toast/alert message (common pattern for permission errors)
+    // Adjust the selector based on your actual toast/alert component
+    const toast = page.locator('[role="alert"], [data-sonner-toast], .toast, [class*="toast"]').first();
+    const hasToast = await toast.isVisible().catch(() => false);
+    
+    if (hasToast) {
+      const toastText = await toast.textContent();
+      console.log(`   ℹ️  Toast message: "${toastText}"`);
+    } else {
+      console.log('   ℹ️  No toast/alert message displayed');
+    }
 
     console.log('\n✅ Staff user access control verified - cannot create projects!\n');
   });

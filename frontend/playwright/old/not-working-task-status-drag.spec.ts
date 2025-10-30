@@ -1,25 +1,25 @@
 import { test, expect, Page } from '@playwright/test';
-import { AUTH_PATHS } from './fixtures/auth-paths';
+import { AUTH_PATHS } from '../tests/fixtures/auth-paths';
 
 /**
- * Task Board Drag and Drop Test
+ * Playwright E2E: Task Board Drag and Drop Test
  * - Creates a task with full details
  * - Tests dragging task across board columns: To-Do → In Progress → Done → Blocked
  * - Deletes the task at the end
  */
 
-test.describe('Task Board - Drag and Drop', () => {
+test.describe('Playwright E2E: Task Board - Drag and Drop', () => {
   test.use({
     storageState: AUTH_PATHS.manager,
   });
 
   // Use a unique timestamp to avoid conflicts
   const timestamp = Date.now();
-  const TASK_TITLE = `Board Test Task ${timestamp}`;
-  const TASK_DESCRIPTION = 'Test task for board drag and drop';
+  const TASK_TITLE = `Playwright E2E Drag Task ${timestamp}`;
+  const TASK_DESCRIPTION = 'Playwright E2E: Test task for board drag and drop functionality';
   const PROJECT_NAME = 'Personal Tasks';
   const TASK_DUE_DATE = '2025-11-15';
-  const TASK_TAGS = 'testing, automation';
+  const TASK_TAGS = 'playwright, e2e, drag-test';
 
   // ==========================================
   // HELPER FUNCTIONS
@@ -199,10 +199,15 @@ test.describe('Task Board - Drag and Drop', () => {
   }
 
   async function deleteTask(page: Page, taskTitle: string) {
-    console.log(`\n   → Clicking delete button`);
+    console.log(`\n   → Clicking delete button for task: "${taskTitle}"`);
 
-    // Simply find and click the Delete button
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    // Find the task card by title and click its Delete button using Playwright best practices
+    // Filter to get the specific task, then find the Delete button within that task
+    await page
+      .getByRole('button')
+      .filter({ hasText: taskTitle })
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
     console.log('   ✓ Clicked delete button');
 
     // Wait for confirmation dialog if present
