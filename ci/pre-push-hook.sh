@@ -387,7 +387,9 @@ else
     echo -e "${GRAY}   You may need to manually restore: cd backend/mongo-backup && $PYTHON_CMD restore.py${NC}"
 fi
 
-cd "$REPO_ROOT" || exit 1# ============================================
+cd "$REPO_ROOT" || exit 1
+
+# ============================================
 # 5. Secret Scanning (optional - warns if installed)
 # ============================================
 print_header "5/5: Secret Scanning"
