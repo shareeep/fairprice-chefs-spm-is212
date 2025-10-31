@@ -116,7 +116,7 @@ export default function TaskBoard() {
       .then((res) => res.json())
       .then((data) => setAllUsers(data))
       .catch((err) => console.error(err));
-  });
+  }, []); // Empty dependency array - only run once on mount
 
   // Fetch task users when showing add/edit subtask forms
   React.useEffect(() => {

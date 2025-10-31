@@ -40,6 +40,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [isConnected, setIsConnected] = useState(false);
   const eventSourceRef = useRef<EventSource | null>(null);
   const commentsEventSourceRef = useRef<EventSource | null>(null);
+  const shownNotificationsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const userId = user?.id; 
@@ -72,11 +73,24 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           case 'unread_notifications':
             break;
 
-          case 'new_notification':
+          case 'new_notification': {
             const notification = data.notification;
+            const notifKey = `${notification.taskId}-${notification.changeType}-${notification.taskStatus}`;
+            
+            // Check if we've already shown a notification for this exact action
+            if (shownNotificationsRef.current.has(notifKey)) {
+              break;
+            }
+            
+            // Add to shown set and auto-remove after 5 seconds
+            shownNotificationsRef.current.add(notifKey);
+            setTimeout(() => {
+              shownNotificationsRef.current.delete(notifKey);
+            }, 5000);
             
             showToastNotification(notification);
             break;
+          }
 
           default:
             console.log('Unknown message type:', data.type);
@@ -114,6 +128,17 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
         if (data.type === 'new_comment') {
           const { taskId, text } = data;
+          const commentKey = `comment-${taskId}-${text.substring(0, 50)}`;
+          
+          if (shownNotificationsRef.current.has(commentKey)) {
+            return;
+          }
+          
+          shownNotificationsRef.current.add(commentKey);
+          setTimeout(() => {
+            shownNotificationsRef.current.delete(commentKey);
+          }, 5000);
+          
           toast.info(`New comment on ${taskId}: ${text}`, {
             position: 'top-right',
             autoClose: 5000,
@@ -124,6 +149,17 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           });
         } else if (data.type === 'mention') {
           const { taskId, text } = data;
+          const mentionKey = `mention-${taskId}-${text.substring(0, 50)}`;
+          
+          if (shownNotificationsRef.current.has(mentionKey)) {
+            return;
+          }
+          
+          shownNotificationsRef.current.add(mentionKey);
+          setTimeout(() => {
+            shownNotificationsRef.current.delete(mentionKey);
+          }, 5000);
+          
           toast.warning(`You were mentioned on ${taskId}: ${text}`, {
             position: 'top-right',
             autoClose: 5000,

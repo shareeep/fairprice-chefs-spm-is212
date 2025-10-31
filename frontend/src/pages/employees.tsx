@@ -206,7 +206,7 @@ export default function Employees() {
                     type="text"
                     value={formData.team}
                     onChange={(e) => setFormData({ ...formData, team: e.target.value })}
-                    placeholder="Backend, Frontend, etc."
+                    placeholder="Team A, Team B, Team C etc."
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
