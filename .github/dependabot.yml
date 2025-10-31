@@ -15,6 +15,7 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "Asia/Singapore"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -33,6 +34,7 @@ updates:
     directory: "/backend/auth"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -46,6 +48,7 @@ updates:
     directory: "/backend/projects"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -59,6 +62,7 @@ updates:
     directory: "/backend/tasks"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -72,6 +76,7 @@ updates:
     directory: "/backend/users"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -85,6 +90,7 @@ updates:
     directory: "/backend/comments"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -98,6 +104,7 @@ updates:
     directory: "/backend/subtasks"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -111,6 +118,7 @@ updates:
     directory: "/backend/timesheet"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -124,6 +132,7 @@ updates:
     directory: "/backend/reports-service"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
@@ -137,6 +146,7 @@ updates:
     directory: "/backend/project_utils_service"
     schedule:
       interval: "monthly"
+    target-branch: "dependencies"  # PRs go to non-CI branch to save CI minutes
     open-pull-requests-limit: 1
     labels:
       - "dependencies"
