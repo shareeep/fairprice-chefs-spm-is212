@@ -73,7 +73,7 @@ fi
 # ============================================
 # 1. Frontend Build (CRITICAL - must pass)
 # ============================================
-print_header "1/3: Frontend Build"
+print_header "1/5: Frontend Build"
 
 # Check if frontend files changed
 echo -e "${YELLOW}Checking for frontend changes...${NC}"
@@ -112,7 +112,7 @@ fi
 # ============================================
 # 2. Backend Unit Tests & Coverage (70% minimum)
 # ============================================
-print_header "2/3: Backend Unit Tests & Coverage"
+print_header "2/5: Backend Unit Tests & Coverage"
 
 # Define services array first (needed for changed service detection)
 # Only services WITH tests - aligned with .github/workflows/backend-tests.yml
@@ -162,10 +162,10 @@ while IFS= read -r file; do
 done <<< "$ALL_CHANGED_FILES"
 
 if [ ${#CHANGED_SERVICES[@]} -eq 0 ]; then
-    echo -e "${GRAY}No backend services changed, skipping tests${NC}"
+    echo -e "${GRAY}No backend services with tests were changed, skipping tests${NC}"
     echo ""
 else
-    echo -e "${CYAN}Changed services: ${CHANGED_SERVICES[*]}${NC}"
+    echo -e "${CYAN}Testing changed services: ${CHANGED_SERVICES[*]}${NC}"
     echo ""
 fi
 TESTS_PASSED=()
@@ -312,9 +312,85 @@ if [ ${#TESTS_NO_TEST_FILES[@]} -gt 0 ]; then
 fi
 
 # ============================================
-# 3. Secret Scanning (CRITICAL - blocks CI)
+# 3. MongoDB Backup
 # ============================================
-print_header "3/3: Secret Scanning"
+print_header "3/5: MongoDB Backup"
+
+echo -e "${CYAN}Creating database backup before E2E tests...${NC}"
+cd "$REPO_ROOT/backend/mongo-backup" || exit 1
+
+if $PYTHON_CMD backup.py; then
+    print_success "Database backed up successfully"
+else
+    BACKUP_EXIT_CODE=$?
+    print_error "Database backup failed (exit code: $BACKUP_EXIT_CODE)"
+    echo ""
+    echo -e "${YELLOW}TIP: Check your MongoDB connection in backend/.env${NC}"
+    FAILURE_COUNT=$((FAILURE_COUNT + 1))
+fi
+
+cd "$REPO_ROOT" || exit 1
+
+# ============================================
+# 4. E2E Tests (full suite ~2 min)
+# ============================================
+print_header "4/5: E2E Tests"
+
+echo -e "${CYAN}Running full E2E test suite...${NC}"
+echo -e "${YELLOW}NOTE: This requires backend services running (Docker Compose)${NC}"
+echo ""
+
+cd "$REPO_ROOT/frontend" || exit 1
+
+E2E_EXIT_CODE=0
+
+# Check if Playwright is installed
+if [ ! -d "node_modules/@playwright" ]; then
+    echo -e "${YELLOW}WARNING: Playwright not installed. Run: bun install${NC}"
+    echo -e "${GRAY}   Skipping E2E tests for now...${NC}"
+    echo ""
+# Check if auth state exists
+elif [ ! -f "playwright/.auth/manager.json" ]; then
+    echo -e "${YELLOW}WARNING: Auth state not found. Run: bunx playwright test --project=setup${NC}"
+    echo -e "${GRAY}   Skipping E2E tests for now...${NC}"
+    echo ""
+else
+    # Run full E2E suite
+    if bunx playwright test --project=chromium; then
+        echo ""
+        print_success "E2E tests passed"
+    else
+        E2E_EXIT_CODE=$?
+        echo ""
+        print_error "E2E tests failed (exit code: $E2E_EXIT_CODE)"
+        echo ""
+        echo -e "${YELLOW}TIP: Make sure backend services are running:${NC}"
+        echo -e "${GRAY}   cd backend && docker-compose up -d${NC}"
+        FAILURE_COUNT=$((FAILURE_COUNT + 1))
+    fi
+fi
+
+cd "$REPO_ROOT" || exit 1
+
+# ============================================
+# Always restore database after E2E tests
+# ============================================
+echo ""
+echo -e "${CYAN}Restoring database from backup...${NC}"
+cd "$REPO_ROOT/backend/mongo-backup" || exit 1
+
+if $PYTHON_CMD restore.py; then
+    echo -e "${GREEN}Database restored successfully${NC}"
+else
+    RESTORE_EXIT_CODE=$?
+    echo -e "${YELLOW}Database restore failed (exit code: $RESTORE_EXIT_CODE)${NC}"
+    echo -e "${GRAY}   You may need to manually restore: cd backend/mongo-backup && $PYTHON_CMD restore.py${NC}"
+fi
+
+cd "$REPO_ROOT" || exit 1# ============================================
+# 5. Secret Scanning (optional - warns if installed)
+# ============================================
+print_header "5/5: Secret Scanning"
 
 if command -v gitleaks &> /dev/null; then
     echo -e "${YELLOW}Scanning for secrets...${NC}"

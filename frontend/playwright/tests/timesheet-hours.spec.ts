@@ -62,7 +62,7 @@ test.describe('Timesheet and Hours Management', () => {
 
     // Save the changes
     console.log('   → Saving timesheet changes');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByTitle('Save hours').click();
     await expect(page.locator('tbody')).toContainText('Saved');
     console.log('   ✅ Timesheet saved successfully!');
 

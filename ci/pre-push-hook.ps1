@@ -61,7 +61,7 @@ $ErrorActionPreference = "Stop"
 # ============================================
 # 1. Frontend Build (CRITICAL - must pass)
 # ============================================
-Print-Header "1/3: Frontend Build"
+Print-Header "1/5: Frontend Build"
 
 # Check if frontend files changed
 Write-Host "Checking for frontend changes..." -ForegroundColor Yellow
@@ -106,7 +106,7 @@ if (!$frontendChanged) {
 # ============================================
 # 2. Backend Unit Tests & Coverage (70% minimum)
 # ============================================
-Print-Header "2/3: Backend Unit Tests & Coverage"
+Print-Header "2/5: Backend Unit Tests & Coverage"
 
 # Define services array first (needed for changed service detection)
 # Only services WITH tests - aligned with .github/workflows/backend-tests.yml
@@ -158,10 +158,10 @@ foreach ($file in $allChangedFiles) {
 }
 
 if ($changedServices.Count -eq 0) {
-    Write-Host "No backend services changed, skipping tests" -ForegroundColor Gray
+    Write-Host "No backend services with tests were changed, skipping tests" -ForegroundColor Gray
     Write-Host ""
 } else {
-    Write-Host "Changed services: $($changedServices -join ', ')" -ForegroundColor Cyan
+    Write-Host "Testing changed services: $($changedServices -join ', ')" -ForegroundColor Cyan
     Write-Host ""
 }
 $testsPassed = @()
@@ -323,9 +323,115 @@ if ($testsNoTestFiles.Count -gt 0) {
 }
 
 # ============================================
-# 3. Secret Scanning (CRITICAL - blocks CI)
+# 3. MongoDB Backup
 # ============================================
-Print-Header "3/3: Secret Scanning"
+Print-Header "3/5: MongoDB Backup"
+
+Write-Host "Creating database backup before E2E tests..." -ForegroundColor Cyan
+Push-Location "$repoRoot\backend\mongo-backup"
+
+$previousErrorActionPreference = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+
+python backup.py 2>&1 | ForEach-Object {
+    Write-Host "  $_"
+}
+$backupExitCode = $LASTEXITCODE
+
+$ErrorActionPreference = $previousErrorActionPreference
+
+Write-Host ""
+if ($backupExitCode -eq 0) {
+    Print-Success "Database backed up successfully"
+} else {
+    Print-Error "Database backup failed (exit code: $backupExitCode)"
+    Write-Host ""
+    Write-Host "TIP: Check your MongoDB connection in backend/.env" -ForegroundColor Yellow
+}
+
+Pop-Location
+
+# ============================================
+# 4. E2E Tests (full suite ~2 min)
+# ============================================
+Print-Header "4/5: E2E Tests"
+
+Write-Host "Running full E2E test suite..." -ForegroundColor Cyan
+Write-Host "NOTE: This requires backend services running (Docker Compose)" -ForegroundColor Yellow
+Write-Host ""
+
+Push-Location "$repoRoot\frontend"
+
+# Check if Playwright is installed
+if (!(Test-Path "node_modules\@playwright")) {
+    Write-Host "WARNING: Playwright not installed. Run: bun install" -ForegroundColor Yellow
+    Write-Host "   Skipping E2E tests for now..." -ForegroundColor Gray
+    Write-Host ""
+    $e2eExitCode = 0
+}
+# Check if auth state exists
+elseif (!(Test-Path "playwright\.auth\manager.json")) {
+    Write-Host "WARNING: Auth state not found. Run: bunx playwright test --project=setup" -ForegroundColor Yellow
+    Write-Host "   Skipping E2E tests for now..." -ForegroundColor Gray
+    Write-Host ""
+    $e2eExitCode = 0
+}
+else {
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+
+    # Run full E2E suite
+    bunx playwright test --project=chromium 2>&1 | ForEach-Object {
+        Write-Host "  $_"
+    }
+    $e2eExitCode = $LASTEXITCODE
+
+    $ErrorActionPreference = $previousErrorActionPreference
+
+    Write-Host ""
+    if ($e2eExitCode -eq 0) {
+        Print-Success "E2E tests passed"
+    } else {
+        Print-Error "E2E tests failed (exit code: $e2eExitCode)"
+        Write-Host ""
+        Write-Host "TIP: Make sure backend services are running:" -ForegroundColor Yellow
+        Write-Host "   cd backend && docker-compose up -d" -ForegroundColor Gray
+    }
+}
+
+Pop-Location
+
+# ============================================
+# Always restore database after E2E tests
+# ============================================
+Write-Host ""
+Write-Host "Restoring database from backup..." -ForegroundColor Cyan
+Push-Location "$repoRoot\backend\mongo-backup"
+
+$previousErrorActionPreference = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+
+python restore.py 2>&1 | ForEach-Object {
+    Write-Host "  $_"
+}
+$restoreExitCode = $LASTEXITCODE
+
+$ErrorActionPreference = $previousErrorActionPreference
+
+Write-Host ""
+if ($restoreExitCode -eq 0) {
+    Write-Host "Database restored successfully" -ForegroundColor Green
+} else {
+    Write-Host "Database restore failed (exit code: $restoreExitCode)" -ForegroundColor Yellow
+    Write-Host "   You may need to manually restore: cd backend/mongo-backup && python restore.py" -ForegroundColor Gray
+}
+
+Pop-Location
+
+# ============================================
+# 5. Secret Scanning (optional - warns if installed)
+# ============================================
+Print-Header "5/5: Secret Scanning"
 
 if (Get-Command gitleaks -ErrorAction SilentlyContinue) {
     Push-Location $repoRoot

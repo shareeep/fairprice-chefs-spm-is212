@@ -150,7 +150,7 @@ test.describe('Playwright E2E: Subtask Lifecycle - Create, Edit, Delete', () => 
     console.log('   ✓ Dialog closed');
 
     // Verify task is visible
-    await expect(page.getByText(title)).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 3000 });
     console.log('   ✅ Parent task created successfully!');
   }
 
@@ -294,7 +294,7 @@ test.describe('Playwright E2E: Subtask Lifecycle - Create, Edit, Delete', () => 
 
     // Verify we're back to parent task dialog and edited subtask is visible
     await expect(page.getByRole('dialog', { name: new RegExp(PARENT_TASK_TITLE, 'i') })).toBeVisible({ timeout: 3000 });
-    await expect(page.getByText(newTitle)).toBeVisible({ timeout: 2000 });
+    await expect(page.getByText(newTitle).first()).toBeVisible({ timeout: 2000 });
     console.log('   ✅ Subtask edited successfully and visible in parent task!');
   }
 
@@ -364,10 +364,11 @@ test.describe('Playwright E2E: Subtask Lifecycle - Create, Edit, Delete', () => 
 
     await page.waitForTimeout(500);
 
-    // Find the task card and click its delete button using chained locators
-    const taskCard = page.getByRole('button').filter({ hasText: taskTitle });
+    // Find the EXACT task card by matching the full title text precisely
+    // Use getByText with exact match to avoid substring issues
+    const taskCard = page.locator('main').getByText(taskTitle, { exact: true }).locator('..').locator('..');
     const deleteButton = taskCard.getByRole('button', { name: 'Delete', exact: true });
-    await deleteButton.waitFor({ state: 'visible' });
+    await deleteButton.waitFor({ state: 'visible', timeout: 5000 });
     await deleteButton.click();
     console.log('   ✓ Clicked Delete button on task card');
 
@@ -382,8 +383,8 @@ test.describe('Playwright E2E: Subtask Lifecycle - Create, Edit, Delete', () => 
 
     await page.waitForTimeout(500);
 
-    // Verify task is gone
-    await expect(page.getByText(taskTitle)).not.toBeVisible({ timeout: 3000 });
+    // Verify task is gone - check only in main task board area (excludes toast notifications)
+    await expect(page.locator('main').getByText(taskTitle, { exact: true })).toHaveCount(0, { timeout: 3000 });
     console.log('   ✅ Parent task deleted successfully!');
   }
 
