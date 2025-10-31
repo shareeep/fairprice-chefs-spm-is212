@@ -60,8 +60,8 @@ jobs:
       - name: Run Tests with Coverage (70% minimum)
         working-directory: backend/${{ matrix.service }}
         run: |
-          # Check if there are actual test files
-          if find tests -name 'test_*.py' -type f 2>/dev/null | grep -q . || ls test_*unit*.py test_*service*.py 2>/dev/null | grep -q .; then
+          # Check if there are actual test files (in tests/ folder or at root)
+          if find tests -name 'test_*.py' -type f 2>/dev/null | grep -q . || ls test_*.py 2>/dev/null | grep -q .; then
             echo "Running tests with coverage for ${{ matrix.service }}..."
             echo "📊 Minimum coverage requirement: 70%" >> $GITHUB_STEP_SUMMARY
             
