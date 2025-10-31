@@ -271,3 +271,6 @@ backend/timesheet/*_QUICK_*.md
 backend/timesheet/*PLAN*.md
 backend/timesheet/*SETUP*.md
 
+# MongoDB Backups
+backend/mongo-backup/backups/
+

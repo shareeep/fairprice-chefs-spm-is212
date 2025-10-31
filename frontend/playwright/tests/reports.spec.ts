@@ -78,7 +78,7 @@ test.describe('Playwright E2E: Reports - Task Performance and Project Reports', 
     await page.getByText('Sophie').click();
     
     console.log('   → Verifying Sophie\'s task data');
-    await expect(page.locator('tbody')).toContainText('TSK-9F1736');
+    await expect(page.locator('tbody')).toContainText('TSK-C70C0F');
     await expect(page.locator('tbody')).toContainText('Sophie');
     await expect(page.getByRole('heading')).toContainText('Task Performance Report');
     console.log('   ✓ Sophie\'s task data visible');

@@ -51,7 +51,7 @@ test.describe('Playwright E2E: Task Board Advanced Filters - Manager User', () =
 
     // Verify Small Project Demo tasks are visible
     console.log('   → Verifying Small Project Demo tasks');
-    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-9F1736Check-in with SophieRegarding upcoming')).toBeVisible();
+    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-C70C0FCheck-in with SophieRegarding upcoming')).toBeVisible();
     console.log('   ✅ Small Project Demo tasks displayed correctly');
 
     // STEP 3: Test Team Filter - Team A
@@ -185,14 +185,14 @@ test.describe('Playwright E2E: Task Board Advanced Filters - Manager User', () =
     console.log('\n   📋 Verifying cool-demo tag filtered tasks');
     await expect(page.getByRole('main')).toMatchAriaSnapshot(`
       - text: To-Do No tasks In Progress No tasks Done No tasks Blocked
-      - 'button /Blocked TSK-C1549F Report for Mr\\. Boss Max Personal'' Project Task Main Assignee: Max 8 Personal Tasks Due: \\d+-\\d+-\\d+ Delete/':
-        - 'button /Blocked TSK-C1549F Report for Mr\\. Boss Max Personal'' Project Task Main Assignee: Max 8 Personal Tasks Due: \\d+-\\d+-\\d+ Delete/':
+      - 'button /Blocked TSK-37EE04 Report for Mr\\. Boss Overdue\\.\\.\\. again Main Assignee: Max 7 Personal Tasks Due: \\d+-\\d+-\\d+ Delete/':
+        - 'button /Blocked TSK-37EE04 Report for Mr\\. Boss Overdue\\.\\.\\. again Main Assignee: Max 7 Personal Tasks Due: \\d+-\\d+-\\d+ Delete/':
           - combobox [disabled]:
             - option "To-Do"
             - option "In Progress"
             - option "Done"
             - option "Blocked" [selected]
-          - paragraph: Max Personal' Project Task
+          - paragraph: Overdue... again
           - button "Delete"
       `);
     console.log('   ✅ Cool-demo tag filter working correctly');

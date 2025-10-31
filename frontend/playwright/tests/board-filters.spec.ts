@@ -67,9 +67,8 @@ test.describe('Playwright E2E: Task Board Filters - Manager User', () => {
 
     // Verify high priority tasks are visible
     console.log('   → Verifying high priority tasks');
-    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-0FF50EReport for Mr. PresidentMax Personal\'')).toBeVisible();
-    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-C1549FReport for Mr. BossMax Personal\' Project')).toBeVisible();
-    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-935B8FKickstart Call 📞Max + Stella (Main) +')).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'Done TSK-0FF50E Report for Mr.' }).first()).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'To-Do TSK-935B8F Kickstart Call' }).first()).toBeVisible();
     console.log('   ✅ High priority tasks displayed correctly');
 
     // STEP 5: Test Medium Priority Filter
@@ -93,9 +92,11 @@ test.describe('Playwright E2E: Task Board Filters - Manager User', () => {
 
     // Verify medium priority tasks are visible
     console.log('   → Verifying medium priority tasks');
-    await expect(page.getByRole('button', { name: 'In Progress ↻ Every 15 days' }).first()).toBeVisible();
-    await expect(page.getByText('To-DoIn ProgressDoneBlocked↻ Every 15 daysTSK-BFCF21Managers Ceremony 🎺Max (')).toBeVisible();
-    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-338B9EDiscuss Onboarding Process! 🏢Max + Stella')).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'In Progress ↻ Every 15 days TSK-FB5576 Managers Ceremony' }).first()).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'To-Do TSK-338B9E Discuss Onboarding Process!' }).first()).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'Done TSK-C70C0F Check-in with Sophie' }).first()).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'Blocked TSK-37EE04 Report for Mr. Boss' }).first()).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'TSK-256B4E Mr. Boss\'s Boss Report' }).first()).toBeVisible();
     console.log('   ✅ Medium priority tasks displayed correctly');
 
     // STEP 6: Test Low Priority Filter
@@ -119,8 +120,7 @@ test.describe('Playwright E2E: Task Board Filters - Manager User', () => {
 
     // Verify low priority tasks are visible
     console.log('   → Verifying low priority tasks');
-    await expect(page.getByRole('button', { name: 'In Progress TSK-B4759C Plan' }).first()).toBeVisible();
-    await expect(page.getByText('To-DoIn ProgressDoneBlockedTSK-B4759CPlan Team Lunch! 🍕Max + Sophie (Main) +')).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'In Progress TSK-B4759C Plan Team Lunch!' }).first()).toBeVisible();
     console.log('   ✅ Low priority tasks displayed correctly');
 
     // STEP 7: Verify filter menu still accessible
