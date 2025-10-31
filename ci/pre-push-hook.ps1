@@ -109,26 +109,28 @@ if (!$frontendChanged) {
 Print-Header "2/3: Backend Unit Tests & Coverage"
 
 # Define services array first (needed for changed service detection)
+# Only services WITH tests - aligned with .github/workflows/backend-tests.yml
 $services = @(
-    "auth", 
-    "projects", 
-    "tasks", 
-    "users", 
-    "comments", 
-    "project_utils_service", 
-    "reports-service", 
-    "subtasks", 
-    "timesheet",
-    "team-summary-service",
-    # "recurring_tasks", Temporary Skip
-    "notification\tasks_email",
-    "notification\tasks_inapp",
+    "comments",
+    "subtasks",
+    "recurring_tasks",
+    "users",
     "notification\comments_email",
     "notification\comments_inapp",
-    "notification\notification_settings",
     "notification\daily_digest",
-    "notification\notification_center"
+    "notification\notification_center",
+    "notification\notification_settings",
+    "notification\tasks_email",
+    "notification\tasks_inapp"
 )
+# Services WITHOUT tests (skipped):
+# - auth
+# - projects
+# - tasks
+# - project_utils_service
+# - reports-service (tests in backend/tests/ folder)
+# - timesheet (tests in backend/tests/ folder)
+# - team-summary-service (tests in backend/tests/ folder)
 
 # Get list of changed files in backend (reuse previously fetched files)
 Write-Host "Detecting changed services..." -ForegroundColor Yellow

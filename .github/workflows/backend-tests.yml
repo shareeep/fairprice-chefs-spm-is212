@@ -17,7 +17,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [auth, projects, tasks, users, comments, project_utils_service, reports-service, subtasks, timesheet]
+        # Services WITH tests:
+        service: 
+          - comments
+          - subtasks
+          - recurring_tasks
+          - users
+          - notification/comments_email
+          - notification/comments_inapp
+          - notification/daily_digest
+          - notification/notification_center
+          - notification/notification_settings
+          - notification/tasks_email
+          - notification/tasks_inapp
+        # Services WITHOUT tests (not included in CI):
+        # - auth
+        # - projects
+        # - tasks
+        # - project_utils_service
+        # Note: reports-service, team-summary-service, and timesheet have tests in backend/tests/ folder
+        # but need refactoring to be in their own service directories
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
