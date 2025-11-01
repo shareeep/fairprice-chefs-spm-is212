@@ -347,72 +347,16 @@ deactivate
 cd "$REPO_ROOT" || exit 1
 
 # ============================================
-# 4. E2E Tests (full suite ~2 min)
+# 4. E2E Tests (TEMPORARILY DISABLED)
 # ============================================
 print_header "4/5: E2E Tests"
 
-echo -e "${CYAN}Running full E2E test suite...${NC}"
-echo -e "${YELLOW}NOTE: This requires backend services running (Docker Compose)${NC}"
+echo -e "${YELLOW}E2E tests temporarily disabled in pre-push hook${NC}"
+echo -e "${GRAY}NOTE: E2E tests still run in GitHub Actions CI${NC}"
 echo ""
-
-cd "$REPO_ROOT/frontend" || exit 1
-
-E2E_EXIT_CODE=0
-
-# Check if Playwright is installed
-if [ ! -d "node_modules/@playwright" ]; then
-    echo -e "${YELLOW}WARNING: Playwright not installed. Run: bun install${NC}"
-    echo -e "${GRAY}   Skipping E2E tests for now...${NC}"
-    echo ""
-# Check if auth state exists
-elif [ ! -f "playwright/.auth/manager.json" ]; then
-    echo -e "${YELLOW}WARNING: Auth state not found. Run: bunx playwright test --project=setup${NC}"
-    echo -e "${GRAY}   Skipping E2E tests for now...${NC}"
-    echo ""
-else
-    # Run full E2E suite
-    if bunx playwright test --project=chromium; then
-        echo ""
-        print_success "E2E tests passed"
-    else
-        E2E_EXIT_CODE=$?
-        echo ""
-        print_error "E2E tests failed (exit code: $E2E_EXIT_CODE)"
-        echo ""
-        echo -e "${YELLOW}TIP: Make sure backend services are running:${NC}"
-        echo -e "${GRAY}   cd backend && docker-compose up -d${NC}"
-        FAILURE_COUNT=$((FAILURE_COUNT + 1))
-    fi
-fi
-
-cd "$REPO_ROOT" || exit 1
-
-# ============================================
-# Always restore database after E2E tests
-# ============================================
+echo -e "${GRAY}To run E2E tests manually:${NC}"
+echo -e "${GRAY}  cd frontend && bunx playwright test${NC}"
 echo ""
-echo -e "${CYAN}Restoring database from backup...${NC}"
-cd "$REPO_ROOT/backend/mongo-backup" || exit 1
-
-# Only restore if backup was successful
-if [ "$BACKUP_SUCCESS" = true ]; then
-    # Reuse the same virtual environment
-    source "$BACKUP_VENV/bin/activate"
-    
-    if $PYTHON_CMD restore.py; then
-        echo -e "${GREEN}Database restored successfully${NC}"
-    else
-        RESTORE_EXIT_CODE=$?
-        echo -e "${YELLOW}Database restore failed (exit code: $RESTORE_EXIT_CODE)${NC}"
-        echo -e "${GRAY}   You may need to manually restore: cd backend/mongo-backup && $PYTHON_CMD restore.py${NC}"
-    fi
-    
-    deactivate
-else
-    echo -e "${YELLOW}Skipping restore (backup failed)${NC}"
-fi
-
-cd "$REPO_ROOT" || exit 1
 
 # ============================================
 # 5. Secret Scanning (optional - warns if installed)

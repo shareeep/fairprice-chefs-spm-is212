@@ -404,92 +404,16 @@ if ($backupExitCode -eq 0) {
 Pop-Location
 
 # ============================================
-# 4. E2E Tests (full suite ~2 min)
+# 4. E2E Tests (TEMPORARILY DISABLED)
 # ============================================
 Print-Header "4/5: E2E Tests"
 
-Write-Host "Running full E2E test suite..." -ForegroundColor Cyan
-Write-Host "NOTE: This requires backend services running (Docker Compose)" -ForegroundColor Yellow
+Write-Host "E2E tests temporarily disabled in pre-push hook" -ForegroundColor Yellow
+Write-Host "NOTE: E2E tests still run in GitHub Actions CI" -ForegroundColor Gray
 Write-Host ""
-
-Push-Location "$repoRoot\frontend"
-
-# Check if Playwright is installed
-if (!(Test-Path "node_modules\@playwright")) {
-    Write-Host "WARNING: Playwright not installed. Run: bun install" -ForegroundColor Yellow
-    Write-Host "   Skipping E2E tests for now..." -ForegroundColor Gray
-    Write-Host ""
-    $e2eExitCode = 0
-}
-# Check if auth state exists
-elseif (!(Test-Path "playwright\.auth\manager.json")) {
-    Write-Host "WARNING: Auth state not found. Run: bunx playwright test --project=setup" -ForegroundColor Yellow
-    Write-Host "   Skipping E2E tests for now..." -ForegroundColor Gray
-    Write-Host ""
-    $e2eExitCode = 0
-}
-else {
-    $previousErrorActionPreference = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-
-    # Run full E2E suite with CI flags to prevent interactive prompts
-    # --reporter=list: Use simple list reporter (no fancy UI)
-    # --max-failures=5: Stop after 5 failures to avoid hanging
-    $env:CI = "true"  # Set CI environment variable to disable interactive features
-    bunx playwright test --project=chromium --reporter=list --max-failures=5 2>&1 | ForEach-Object {
-        Write-Host "  $_"
-    }
-    $e2eExitCode = $LASTEXITCODE
-    $env:CI = $null  # Clear CI variable
-
-    $ErrorActionPreference = $previousErrorActionPreference
-
-    Write-Host ""
-    if ($e2eExitCode -eq 0) {
-        Print-Success "E2E tests passed"
-    } else {
-        Print-Error "E2E tests failed (exit code: $e2eExitCode)"
-        Write-Host ""
-        Write-Host "TIP: Make sure backend services are running:" -ForegroundColor Yellow
-        Write-Host "   cd backend && docker-compose up -d" -ForegroundColor Gray
-    }
-}
-
-Pop-Location
-
-# ============================================
-# Always restore database after E2E tests
-# ============================================
+Write-Host "To run E2E tests manually:" -ForegroundColor Gray
+Write-Host "  cd frontend && bunx playwright test" -ForegroundColor Gray
 Write-Host ""
-Write-Host "Restoring database from backup..." -ForegroundColor Cyan
-Push-Location "$repoRoot\backend\mongo-backup"
-
-# Activate virtual environment (should already exist from backup step)
-$venvPath = ".venv_backup"
-$activateScript = Join-Path $venvPath "Scripts\Activate.ps1"
-if (Test-Path $activateScript) {
-    & $activateScript
-}
-
-$previousErrorActionPreference = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-
-python restore.py 2>&1 | ForEach-Object {
-    Write-Host "  $_"
-}
-$restoreExitCode = $LASTEXITCODE
-
-$ErrorActionPreference = $previousErrorActionPreference
-
-Write-Host ""
-if ($restoreExitCode -eq 0) {
-    Write-Host "Database restored successfully" -ForegroundColor Green
-} else {
-    Write-Host "Database restore failed (exit code: $restoreExitCode)" -ForegroundColor Yellow
-    Write-Host "   You may need to manually restore: cd backend/mongo-backup && python restore.py" -ForegroundColor Gray
-}
-
-Pop-Location
 
 # ============================================
 # 5. Secret Scanning (optional - warns if installed)
