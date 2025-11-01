@@ -1,0 +1,51 @@
+[
+  {
+    "_id": "69032326947f1af11b46bc2e",
+    "project_id": "PRJ-A8EDBD",
+    "name": "Small Project Demo \ud83e\udd0f",
+    "owner_id": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+    "allowEmailTask": true,
+    "allowInAppTask": false,
+    "allowEmailDeadline": true,
+    "allowInAppDeadline": true,
+    "allowEmailComments": true,
+    "allowInAppComments": true,
+    "updated_at": "2025-11-01 08:38:35.538000"
+  },
+  {
+    "_id": "69050ce12c43693693617815",
+    "project_id": "PRJ-00B26D",
+    "name": "Collaborative Project Demo!",
+    "owner_id": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+    "allowEmailTask": true,
+    "allowInAppTask": true,
+    "allowEmailDeadline": true,
+    "allowInAppDeadline": true,
+    "allowEmailComments": true,
+    "allowInAppComments": true
+  },
+  {
+    "_id": "69065bd8f3336bfcc6e80532",
+    "project_id": "PRJ-357D5C",
+    "name": "Playwright E2E HR Project 1762024406417",
+    "owner_id": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+    "allowEmailTask": true,
+    "allowInAppTask": true,
+    "allowEmailDeadline": true,
+    "allowInAppDeadline": true,
+    "allowEmailComments": true,
+    "allowInAppComments": true
+  },
+  {
+    "_id": "6906633540df1fa994e59281",
+    "project_id": "PRJ-426313",
+    "name": "Playwright E2E Shared Project 1762026286815",
+    "owner_id": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+    "allowEmailTask": true,
+    "allowInAppTask": true,
+    "allowEmailDeadline": true,
+    "allowInAppDeadline": true,
+    "allowEmailComments": true,
+    "allowInAppComments": true
+  }
+]

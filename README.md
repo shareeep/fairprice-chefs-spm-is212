@@ -1,396 +1,326 @@
-# FairPrice Chefs - Project Management System
+# FairPrice SPM - Project Management System
 
-A clean, simplified authentication system with Supabase + Flask + React.
+A full-stack microservices-based project management system with role-based access control, real-time collaboration, time tracking, and comprehensive CI/CD automation.
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- Docker and Docker Compose installed
-- Git
-- For CI/Testing: Bun (frontend), Python 3.11+ (backend)
+- **Backend:** Docker & Docker Compose, Python 3.11+
+- **Frontend:** Bun (or Node.js 18+)
+- **Database:** MongoDB Atlas account
+- **Auth:** Supabase account
 
-### 1. Clone and Setup
+### 1. Clone Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/shareeep/fairprice-chefs-spm-is212.git
 cd fairprice-chefs-spm-is212
 ```
 
-### 2. **NEW** - Run Local CI Checks
+### 2. Setup Environment Variables
 
-Want to test your code before pushing? Check out our CI setup:
-
-- **[Get Started with CI](ci/GET-STARTED.md)** - Simple guide for running local tests
-- **[CI Pipeline Overview](ci/cipipeline.md)** - Full CI/CD roadmap and implementation plan
+#### Backend (`.env`)
 
 ```bash
-# Quick test (Windows)
+cd backend
+cp .env.example .env
+# Edit .env with your credentials:
+# - MongoDB Atlas URI
+# - Supabase URL, keys, JWT secret
+```
+
+See `backend/.env.example` for all required variables and instructions.
+
+#### Frontend (`.env.local`)
+
+```bash
+cd frontend
+cp .env.local.example .env.local
+# Edit .env.local with your Supabase credentials
+```
+
+See `frontend/.env.local.example` for required variables.
+
+> 📖 **Detailed setup guides:** See `backend/README.md` and `frontend/README.md`
+
+### 3. Start Backend Services
+
+```bash
+cd backend
+docker-compose up -d --build
+```
+
+This starts all 17 microservices (auth, projects, tasks, notifications, etc.)
+
+### 4. Start Frontend
+
+```bash
+cd frontend
+bun install
+bun run dev
+```
+
+**Access:** [http://localhost:5173](http://localhost:5173)
+
+---
+
+## 🔐 Test Accounts
+
+Use these accounts to explore different roles:
+
+| Role | Email | Password | Access Level |
+|------|-------|----------|--------------|
+| **HR/Admin** | <harper@fairprice.com> | `spm123` | Full Access |
+| **Manager** | <max@fairprice.com> | `spm123` | Project Management |
+| **Staff** | <sophie@fairprice.com> | `spm123` | Basic Tasks |
+| **Staff** | <stella@fairprice.com> | `spm123` | Basic Tasks |
+
+### 📧 Email Notifications Demo
+
+**Gmail Account:** `spmfairpricedemo@gmail.com`
+
+- View email notifications (task assignments, comments)
+- Daily digest emails
+- Password: *Available on request*
+
+---
+
+## ✨ Key Features
+
+### Project Management
+
+- 📋 **Project Creation & Management** - Create projects, assign teams, track progress
+- ✅ **Task Management** - Create, assign, track tasks with subtasks
+- 🔄 **Recurring Tasks** - Automated task creation on schedules
+- 💬 **Comments & Collaboration** - Real-time comments on tasks
+- 📊 **Board Filters** - Advanced filtering by status, priority, assignee
+
+### Time Tracking & Reports
+
+- ⏱️ **Timesheet Management** - Track time spent on tasks
+- 📈 **Project Reports** - Generate PDF reports with analytics
+- 👥 **Team Summaries** - Workload distribution and capacity planning
+- 📧 **Daily Digest Emails** - Automated summary emails
+
+### Notifications
+
+- 🔔 **In-App Notifications** - Real-time alerts for tasks and comments
+- 📧 **Email Notifications** - Task assignments, comments, updates
+- ⚙️ **Notification Settings** - Customizable notification preferences
+- 📥 **Notification Center** - Centralized notification management
+
+### Role-Based Access
+
+- 👔 **Manager Role** - Project creation and management
+- 🏢 **HR Role** - User management and full projects access
+- 👤 **Member Role** - Task execution
+
+---
+
+## 🏗️ Tech Stack
+
+### Frontend
+
+- **Framework:** React 18 with TypeScript
+- **Build Tool:** Vite (lightning-fast HMR)
+- **Styling:** Tailwind CSS + shadcn/ui components
+- **Package Manager:** Bun
+- **E2E Testing:** Playwright
+- **State Management:** React Context API
+- **Real-time:** WebSocket connections on Task Board, SSE for Notifications/Toasts
+
+### Backend
+
+- **Framework:** Flask (Python 3.11+)
+- **Architecture:** 17 Microservices
+- **Database:** MongoDB Atlas (cloud-hosted)
+- **Authentication:** Supabase Auth + JWT validation
+- **File Storage:** Supabase
+- **Containerization:** Docker + Docker Compose
+- **Unit Testing:** Pytest with 70% coverage requirement
+
+### Infrastructure & DevOps
+
+- **CI/CD:** GitHub Actions + Pre-push hooks
+- **Scripts:** Cross-platform (PowerShell + Bash)
+- **Database Backup:** Automated backup/restore scripts
+- **Secret Scanning:** Gitleaks
+- **Linting:** Ruff (Python), ESLint (TypeScript)
+
+## 🔧 CI/CD Pipeline
+
+### Local Pre-Push Automation (~3-4 min)
+
+**Setup** (one-time):
+
+```bash
 cd ci
-.\verify-local.ps1 all
-
-# Quick test (Mac/Linux)
-cd ci
-./verify-local.sh all
+.\install-hooks.ps1      # Windows
+./install-hooks.sh       # Mac/Linux
 ```
 
-### 2. Start the Application
+**What runs before every push (6 steps):**
+
+1. Frontend build (TypeScript + Vite)
+2. Backend unit tests (only changed services, 70% coverage min)
+3. MongoDB backup
+4. E2E tests (Playwright, full suite)
+5. MongoDB restore (always runs)
+6. Secret scanning (Gitleaks, optional)
+
+**Skip if needed:**
 
 ```bash
-# Development environment
-docker-compose up --build
-
-
-### 3. Access the API
-- **API Base URL**: http://localhost:5000
-- **API Documentation**: http://localhost:5000/api/docs
-- **Health Check**: http://localhost:5000/health
-
-### 4. Run Basic Tests
-```bash
-# Test basic functionality
-python backend/test_basic.py
-
-# Or run from container
-docker exec flask-app python test_basic.py
+git push --no-verify
 ```
 
-## 📋 Features
+### GitHub Actions
 
-### Core Functionality
-
-- ✅ **Full CRUD Operations** for Projects
-- ✅ **Role-Based Access Control** (Staff, Manager, HR/Admin)
-- ✅ **Soft Delete** with 30-day retention period
-- ✅ **Automatic member inclusion on task assignment**
-- ✅ **Project Status Tracking** (active, completed, on_hold, cancelled)
-- ✅ **Pagination Support**
-- ✅ **Comprehensive Error Handling**
-
-### Technical Features
-
-- 🐳 **Docker Containerization**
-- 🔒 **JWT-based Authentication** (header-based for development)
-- 📊 **MongoDB Integration** with proper indexing
-- 🧪 **Unit and Integration Tests**
-- 📖 **OpenAPI Documentation**
-- 🔄 **Hot Reload** in development
-- 🏥 **Health Checks** and monitoring
-
-## 🏗️ Architecture
-
-```
-backend/
-├── app.py                 # Flask application factory
-├── config.py              # Configuration management
-├── requirements.txt       # Python dependencies
-├── Dockerfile            # Container configuration
-├── .env.example          # Environment variables template
-├── models/
-│   └── project.py        # Pydantic models and validation
-├── routes/
-│   └── projects.py       # API endpoints
-├── services/
-│   └── project_service.py # Business logic layer
-├── middleware/
-│   └── auth.py           # Authentication and authorization
-├── utils/
-│   └── db.py            # Database utilities
-└── docs/
-    ├── API_DOCUMENTATION.md
-    ├── DOCKER_SETUP_GUIDE.md
-    └── PROJECTS_IMPLEMENTATION_PLAN.md
-
-docker-compose.yml         # Development environment
-docker-compose.prod.yml    # Production environment
-```
-
-## 🔐 Authentication
-
-The API uses header-based authentication for development:
-
-```bash
-# Headers for API requests
-X-User-Id: 12345      # Numeric user ID
-X-User-Role: manager  # staff | manager | hr
-```
-
-### User Roles and Permissions
-
-| Role | Create Project | View Projects | Edit Own Projects | Edit All Projects | Delete Projects |
-|------|---------------|---------------|-------------------|-------------------|----------------|
-| **Staff** | ❌ | Own projects only | ❌ | ❌ | ❌ |
-| **Manager** | ✅ | Own + member projects | ✅ | ❌ | Own projects only |
-| **HR/Admin** | ✅ | All projects | ✅ | ✅ | All projects |
-
-## 📚 API Endpoints
-
-### Projects Management
-
-- `POST /api/projects` - Create new project
-- `GET /api/projects` - List projects (with pagination)
-- `GET /api/projects/{id}` - Get single project
-- `PUT /api/projects/{id}` - Update project
-- `DELETE /api/projects/{id}` - Soft delete project
-- `POST /api/projects/{id}/restore` - Restore deleted project (HR only)
-
-### System
-
-- `GET /health` - Health check endpoint
+- **Backend Tests**: 11 services tested in parallel, 70% coverage required
+- **Lint & Security**: Frontend (ESLint) + Backend (Ruff/Black) + Gitleaks secret scanning
+- **E2E Tests**: Disabled (manual trigger only, run locally via pre-push hooks instead)
 
 ## 🧪 Testing
 
-### Run Tests
+### Backend Unit Tests
 
 ```bash
-# Run all tests
-docker exec flask-app pytest
+# Run ALL unit tests with coverage (~2.5 min)
+cd ci
+.\run-all-unittests.ps1      # Windows
+./run-all-unittests.sh       # Mac/Linux
 
-# Run with coverage
-docker exec flask-app pytest --cov=.
-
-# Run specific test file
-docker exec flask-app pytest tests/test_projects.py
-```
-
-### Test Data
-
-The application includes test fixtures with sample users:
-
-- **Staff**: User ID 10001
-- **Manager**: User ID 20001
-- **HR/Admin**: User ID 30001
-
-## 🐳 Docker Commands
-
-### Development
-
-```bash
-# Start services
-docker-compose up --build
-
-# View logs
-docker-compose logs -f flask-app
-
-# Access container shell
-docker exec -it flask-app bash
-
-# Stop services
-docker-compose down
-```
-
-### Production
-
-```bash
-# Start production services
-docker-compose -f docker-compose.prod.yml up -d
-
-# View production logs
-docker-compose -f docker-compose logs -f
-
-# Stop production services
-docker-compose -f docker-compose.prod.yml down
-```
-
-### Database Management
-
-```bash
-# Access MongoDB shell
-docker exec -it mongodb mongosh -u admin -p admin123 --authenticationDatabase admin
-
-# Backup database
-docker exec mongodb mongodump --out /backup --uri="mongodb://admin:admin123@localhost:27017"
-
-# Copy backup to host
-docker cp mongodb:/backup ./mongodb-backup
-```
-
-## 🔧 Configuration
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `FLASK_ENV` | development | Flask environment |
-| `FLASK_DEBUG` | True | Enable debug mode |
-| `MONGODB_URI` | mongodb://... | MongoDB connection string |
-| `MONGODB_DB` | fairprice_db | Database name |
-| `API_PORT` | 5000 | API port |
-| `SECRET_KEY` | dev-secret | Flask secret key |
-| `SOFT_DELETE_RETENTION_DAYS` | 30 | Days to keep deleted projects |
-
-### MongoDB Indexes
-
-The application automatically creates the following indexes:
-
-- `projects.project_id` (unique)
-- `projects.owner_id`
-- `projects.members.user_id`
-- `projects.deleted`
-- `projects.permanent_deletion_date`
-- `projects.status`
-
-## 📖 Documentation
-
-- **[API Documentation](backend/docs/API_DOCUMENTATION.md)** - Complete API reference with examples
-- **[Docker Setup Guide](backend/docs/DOCKER_SETUP_GUIDE.md)** - Detailed Docker installation and usage
-- **[Implementation Plan](backend/docs/PROJECTS_IMPLEMENTATION_PLAN.md)** - Technical specifications and design decisions
-
-## 🏥 Health Checks
-
-### Application Health
-
-```bash
-curl http://localhost:5000/health
-```
-
-Response:
-
-```json
-{
-  "status": "ok",
-  "service": "projects-api",
-  "time": "2024-01-15T10:00:00Z"
-}
-```
-
-### Database Health
-
-```bash
-docker exec mongodb mongosh --eval "db.adminCommand('ping')"
-```
-
-## 🔍 Monitoring and Logging
-
-### Application Logs
-
-```bash
-# View Flask application logs
-docker-compose logs -f flask-app
-
-# View MongoDB logs
-docker-compose logs -f mongodb
-```
-
-### Performance Monitoring
-
-- Response times are logged for all API endpoints
-- Database query performance can be monitored via MongoDB logs
-- Health checks run every 30 seconds
-
-## 🚀 Deployment
-
-### Development Deployment
-
-```bash
-docker-compose up --build
-```
-
-### Production Deployment
-
-1. Set environment variables in `.env` file
-2. Use production Docker Compose file:
-
-```bash
-docker-compose -f docker-compose.prod.yml up -d
-```
-
-### Scaling
-
-The production setup includes:
-
-- Gunicorn with 4 workers
-- Resource limits (1 CPU, 512MB RAM)
-- Health checks for automatic restarts
-- MongoDB with authentication
-
-## 🛠️ Development
-
-### Local Development Setup
-
-```bash
-# Install dependencies
-pip install -r backend/requirements.txt
-
-# Set environment variables
-export PYTHONPATH=./backend
-export MONGODB_URI="your-mongodb-uri"
-
-# Run development server
-python backend/app.py
-```
-
-### Code Quality
-
-```bash
-# Run tests
-pytest
-
-# Check code coverage
+# Test specific service
+cd backend/comments
 pytest --cov=. --cov-report=html
-
-# Format code
-black .
-
-# Lint code
-flake8 .
 ```
 
-## 🤝 Contributing
+**Coverage:** 11/17 services tested (comments, subtasks, recurring_tasks, users, 7 notification services)
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Ensure all tests pass
-6. Submit a pull request
+### Frontend E2E Tests
+
+```bash
+# Recommended: with database backup/restore
+cd ci
+.\e2e-with-backup.ps1      # Windows
+./e2e-with-backup.sh       # Mac/Linux
+
+# Manual (without backup, not recommended)
+cd frontend
+bunx playwright test
+```
+
+### Linting
+
+```bash
+# Backend
+cd backend/tasks
+ruff check --fix .
+
+# Frontend
+cd frontend
+bun run lint --fix
+```
+
+## 📁 Project Structure
+
+```
+fairprice-chefs-spm-is212/
+├── frontend/                    # React + Vite + TypeScript
+│   ├── src/
+│   │   ├── components/         # shadcn/ui + custom components
+│   │   ├── pages/              # Route components
+│   │   ├── contexts/           # React Context providers
+│   │   ├── services/           # API clients
+│   │   └── types/              # TypeScript definitions
+│   ├── playwright/             # E2E test suites
+│   └── package.json            # Bun dependencies
+│
+├── backend/                     # Python Flask microservices
+│   ├── auth/                   # Supabase authentication
+│   ├── projects/               # Project management service
+│   ├── tasks/                  # Task CRUD service
+│   ├── subtasks/               # Subtask management
+│   ├── comments/               # Comment system
+│   ├── users/                  # User profiles
+│   ├── timesheet/              # Time tracking
+│   ├── recurring_tasks/        # Task automation
+│   ├── reports-service/        # PDF generation
+│   ├── notification/           # Alerts & emails
+│   ├── team-summary-service/   # Workload analytics
+│   ├── project_utils_service/  # Shared utilities
+│   └── mongo-backup/           # DB backup scripts
+│
+├── ci/                          # CI/CD automation scripts (4 scripts)
+│   ├── install-hooks.ps1       # Windows: install git hooks (one-time)
+│   ├── install-hooks.sh        # Mac/Linux: install git hooks (one-time)
+│   ├── run-all-unittests.ps1   # Windows: run all backend unit tests
+│   ├── run-all-unittests.sh    # Mac/Linux: run all backend unit tests
+│   ├── e2e-with-backup.ps1     # Windows: E2E tests with DB backup/restore
+│   ├── e2e-with-backup.sh      # Mac/Linux: E2E tests with DB backup/restore
+│   ├── pre-push-hook.ps1       # Windows: pre-push automation (auto-runs)
+│   ├── pre-push-hook.sh        # Mac/Linux: pre-push automation (auto-runs)
+│   ├── CI_IMPLEMENTATION.md    # Technical implementation details
+│   ├── SUMMARY.md              # CI/CD strategy overview
+│   └── README.md               # CI scripts documentation
+│
+├── .github/
+│   └── workflows/              # GitHub Actions CI
+│       ├── backend-tests.yml   # Unit test automation
+│       ├── lint-security.yml   # Code quality checks
+│       └── e2e-tests.yml       # E2E tests (disabled)
+│
+├── docker-compose.yml           # Development services
+└── README.md                    # This file
+```
+
+## 🚀 Development Workflow
+
+```bash
+# 1. Start backend services
+cd backend && docker-compose up -d --build
+
+# 2. Start frontend dev server
+cd frontend && bun run dev
+
+# 3. Make changes (hot reload automatic)
+
+# 4. Test locally
+cd ci && .\run-all-unittests.ps1  # Unit tests
+cd ci && .\e2e-with-backup.ps1     # E2E tests
+
+# 5. Push (pre-push hooks run automatically)
+git push
+```
+
+## 📖 Additional Documentation
+
+- **[Backend README](backend/README.md)** - Backend setup, service ports, testing guide
+- **[Frontend README](frontend/README.md)** - Frontend setup, E2E testing, troubleshooting
+- **[CI/CD README](ci/README.md)** - Complete CI/CD scripts documentation
+- **[CI Implementation](ci/CI_IMPLEMENTATION.md)** - Technical implementation details
+- **[CI Summary](ci/SUMMARY.md)** - CI/CD strategy overview
+
+## 🔍 Troubleshooting
+
+```bash
+# Port conflicts
+netstat -ano | findstr :5000  # Windows
+lsof -ti:5000 | xargs kill -9 # Mac/Linux
+
+# MongoDB not connecting
+docker-compose restart mongodb
+
+# Pre-push hooks not working
+cd ci && .\install-hooks.ps1
+
+# E2E tests failing
+cd frontend && bunx playwright install
+```
 
 ## 📄 License
 
 This project is part of the IS212 Software Project Management course at Singapore Management University.
-
-## 🆘 Troubleshooting
-
-### Common Issues
-
-**Port 5000 already in use:**
-
-```bash
-# Find process using port
-netstat -ano | findstr :5000
-
-# Kill the process
-taskkill /PID <PID> /F
-```
-
-**MongoDB connection failed:**
-
-- Ensure MongoDB container is running: `docker ps`
-- Check connection string in environment variables
-- Verify network connectivity: `docker network ls`
-
-**Permission denied errors:**
-
-- Ensure Docker is running as administrator
-- Check file permissions in the project directory
-
-**Container won't start:**
-
-```bash
-# View detailed logs
-docker-compose logs flask-app
-
-# Rebuild without cache
-docker-compose build --no-cache
-```
-
-### Getting Help
-
-1. Check the [Docker Setup Guide](backend/docs/DOCKER_SETUP_GUIDE.md)
-2. Review [API Documentation](backend/docs/API_DOCUMENTATION.md)
-3. Check container logs: `docker-compose logs`
-4. Verify environment variables in `docker-compose.yml`
-
-## 📞 Support
-
-For questions or issues related to this project, please refer to the course materials or consult with your instructors.

@@ -263,7 +263,7 @@ foreach ($service in $services) {
             Write-Host "    [FAIL] $service - Failed to install dependencies" -ForegroundColor Red
             $testsFailed += $service
             $script:FailureCount++
-            deactivate
+            # Pop-Location at the end will return us to the original directory
         } else {
             # Run tests with coverage and show live output
             Write-Host "    → Running tests with coverage..." -ForegroundColor DarkGray
@@ -290,14 +290,12 @@ foreach ($service in $services) {
                 $testsFailed += $service
                 $script:FailureCount++
             }
-            
-            # Deactivate virtual environment
-            deactivate
         }
     } else {
         $testsNoTestFiles += $service
     }
     
+    # Pop-Location returns to the directory before Push-Location
     Pop-Location
 }
 
@@ -330,6 +328,60 @@ Print-Header "3/5: MongoDB Backup"
 Write-Host "Creating database backup before E2E tests..." -ForegroundColor Cyan
 Push-Location "$repoRoot\backend\mongo-backup"
 
+# Create/activate virtual environment for backup script
+$venvPath = ".venv_backup"
+$reqHashFile = Join-Path $venvPath ".req_hash"
+$needsInstall = $false
+
+if (!(Test-Path $venvPath)) {
+    Write-Host "  → Creating virtual environment..." -ForegroundColor DarkGray
+    $ErrorActionPreference = "Continue"
+    python -m venv $venvPath *>$null
+    $ErrorActionPreference = "Stop"
+    $needsInstall = $true
+} else {
+    # Check if requirements.txt changed
+    if (Test-Path "requirements.txt") {
+        $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+        if (Test-Path $reqHashFile) {
+            $savedHash = Get-Content $reqHashFile -Raw
+            if ($savedHash.Trim() -ne $currentHash) {
+                $needsInstall = $true
+                Write-Host "  → Requirements changed, reinstalling..." -ForegroundColor DarkGray
+            }
+        } else {
+            $needsInstall = $true
+        }
+    }
+}
+
+# Activate virtual environment
+$activateScript = Join-Path $venvPath "Scripts\Activate.ps1"
+if (Test-Path $activateScript) {
+    & $activateScript
+}
+
+# Install dependencies only if needed
+if ($needsInstall) {
+    Write-Host "  → Installing dependencies..." -ForegroundColor DarkGray
+    $ErrorActionPreference = "Continue"
+    pip install -r requirements.txt 2>&1 | ForEach-Object { 
+        if ($_ -match "Collecting|Downloading|Installing|Successfully installed") {
+            Write-Host "    $_" -ForegroundColor DarkGray
+        }
+    }
+    $pipExit = $LASTEXITCODE
+    
+    # Save hash if install succeeded
+    if ($pipExit -eq 0 -and (Test-Path "requirements.txt")) {
+        $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+        $currentHash | Out-File $reqHashFile -NoNewline
+    }
+    $ErrorActionPreference = "Stop"
+} else {
+    Write-Host "  → Using cached dependencies" -ForegroundColor DarkGray
+}
+
 $previousErrorActionPreference = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
 
@@ -352,81 +404,16 @@ if ($backupExitCode -eq 0) {
 Pop-Location
 
 # ============================================
-# 4. E2E Tests (full suite ~2 min)
+# 4. E2E Tests (TEMPORARILY DISABLED)
 # ============================================
 Print-Header "4/5: E2E Tests"
 
-Write-Host "Running full E2E test suite..." -ForegroundColor Cyan
-Write-Host "NOTE: This requires backend services running (Docker Compose)" -ForegroundColor Yellow
+Write-Host "E2E tests temporarily disabled in pre-push hook" -ForegroundColor Yellow
+Write-Host "NOTE: E2E tests still run in GitHub Actions CI" -ForegroundColor Gray
 Write-Host ""
-
-Push-Location "$repoRoot\frontend"
-
-# Check if Playwright is installed
-if (!(Test-Path "node_modules\@playwright")) {
-    Write-Host "WARNING: Playwright not installed. Run: bun install" -ForegroundColor Yellow
-    Write-Host "   Skipping E2E tests for now..." -ForegroundColor Gray
-    Write-Host ""
-    $e2eExitCode = 0
-}
-# Check if auth state exists
-elseif (!(Test-Path "playwright\.auth\manager.json")) {
-    Write-Host "WARNING: Auth state not found. Run: bunx playwright test --project=setup" -ForegroundColor Yellow
-    Write-Host "   Skipping E2E tests for now..." -ForegroundColor Gray
-    Write-Host ""
-    $e2eExitCode = 0
-}
-else {
-    $previousErrorActionPreference = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-
-    # Run full E2E suite
-    bunx playwright test --project=chromium 2>&1 | ForEach-Object {
-        Write-Host "  $_"
-    }
-    $e2eExitCode = $LASTEXITCODE
-
-    $ErrorActionPreference = $previousErrorActionPreference
-
-    Write-Host ""
-    if ($e2eExitCode -eq 0) {
-        Print-Success "E2E tests passed"
-    } else {
-        Print-Error "E2E tests failed (exit code: $e2eExitCode)"
-        Write-Host ""
-        Write-Host "TIP: Make sure backend services are running:" -ForegroundColor Yellow
-        Write-Host "   cd backend && docker-compose up -d" -ForegroundColor Gray
-    }
-}
-
-Pop-Location
-
-# ============================================
-# Always restore database after E2E tests
-# ============================================
+Write-Host "To run E2E tests manually:" -ForegroundColor Gray
+Write-Host "  cd frontend && bunx playwright test" -ForegroundColor Gray
 Write-Host ""
-Write-Host "Restoring database from backup..." -ForegroundColor Cyan
-Push-Location "$repoRoot\backend\mongo-backup"
-
-$previousErrorActionPreference = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-
-python restore.py 2>&1 | ForEach-Object {
-    Write-Host "  $_"
-}
-$restoreExitCode = $LASTEXITCODE
-
-$ErrorActionPreference = $previousErrorActionPreference
-
-Write-Host ""
-if ($restoreExitCode -eq 0) {
-    Write-Host "Database restored successfully" -ForegroundColor Green
-} else {
-    Write-Host "Database restore failed (exit code: $restoreExitCode)" -ForegroundColor Yellow
-    Write-Host "   You may need to manually restore: cd backend/mongo-backup && python restore.py" -ForegroundColor Gray
-}
-
-Pop-Location
 
 # ============================================
 # 5. Secret Scanning (optional - warns if installed)
