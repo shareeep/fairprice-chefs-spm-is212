@@ -1,26 +1,50 @@
 # CI/CD Documentation
 
-Quick reference for CI/CD setup, testing, and workflow automation.
+Continuous Integration and Testing automation for FairPrice SPM.
 
-**For detailed troubleshooting and technical details, see [CI_IMPLEMENTATION.md](CI_IMPLEMENTATION.md)**
+---
+
+## 📋 Overview
+
+This directory contains **4 main scripts** for local testing and CI/CD automation:
+
+### 1. Setup Script (One-Time Installation)
+
+- `install-hooks.sh` / `install-hooks.ps1` - Installs Git pre-push hooks
+
+### 2. Local Testing Scripts (3 Scripts)
+
+- `run-all-unittests.sh` / `run-all-unittests.ps1` - Run all backend unit tests ad-hoc
+- `e2e-with-backup.sh` / `e2e-with-backup.ps1` - Run E2E tests with database backup/restore
+- `pre-push-hook.sh` / `pre-push-hook.ps1` - Automated checks before every push
+
+### GitHub Actions Workflows (`.github/workflows/`)
+
+- ✅ **Backend Unit Tests** - Active, runs on push/PR
+- ✅ **Lint & Security** - Active, runs on push/PR
+- 🚧 **E2E Tests** - Planned, currently disabled (manual trigger only)
+
+---
+
+## 📚 Quick Links
+
+- **[CI_IMPLEMENTATION.md](CI_IMPLEMENTATION.md)** - Technical implementation details, architecture decisions
+- **[SUMMARY.md](SUMMARY.md)** - High-level overview and CI/CD philosophy
 
 ---
 
 ## Table of Contents
 
-1. [Pre-Push Hooks (Automatic Testing)](#pre-push-hooks-automatic-testing)
-2. [Manual E2E Testing](#manual-e2e-testing)
-3. [GitHub Actions CI](#github-actions-ci)
-4. [Linting & Formatting](#linting--formatting)
-5. [Future Improvements](#future-improvements)
+1. [Setup (One-Time Installation)](#1-setup-one-time-installation)
+2. [Local Testing Scripts](#2-local-testing-scripts)
+3. [GitHub Actions CI](#3-github-actions-ci)
+4. [When to Use Which Script](#when-to-use-which-script)
 
 ---
 
-## Pre-Push Hooks (Automatic Testing)
+## 1. Setup (One-Time Installation)
 
-**Runs automatically before every `git push`** - catches issues before they reach CI.
-
-### One-Time Setup
+Install Git pre-push hooks to enable automated testing before every push.
 
 **Windows:**
 
@@ -38,7 +62,27 @@ chmod +x pre-push-hook.sh
 ./install-hooks.sh
 ```
 
-### What It Does (5 steps, ~3-4 minutes)
+**What it does:**
+
+- Copies `pre-push-hook.sh` (or `.ps1`) to `.git/hooks/pre-push`
+- Makes the hook executable
+- Hook runs automatically on every `git push` (any branch)
+
+**To disable:** `git push --no-verify` (emergency only)
+
+---
+
+## 2. Local Testing Scripts
+
+Three scripts for different testing scenarios:
+
+### A. Pre-Push Hook (Automatic on Every Push)
+
+**File:** `pre-push-hook.sh` / `pre-push-hook.ps1`
+
+**Runs automatically** when you push to any branch (after running `install-hooks` script).
+
+#### What It Does (6 steps, ~3-4 minutes)
 
 1. **Frontend Build** - TypeScript compilation, Vite production build
 2. **Backend Unit Tests** - Only changed services, 70% coverage required
@@ -47,15 +91,25 @@ chmod +x pre-push-hook.sh
 5. **MongoDB Restore** - Always restores (leaves no test data)
 6. **Secret Scanning** - Gitleaks check (optional)
 
-**Services tested:** 11/17 services have unit tests (comments, subtasks, recurring_tasks, users, notification services)
+**Services tested:** 11/17 services have unit tests (comments, subtasks, recurring_tasks, users, 7 notification services)
 
-**Skip if needed:** `git push --no-verify` (emergency only)
+**Skip if needed:** `git push --no-verify` (emergency only, not recommended)
 
 ---
 
-## Manual E2E Testing
+### B. E2E Tests with Database Backup/Restore
 
-Run E2E tests manually with automatic database backup/restore.
+**File:** `e2e-with-backup.sh` / `e2e-with-backup.ps1`
+
+**Purpose:** Run E2E tests manually without polluting the production database.
+
+**When to use:**
+
+- Testing specific E2E scenarios
+- Debugging E2E test failures
+- Validating E2E tests before pushing
+
+**How to run:**
 
 **Windows:**
 
@@ -79,98 +133,184 @@ cd ci
 
 **What it does:**
 
-1. Backs up MongoDB to `backend/mongo-backup/backups/`
-2. Runs Playwright E2E tests
-3. Always restores database (clean state guaranteed)
+1. 📦 Backs up MongoDB to `backend/mongo-backup/backups/`
+2. 🧪 Runs Playwright E2E tests (all or specific test)
+3. 🔄 Always restores database (clean state guaranteed)
 
-**Manual backup/restore:** See `backend/mongo-backup/README.md`
+**Requirements:**
+
+- Backend services running (`docker-compose up -d`)
+- Frontend dev server running (`bun run dev`)
+- Valid MongoDB connection
 
 ---
 
-## GitHub Actions CI
+### C. All Backend Unit Tests (Ad-Hoc)
+
+**File:** `run-all-unittests.sh` / `run-all-unittests.ps1`
+
+**Purpose:** Run all backend unit tests manually with coverage reporting.
+
+**When to use:**
+
+- Validating changes across multiple services
+- Checking overall test coverage
+- Debugging test failures locally
+- CI/CD troubleshooting
+
+**How to run:**
+
+**Windows:**
+
+```powershell
+cd ci
+.\run-all-unittests.ps1
+```
+
+**Mac/Linux:**
+
+```bash
+cd ci
+./run-all-unittests.sh
+```
+
+**What it does:**
+
+1. 📦 Creates isolated virtual environments for each service
+2. 🧪 Runs all unit tests with coverage (70% minimum)
+3. 📊 Displays summary table with results and coverage percentages
+4. ⚡ Caches dependencies for faster subsequent runs
+
+**Output:**
+
+- Summary table showing pass/fail status for all services
+- Coverage percentages for each service
+- Total duration and statistics
+
+**Note:** Does NOT require database backup/restore (unit tests use mocks)
+
+---
+
+## 3. GitHub Actions CI
 
 Runs automatically on push to `dev/ci` or `main`, and on PRs to `main`.
 
-### Workflows
+Located in `.github/workflows/` directory.
+
+### ✅ Active Workflows
 
 **1. Backend Unit Tests** (`.github/workflows/backend-tests.yml`)
 
-- Tests all 11 services with unit tests in parallel
-- Requires 70% code coverage
-- Uploads coverage reports (HTML + JSON artifacts, 7 days retention)
+- **Triggers:** Push to `dev/ci` or `main`, PRs to `main`
+- **What it does:**
+  - Tests all 11 services with unit tests in parallel
+  - Requires 70% code coverage minimum
+  - Uploads coverage reports (HTML + JSON artifacts, 7-day retention)
+- **Status:** Blocking (must pass to merge)
 
 **2. Lint & Security** (`.github/workflows/lint-security.yml`)
 
-- **Frontend:** Build (blocking), ESLint (warnings), TypeScript (warnings)
-- **Backend:** Ruff + Black linting (warnings only) for 9 services
-- **Security:** Gitleaks secret scanning (blocking)
+- **Triggers:** Push to `dev/ci` or `main`, PRs to `main`
+- **What it does:**
+  - **Frontend:** Build (blocking), ESLint (warnings), TypeScript (warnings)
+  - **Backend:** Ruff + Black linting (warnings only) for 9 services
+  - **Security:** Gitleaks secret scanning (blocking)
+- **Status:** Partially blocking (build + secrets block, linting warns)
+
+### 🚧 Planned Workflows
 
 **3. E2E Tests** (`.github/workflows/e2e-tests.yml`)
 
-- Status: **Disabled** (manual trigger only)
-- Requires: Docker Compose or staging environment setup
-- Note: E2E runs in pre-push hooks instead (local-first approach)
+- **Status:** Disabled (manual trigger only via workflow_dispatch)
+- **Reason:** E2E tests run in pre-push hooks instead (local-first approach)
+- **Future:** Could enable for scheduled runs (weekly validation) or staging deployment
+- **Requires:** Docker Compose or dedicated staging environment setup
 
-### What Blocks Merges
+### Merge Requirements
 
-- ✅ **Blocking:** Frontend build fails, secrets detected, backend tests fail
-- ⚠️ **Warning:** Linting issues (doesn't block merge)
-
----
-
-## Linting & Formatting
-
-**Configuration:** `.ruff.toml` (Python backend), `eslint.config.js` (frontend)
-
-### Backend (Python)
-
-```bash
-cd backend/tasks   # or any service
-
-# Format with Black (auto-fixes)
-black .
-
-# Lint with Ruff (check + auto-fix simple issues)
-ruff check --fix .
-```
-
-### Frontend (TypeScript/React)
-
-```bash
-cd frontend
-
-# Lint with ESLint
-bun run lint
-bun run lint --fix  # Auto-fix simple issues
-```
-
-**Note:** Pre-push hooks run linting automatically. Most formatting/linting is handled by the hooks.
+- ✅ **Blocking:** Frontend build fails, secrets detected, backend unit tests fail
+- ⚠️ **Warning Only:** Linting issues (doesn't block merge)
 
 ---
 
-## Future Improvements
+## 4. When to Use Which Script
 
-**Possible enhancements** (not critical, current setup works well):
+| Scenario | Script to Use | Why |
+|----------|---------------|-----|
+| **Pushing code to any branch** | Pre-push hook (automatic) | Catches issues before they reach remote |
+| **Testing specific E2E scenario** | `e2e-with-backup.sh/.ps1` | Safe testing without polluting database |
+| **Checking all backend tests** | `run-all-unittests.sh/.ps1` | Quick validation of all services |
+| **Debugging test failure** | `run-all-unittests.sh/.ps1` or `e2e-with-backup.sh/.ps1` | Isolated testing with detailed output |
+| **Initial setup** | `install-hooks.sh/.ps1` | One-time installation of pre-push hooks |
 
-1. **GitHub Actions E2E**
-   - Currently disabled in favor of local pre-push testing
-   - Could enable for scheduled runs (weekly validation)
-   - Requires Docker Compose or staging environment setup
+---
 
-2. **Expand Unit Test Coverage**
-   - 11/17 services have unit tests (65% services covered)
-   - Add tests for: auth, projects, team-summary, timesheet, reports, project_utils
+## 📖 Additional Documentation
 
-3. **Parallel E2E Tests**
-   - Currently serial (workers: 1) to avoid race conditions
-   - Could investigate parallel execution with better test isolation
+### Detailed Documentation
 
-4. **Staging Environment**
-   - Deploy to staging on PRs to `main`
-   - Run full integration tests before production
+- **[CI_IMPLEMENTATION.md](CI_IMPLEMENTATION.md)** - Technical details, architecture, implementation decisions
+  - How scripts work internally
+  - Virtual environment management
+  - Coverage requirements
+  - Troubleshooting guide
+  
+- **[SUMMARY.md](SUMMARY.md)** - High-level overview and philosophy
+  - CI/CD strategy
+  - Local-first testing approach
+  - Team workflow recommendations
 
-5. **Coverage Reports**
-   - Frontend coverage tracking (currently backend only)
-   - Trend analysis over time
+### Service-Specific Testing
 
-**Philosophy:** Current setup prioritizes fast feedback (local pre-push) over comprehensive CI. Works well for small teams with 2-minute E2E suites.
+For individual service testing instructions:
+
+- **Backend:** See `backend/README.md` for manual service testing
+- **Frontend:** See `frontend/README.md` for E2E testing details
+- **Database Backup:** See `backend/mongo-backup/README.md` for manual backup/restore
+
+---
+
+## 🔧 Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `.ruff.toml` | Python linting configuration (Ruff + Black) |
+| `.github/workflows/*.yml` | GitHub Actions workflow definitions |
+| `.git/hooks/pre-push` | Installed pre-push hook (after running install script) |
+
+---
+
+## 🐛 Troubleshooting
+
+**Pre-push hook not running?**
+
+- Run `install-hooks.sh/.ps1` again
+- Check `.git/hooks/pre-push` exists and is executable
+
+**Tests failing locally but passing in CI?**
+
+- Check Python/Node versions match CI
+- Ensure MongoDB connection is correct
+- Verify all dependencies installed
+
+**E2E tests hanging or not finishing?**
+
+- Check backend services are running (`docker-compose ps`)
+- Verify frontend dev server is on port 5173
+- See Playwright config: `frontend/playwright.config.ts`
+
+**For more troubleshooting:** See [CI_IMPLEMENTATION.md](CI_IMPLEMENTATION.md#troubleshooting)
+
+---
+
+## 📈 Test Coverage
+
+**Current Status:**
+
+- **Backend Services:** 11/17 services have unit tests (65% coverage)
+  - ✅ With tests: comments, subtasks, recurring_tasks, users, 7 notification services
+  - ❌ Without tests: auth, projects, tasks, project_utils, reports, timesheet, team-summary
+- **Coverage Requirement:** 70% minimum per service
+- **Frontend E2E:** Full coverage via Playwright tests
+
+**Services Without Tests:** See `backend/README.md` for list

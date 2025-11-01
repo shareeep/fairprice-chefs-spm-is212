@@ -18,7 +18,7 @@ Last Updated: November 1, 2025
 
 Runs automatically before every `git push`. Can bypass with `git push --no-verify` (emergency only).
 
-### What It Does (5 Steps)
+### What It Does (6 Steps)
 
 1. **Frontend Build** - TypeScript + Vite production build
 2. **Backend Unit Tests** - Only changed services, 70% coverage required
@@ -109,6 +109,18 @@ Runs on push to `dev/ci`/`main` or PRs to `main`.
 ## Common Tasks
 
 ### Run Tests Locally
+
+**All backend unit tests (ad-hoc):**
+
+```powershell
+# Windows
+cd ci
+.\run-all-unittests.ps1
+
+# Mac/Linux
+cd ci
+./run-all-unittests.sh
+```
 
 **Frontend build:**
 
@@ -239,11 +251,13 @@ git push --no-verify
 
 ```
 ci/
-├── README.md                      # Quick reference (this file)
-├── CI_IMPLEMENTATION.md           # Detailed guide
-├── install-hooks.ps1/sh           # Hook installation
-├── pre-push-hook.ps1/sh           # Pre-push logic
+├── README.md                      # Quick reference and overview
+├── CI_IMPLEMENTATION.md           # Detailed guide (this file)
+├── SUMMARY.md                     # High-level strategy summary
+├── install-hooks.ps1/sh           # Hook installation (setup)
+├── pre-push-hook.ps1/sh           # Pre-push logic (automatic)
 ├── e2e-with-backup.ps1/sh         # Manual E2E runner
+├── run-all-unittests.ps1/sh       # Run all backend unit tests
 └── .ruff.toml                     # Python linting config
 
 .github/workflows/
@@ -278,5 +292,3 @@ backend/mongo-backup/
 - ❌ Force push without team coordination
 
 ---
-
-**Questions?** Check README.md or ask the team.

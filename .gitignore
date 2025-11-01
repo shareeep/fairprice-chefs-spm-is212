@@ -249,6 +249,7 @@ backend/venv/
 # Backend environment files
 backend/.env
 backend/.env.*
+!backend/.env.example
 
 # General Python venv fallbacks in any subdirectory
 **/.venv/
