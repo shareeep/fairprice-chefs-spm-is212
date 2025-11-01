@@ -1113,7 +1113,7 @@ export default function TaskBoard() {
                     <SelectValue placeholder="Select owner" />
                   </SelectTrigger>
                   <SelectContent>
-                    {USERS.map((u) => (
+                    {ALLUSERS.map((u) => (
                       <SelectItem key={u.user_id} value={u.user_id}>
                         {u.username} – {u.department}
                       </SelectItem>
