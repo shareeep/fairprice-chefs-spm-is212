@@ -404,16 +404,22 @@ def get_report(report_ref: str) -> object:
         pass
 
     # Try searching with _id as string (in case MongoDB stored it as string)
-    doc = team_reports_collection.find_one({"_id": report_ref}, {"_id": 0})
-    if doc:
-        return jsonify(doc), 200
-
-    # Legacy model: treat report_ref as a dynamic collection name
-    if report_ref in db.list_collection_names():
-        doc = db[report_ref].find_one({}, {"_id": 0})
+    try:
+        doc = team_reports_collection.find_one({"_id": report_ref}, {"_id": 0})
         if doc:
             return jsonify(doc), 200
-        return jsonify({"error": "Report is empty"}), 404
+    except Exception:
+        pass
+
+    # Legacy model: treat report_ref as a dynamic collection name
+    try:
+        if report_ref in db.list_collection_names():
+            doc = db[report_ref].find_one({}, {"_id": 0})
+            if doc:
+                return jsonify(doc), 200
+            return jsonify({"error": "Report is empty"}), 404
+    except Exception:
+        pass
 
     return jsonify({"error": "Report not found"}), 404
 
