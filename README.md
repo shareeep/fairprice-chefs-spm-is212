@@ -1,396 +1,219 @@
 # FairPrice Chefs - Project Management System
 
-A clean, simplified authentication system with Supabase + Flask + React.
+A microservices-based project management system with role-based access control, real-time collaboration, and comprehensive CI automation.
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- Docker and Docker Compose installed
+- Docker & Docker Compose
 - Git
-- For CI/Testing: Bun (frontend), Python 3.11+ (backend)
 
-### 1. Clone and Setup
+### Setup & Run
 
 ```bash
-git clone <repository-url>
+# Clone repository
+git clone https://github.com/shareeep/fairprice-chefs-spm-is212/
 cd fairprice-chefs-spm-is212
+
+# Start all services
+cd backend
+docker-compose up --build -d
+
+cd frontend
+bun i
+bun run dev
+
+Access application
+Frontend: http://localhost:5173
 ```
-
-### 2. **NEW** - Run Local CI Checks
-
-Want to test your code before pushing? Check out our CI setup:
-
-- **[Get Started with CI](ci/GET-STARTED.md)** - Simple guide for running local tests
-- **[CI Pipeline Overview](ci/cipipeline.md)** - Full CI/CD roadmap and implementation plan
-
-```bash
-# Quick test (Windows)
-cd ci
-.\verify-local.ps1 all
-
-# Quick test (Mac/Linux)
-cd ci
-./verify-local.sh all
-```
-
-### 2. Start the Application
-
-```bash
-# Development environment
-docker-compose up --build
-
-
-### 3. Access the API
-- **API Base URL**: http://localhost:5000
-- **API Documentation**: http://localhost:5000/api/docs
-- **Health Check**: http://localhost:5000/health
-
-### 4. Run Basic Tests
-```bash
-# Test basic functionality
-python backend/test_basic.py
-
-# Or run from container
-docker exec flask-app python test_basic.py
-```
-
-## 📋 Features
-
-### Core Functionality
-
-- ✅ **Full CRUD Operations** for Projects
-- ✅ **Role-Based Access Control** (Staff, Manager, HR/Admin)
-- ✅ **Soft Delete** with 30-day retention period
-- ✅ **Automatic member inclusion on task assignment**
-- ✅ **Project Status Tracking** (active, completed, on_hold, cancelled)
-- ✅ **Pagination Support**
-- ✅ **Comprehensive Error Handling**
-
-### Technical Features
-
-- 🐳 **Docker Containerization**
-- 🔒 **JWT-based Authentication** (header-based for development)
-- 📊 **MongoDB Integration** with proper indexing
-- 🧪 **Unit and Integration Tests**
-- 📖 **OpenAPI Documentation**
-- 🔄 **Hot Reload** in development
-- 🏥 **Health Checks** and monitoring
 
 ## 🏗️ Architecture
 
-```
-backend/
-├── app.py                 # Flask application factory
-├── config.py              # Configuration management
-├── requirements.txt       # Python dependencies
-├── Dockerfile            # Container configuration
-├── .env.example          # Environment variables template
-├── models/
-│   └── project.py        # Pydantic models and validation
-├── routes/
-│   └── projects.py       # API endpoints
-├── services/
-│   └── project_service.py # Business logic layer
-├── middleware/
-│   └── auth.py           # Authentication and authorization
-├── utils/
-│   └── db.py            # Database utilities
-└── docs/
-    ├── API_DOCUMENTATION.md
-    ├── DOCKER_SETUP_GUIDE.md
-    └── PROJECTS_IMPLEMENTATION_PLAN.md
+### Tech Stack
 
-docker-compose.yml         # Development environment
-docker-compose.prod.yml    # Production environment
-```
+**Frontend**
+- **Framework:** React 18 with TypeScript
+- **Build Tool:** Vite
+- **Styling:** Tailwind CSS + shadcn/ui components
+- **Package Manager:** Bun (fast alternative to npm)
+- **E2E Testing:** Playwright
+- **State Management:** React Context API
+- **Real-time:** WebSocket connections
 
-## 🔐 Authentication
+**Backend**
+- **Framework:** Flask (Python 3.11+)
+- **Architecture:** Microservices (17 services)
+- **Database:** MongoDB Atlas
+- **Authentication:** Supabase Auth + JWT
+- **Containerization:** Docker + Docker Compose
 
-The API uses header-based authentication for development:
+**CI/CD**
+- **Scripts:** PowerShell (.ps1) + Bash (.sh) for cross-platform support
+- **Git Hooks:** Pre-push automation
+- **GitHub Actions:** Automated testing, linting, security scanning
+- **Testing:** Pytest (backend), Playwright (E2E)
 
+
+## 🔧 CI/CD Pipeline
+
+### Local Pre-Push Automation (~3-4 min)
+
+**Setup** (one-time):
 ```bash
-# Headers for API requests
-X-User-Id: 12345      # Numeric user ID
-X-User-Role: manager  # staff | manager | hr
+cd ci
+.\install-hooks.ps1      # Windows
+./install-hooks.sh       # Mac/Linux
 ```
 
-### User Roles and Permissions
+**What runs before every push:**
+1. Frontend build (TypeScript + Vite)
+2. Backend unit tests (11 services, 70% coverage min)
+3. MongoDB backup
+4. E2E tests (Playwright)
+5. Database restore
+6. Secret scanning (Gitleaks)
 
-| Role | Create Project | View Projects | Edit Own Projects | Edit All Projects | Delete Projects |
-|------|---------------|---------------|-------------------|-------------------|----------------|
-| **Staff** | ❌ | Own projects only | ❌ | ❌ | ❌ |
-| **Manager** | ✅ | Own + member projects | ✅ | ❌ | Own projects only |
-| **HR/Admin** | ✅ | All projects | ✅ | ✅ | All projects |
+**Skip if needed:**
+```bash
+git push --no-verify
+```
 
-## 📚 API Endpoints
+### GitHub Actions
 
-### Projects Management
-
-- `POST /api/projects` - Create new project
-- `GET /api/projects` - List projects (with pagination)
-- `GET /api/projects/{id}` - Get single project
-- `PUT /api/projects/{id}` - Update project
-- `DELETE /api/projects/{id}` - Soft delete project
-- `POST /api/projects/{id}/restore` - Restore deleted project (HR only)
-
-### System
-
-- `GET /health` - Health check endpoint
+- **Backend Tests**: 11 services tested in parallel, 70% coverage required
+- **Lint & Security**: ESLint, Ruff, Gitleaks (non-blocking except secrets)
+- **E2E Tests**: Disabled (run locally instead)
 
 ## 🧪 Testing
 
-### Run Tests
+### Backend Unit Tests
 
 ```bash
-# Run all tests
-docker exec flask-app pytest
+# Run ALL unit tests with coverage (~2.5 min)
+cd ci
+.\run-all-unittests.ps1      # Windows
+./run-all-unittests.sh       # Mac/Linux
 
-# Run with coverage
-docker exec flask-app pytest --cov=.
-
-# Run specific test file
-docker exec flask-app pytest tests/test_projects.py
-```
-
-### Test Data
-
-The application includes test fixtures with sample users:
-
-- **Staff**: User ID 10001
-- **Manager**: User ID 20001
-- **HR/Admin**: User ID 30001
-
-## 🐳 Docker Commands
-
-### Development
-
-```bash
-# Start services
-docker-compose up --build
-
-# View logs
-docker-compose logs -f flask-app
-
-# Access container shell
-docker exec -it flask-app bash
-
-# Stop services
-docker-compose down
-```
-
-### Production
-
-```bash
-# Start production services
-docker-compose -f docker-compose.prod.yml up -d
-
-# View production logs
-docker-compose -f docker-compose logs -f
-
-# Stop production services
-docker-compose -f docker-compose.prod.yml down
-```
-
-### Database Management
-
-```bash
-# Access MongoDB shell
-docker exec -it mongodb mongosh -u admin -p admin123 --authenticationDatabase admin
-
-# Backup database
-docker exec mongodb mongodump --out /backup --uri="mongodb://admin:admin123@localhost:27017"
-
-# Copy backup to host
-docker cp mongodb:/backup ./mongodb-backup
-```
-
-## 🔧 Configuration
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `FLASK_ENV` | development | Flask environment |
-| `FLASK_DEBUG` | True | Enable debug mode |
-| `MONGODB_URI` | mongodb://... | MongoDB connection string |
-| `MONGODB_DB` | fairprice_db | Database name |
-| `API_PORT` | 5000 | API port |
-| `SECRET_KEY` | dev-secret | Flask secret key |
-| `SOFT_DELETE_RETENTION_DAYS` | 30 | Days to keep deleted projects |
-
-### MongoDB Indexes
-
-The application automatically creates the following indexes:
-
-- `projects.project_id` (unique)
-- `projects.owner_id`
-- `projects.members.user_id`
-- `projects.deleted`
-- `projects.permanent_deletion_date`
-- `projects.status`
-
-## 📖 Documentation
-
-- **[API Documentation](backend/docs/API_DOCUMENTATION.md)** - Complete API reference with examples
-- **[Docker Setup Guide](backend/docs/DOCKER_SETUP_GUIDE.md)** - Detailed Docker installation and usage
-- **[Implementation Plan](backend/docs/PROJECTS_IMPLEMENTATION_PLAN.md)** - Technical specifications and design decisions
-
-## 🏥 Health Checks
-
-### Application Health
-
-```bash
-curl http://localhost:5000/health
-```
-
-Response:
-
-```json
-{
-  "status": "ok",
-  "service": "projects-api",
-  "time": "2024-01-15T10:00:00Z"
-}
-```
-
-### Database Health
-
-```bash
-docker exec mongodb mongosh --eval "db.adminCommand('ping')"
-```
-
-## 🔍 Monitoring and Logging
-
-### Application Logs
-
-```bash
-# View Flask application logs
-docker-compose logs -f flask-app
-
-# View MongoDB logs
-docker-compose logs -f mongodb
-```
-
-### Performance Monitoring
-
-- Response times are logged for all API endpoints
-- Database query performance can be monitored via MongoDB logs
-- Health checks run every 30 seconds
-
-## 🚀 Deployment
-
-### Development Deployment
-
-```bash
-docker-compose up --build
-```
-
-### Production Deployment
-
-1. Set environment variables in `.env` file
-2. Use production Docker Compose file:
-
-```bash
-docker-compose -f docker-compose.prod.yml up -d
-```
-
-### Scaling
-
-The production setup includes:
-
-- Gunicorn with 4 workers
-- Resource limits (1 CPU, 512MB RAM)
-- Health checks for automatic restarts
-- MongoDB with authentication
-
-## 🛠️ Development
-
-### Local Development Setup
-
-```bash
-# Install dependencies
-pip install -r backend/requirements.txt
-
-# Set environment variables
-export PYTHONPATH=./backend
-export MONGODB_URI="your-mongodb-uri"
-
-# Run development server
-python backend/app.py
-```
-
-### Code Quality
-
-```bash
-# Run tests
-pytest
-
-# Check code coverage
+# Test specific service
+cd backend/comments
 pytest --cov=. --cov-report=html
-
-# Format code
-black .
-
-# Lint code
-flake8 .
 ```
 
-## 🤝 Contributing
+**Coverage:** 14/17 services tested
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Ensure all tests pass
-6. Submit a pull request
+### Frontend E2E Tests
+
+```bash
+cd frontend
+bun run test:e2e              # All tests
+bun run test:e2e:ui           # With UI
+```
+
+### Linting
+
+```bash
+# Backend
+cd backend/tasks
+ruff check --fix .
+
+# Frontend
+cd frontend
+bun run lint --fix
+```
+
+## 📁 Project Structure
+
+```
+fairprice-chefs-spm-is212/
+├── frontend/                    # React + Vite + TypeScript
+│   ├── src/
+│   │   ├── components/         # shadcn/ui + custom components
+│   │   ├── pages/              # Route components
+│   │   ├── contexts/           # React Context providers
+│   │   ├── services/           # API clients
+│   │   └── types/              # TypeScript definitions
+│   ├── playwright/             # E2E test suites
+│   └── package.json            # Bun dependencies
+│
+├── backend/                     # Python Flask microservices
+│   ├── auth/                   # Supabase authentication
+│   ├── projects/               # Project management service
+│   ├── tasks/                  # Task CRUD service
+│   ├── subtasks/               # Subtask management
+│   ├── comments/               # Comment system
+│   ├── users/                  # User profiles
+│   ├── timesheet/              # Time tracking
+│   ├── recurring_tasks/        # Task automation
+│   ├── reports-service/        # PDF generation
+│   ├── notification/           # Alerts & emails
+│   ├── team-summary-service/   # Workload analytics
+│   ├── project_utils_service/  # Shared utilities
+│   └── mongo-backup/           # DB backup scripts
+│
+├── ci/                          # CI/CD automation scripts
+│   ├── install-hooks.ps1       # Windows git hook installer
+│   ├── install-hooks.sh        # Mac/Linux git hook installer
+│   ├── pre-push-hook.ps1       # Windows pre-push automation
+│   ├── pre-push-hook.sh        # Mac/Linux pre-push automation
+│   ├── e2e-with-backup.ps1     # Windows E2E with DB backup
+│   ├── e2e-with-backup.sh      # Mac/Linux E2E with DB backup
+│   └── .ruff.toml              # Python linting config
+│
+├── .github/
+│   └── workflows/              # GitHub Actions CI
+│       ├── backend-tests.yml   # Unit test automation
+│       ├── lint-security.yml   # Code quality checks
+│       └── e2e-tests.yml       # E2E tests (disabled)
+│
+├── docker-compose.yml           # Development services
+└── README.md                    # This file
+```
+
+## 🚀 Development Workflow
+
+```bash
+# 1. Start services
+cd backend && docker-compose up --build
+
+# 2. Start frontend
+cd frontend && bun run dev
+
+# 3. Make changes (hot reload automatic)
+
+# 4. Test locally
+cd ci && .\run-all-unittests.ps1  # Unit tests
+cd ci && .\e2e-with-backup.ps1     # E2E tests
+
+# 5. Push (pre-push hooks run automatically)
+git push
+```
+
+## 📖 Additional Documentation
+
+- **[CI Implementation](ci/CI_IMPLEMENTATION.md)** - Detailed CI/CD setup guide
+- **[CI Summary](ci/SUMMARY.md)** - Quick CI reference
+- **[Playwright Testing](frontend/playwright/docs/testing_guide.md)** - E2E test guide
+- **[API Documentation](backend/docs/API_DOCUMENTATION.md)** - Backend API reference
+- **[Docker Guide](backend/DOCKER_README.md)** - Container management
+
+## 🔍 Troubleshooting
+
+```bash
+# Port conflicts
+netstat -ano | findstr :5000  # Windows
+lsof -ti:5000 | xargs kill -9 # Mac/Linux
+
+# MongoDB not connecting
+docker-compose restart mongodb
+
+# Pre-push hooks not working
+cd ci && .\install-hooks.ps1
+
+# E2E tests failing
+cd frontend && bunx playwright install
+```
 
 ## 📄 License
 
 This project is part of the IS212 Software Project Management course at Singapore Management University.
-
-## 🆘 Troubleshooting
-
-### Common Issues
-
-**Port 5000 already in use:**
-
-```bash
-# Find process using port
-netstat -ano | findstr :5000
-
-# Kill the process
-taskkill /PID <PID> /F
-```
-
-**MongoDB connection failed:**
-
-- Ensure MongoDB container is running: `docker ps`
-- Check connection string in environment variables
-- Verify network connectivity: `docker network ls`
-
-**Permission denied errors:**
-
-- Ensure Docker is running as administrator
-- Check file permissions in the project directory
-
-**Container won't start:**
-
-```bash
-# View detailed logs
-docker-compose logs flask-app
-
-# Rebuild without cache
-docker-compose build --no-cache
-```
-
-### Getting Help
-
-1. Check the [Docker Setup Guide](backend/docs/DOCKER_SETUP_GUIDE.md)
-2. Review [API Documentation](backend/docs/API_DOCUMENTATION.md)
-3. Check container logs: `docker-compose logs`
-4. Verify environment variables in `docker-compose.yml`
-
-## 📞 Support
-
-For questions or issues related to this project, please refer to the course materials or consult with your instructors.
