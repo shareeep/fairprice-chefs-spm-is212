@@ -169,9 +169,11 @@ for SERVICE in "${SERVICES[@]}"; do
     test_service "$SERVICE" "$SERVICE"
     ((TOTAL_TESTS++))
     
-    if [ "${RESULTS_STATUS[-1]}" = "PASS" ]; then
+    # Get the last added status (array length - 1)
+    LAST_INDEX=$((${#RESULTS_STATUS[@]} - 1))
+    if [ "${RESULTS_STATUS[$LAST_INDEX]}" = "PASS" ]; then
         ((PASSED_TESTS++))
-    elif [ "${RESULTS_STATUS[-1]}" = "FAIL" ]; then
+    elif [ "${RESULTS_STATUS[$LAST_INDEX]}" = "FAIL" ]; then
         ((FAILED_TESTS++))
     fi
     

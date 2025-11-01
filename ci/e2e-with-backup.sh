@@ -44,11 +44,25 @@ FRONTEND_DIR="$ROOT_DIR/frontend"
 echo -e "${YELLOW}📦 STEP 1: Backing up database...${NC}"
 cd "$MONGO_BACKUP_DIR"
 
+# Create/activate virtual environment for backup
+BACKUP_VENV=".venv_backup"
+if [ ! -d "$BACKUP_VENV" ]; then
+    echo -e "${GRAY}   → Creating virtual environment for backup...${NC}"
+    python3 -m venv "$BACKUP_VENV" > /dev/null 2>&1
+    source "$BACKUP_VENV/bin/activate"
+    echo -e "${GRAY}   → Installing backup dependencies...${NC}"
+    pip install -q -r requirements.txt > /dev/null 2>&1
+else
+    source "$BACKUP_VENV/bin/activate"
+fi
+
 if ! python3 backup.py; then
     echo -e "${RED}❌ Backup failed!${NC}"
+    deactivate
     exit 1
 fi
 
+deactivate
 echo -e "\n${GREEN}✅ Database backed up successfully!${NC}\n"
 
 # Step 2: Run Tests
@@ -75,11 +89,16 @@ fi
 echo -e "${YELLOW}🔄 STEP 3: Restoring database from backup...${NC}"
 cd "$MONGO_BACKUP_DIR"
 
+# Reuse the same virtual environment
+source "$BACKUP_VENV/bin/activate"
+
 if python3 restore.py; then
     echo -e "\n${GREEN}✅ Database restored successfully!${NC}\n"
 else
     echo -e "\n${RED}❌ Database restore failed!${NC}\n"
 fi
+
+deactivate
 
 if [ $TEST_EXIT_CODE -ne 0 ]; then
     exit $TEST_EXIT_CODE
