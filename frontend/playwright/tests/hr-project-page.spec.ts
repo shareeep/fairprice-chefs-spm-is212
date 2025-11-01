@@ -45,12 +45,15 @@ test.describe('Playwright E2E: HR Master Access to All Projects', () => {
     while (!projectFound && currentPage <= maxPages) {
       console.log(`   → Checking page ${currentPage}...`);
       
-      // Check if the project is visible on current page
+      // Check if the project is visible on current page (with timeout to handle loading)
       const projectHeading = page.getByRole('heading', { name: targetProjectName });
-      if (await projectHeading.isVisible()) {
+      try {
+        await projectHeading.waitFor({ state: 'visible', timeout: 2000 });
         projectFound = true;
         console.log(`   ✓ Found "${targetProjectName}" on page ${currentPage}`);
         break;
+      } catch {
+        // Project not on this page, continue to next
       }
       
       // Check if Next button is enabled
@@ -116,10 +119,13 @@ test.describe('Playwright E2E: HR Master Access to All Projects', () => {
     
     while (!projectFound && currentPage <= maxPages) {
       const projectHeading = page.getByRole('heading', { name: targetProjectName });
-      if (await projectHeading.isVisible()) {
+      try {
+        await projectHeading.waitFor({ state: 'visible', timeout: 2000 });
         projectFound = true;
         await projectHeading.locator('..').click();
         break;
+      } catch {
+        // Project not on this page, try next
       }
       
       const nextButton = page.getByRole('button', { name: 'Next →' });
@@ -172,12 +178,15 @@ test.describe('Playwright E2E: HR Master Access to All Projects', () => {
     
     while (!projectFound && currentPage <= maxPages) {
       const projectHeading = page.getByRole('heading', { name: targetProjectName });
-      if (await projectHeading.isVisible()) {
+      try {
+        await projectHeading.waitFor({ state: 'visible', timeout: 2000 });
         projectFound = true;
         await projectHeading.locator('..').click();
         await page.waitForLoadState('domcontentloaded');
         console.log('   ✓ Clicked project card');
         break;
+      } catch {
+        // Project not on this page, try next
       }
       
       const nextButton = page.getByRole('button', { name: 'Next →' });

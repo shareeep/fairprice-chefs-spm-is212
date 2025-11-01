@@ -319,16 +319,31 @@ print_header "3/5: MongoDB Backup"
 echo -e "${CYAN}Creating database backup before E2E tests...${NC}"
 cd "$REPO_ROOT/backend/mongo-backup" || exit 1
 
+# Create/activate virtual environment for backup
+BACKUP_VENV=".venv_backup"
+if [ ! -d "$BACKUP_VENV" ]; then
+    echo -e "${GRAY}   → Creating virtual environment for backup...${NC}"
+    $PYTHON_CMD -m venv "$BACKUP_VENV" > /dev/null 2>&1
+    source "$BACKUP_VENV/bin/activate"
+    echo -e "${GRAY}   → Installing backup dependencies...${NC}"
+    pip install -q -r requirements.txt > /dev/null 2>&1
+else
+    source "$BACKUP_VENV/bin/activate"
+fi
+
 if $PYTHON_CMD backup.py; then
     print_success "Database backed up successfully"
+    BACKUP_SUCCESS=true
 else
     BACKUP_EXIT_CODE=$?
     print_error "Database backup failed (exit code: $BACKUP_EXIT_CODE)"
     echo ""
     echo -e "${YELLOW}TIP: Check your MongoDB connection in backend/.env${NC}"
     FAILURE_COUNT=$((FAILURE_COUNT + 1))
+    BACKUP_SUCCESS=false
 fi
 
+deactivate
 cd "$REPO_ROOT" || exit 1
 
 # ============================================
@@ -379,12 +394,22 @@ echo ""
 echo -e "${CYAN}Restoring database from backup...${NC}"
 cd "$REPO_ROOT/backend/mongo-backup" || exit 1
 
-if $PYTHON_CMD restore.py; then
-    echo -e "${GREEN}Database restored successfully${NC}"
+# Only restore if backup was successful
+if [ "$BACKUP_SUCCESS" = true ]; then
+    # Reuse the same virtual environment
+    source "$BACKUP_VENV/bin/activate"
+    
+    if $PYTHON_CMD restore.py; then
+        echo -e "${GREEN}Database restored successfully${NC}"
+    else
+        RESTORE_EXIT_CODE=$?
+        echo -e "${YELLOW}Database restore failed (exit code: $RESTORE_EXIT_CODE)${NC}"
+        echo -e "${GRAY}   You may need to manually restore: cd backend/mongo-backup && $PYTHON_CMD restore.py${NC}"
+    fi
+    
+    deactivate
 else
-    RESTORE_EXIT_CODE=$?
-    echo -e "${YELLOW}Database restore failed (exit code: $RESTORE_EXIT_CODE)${NC}"
-    echo -e "${GRAY}   You may need to manually restore: cd backend/mongo-backup && $PYTHON_CMD restore.py${NC}"
+    echo -e "${YELLOW}Skipping restore (backup failed)${NC}"
 fi
 
 cd "$REPO_ROOT" || exit 1
