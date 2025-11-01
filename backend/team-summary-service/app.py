@@ -354,7 +354,7 @@ def list_reports() -> object:
         query["team"] = team
     if period_type:
         query["periodType"] = period_type
-
+    
     # Read directly from the unified collection
     projection = {
         "team": 1,
@@ -365,6 +365,7 @@ def list_reports() -> object:
         "period.generatedOn": 1,
     }
     docs = list(team_reports_collection.find(query, projection))
+    
     # Sort by generated timestamp descending
     docs.sort(key=lambda d: (d.get("period", {}) or {}).get("generatedOn", ""), reverse=True)
 
@@ -379,7 +380,7 @@ def list_reports() -> object:
                 "periodStart": period.get("startDate", ""),
                 "periodEnd": period.get("endDate", ""),
                 "generatedAt": period.get("generatedOn", ""),
-                # Keep the same field name the frontend expects; now it is the ObjectId string
+                # Keep the same field name the frontend expects; now it is the _id string
                 "collection": str(d.get("_id")),
             }
         )
@@ -391,17 +392,21 @@ def list_reports() -> object:
 def get_report(report_ref: str) -> object:
     if not report_ref:
         return jsonify({"error": "Report reference is required"}), 400
-
-    # New model: treat report_ref as the document ObjectId in 'team_reports'
+    
+    # New model: treat report_ref as the document _id in 'team_reports'
+    # Try both as ObjectId and as string since MongoDB might have stored it either way
     try:
-        if len(report_ref) == 24:
-            oid = ObjectId(report_ref)
-            doc = team_reports_collection.find_one({"_id": oid}, {"_id": 0})
-            if doc:
-                return jsonify(doc), 200
+        oid = ObjectId(report_ref)
+        doc = team_reports_collection.find_one({"_id": oid}, {"_id": 0})
+        if doc:
+            return jsonify(doc), 200
     except Exception:
-        # fall through to legacy handling
         pass
+
+    # Try searching with _id as string (in case MongoDB stored it as string)
+    doc = team_reports_collection.find_one({"_id": report_ref}, {"_id": 0})
+    if doc:
+        return jsonify(doc), 200
 
     # Legacy model: treat report_ref as a dynamic collection name
     if report_ref in db.list_collection_names():
