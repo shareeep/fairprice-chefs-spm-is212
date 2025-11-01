@@ -1,6 +1,6 @@
-# Frontend
+# Frontend 
 
-FairPrice Chefs SPM Frontend - Built with React, TypeScript, and Vite.
+FairPrice SPM Frontend - Built with React, TypeScript, and Vite.
 
 ## 🚀 Quick Start
 
