@@ -88,7 +88,7 @@ test.describe('Playwright E2E: Task Lifecycle - Create, Edit, Delete', () => {
     console.log('   ✓ Dialog closed');
 
     // Verify task is visible by title
-    await expect(page.getByText(title)).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 3000 });
     console.log('   ✅ Task created successfully!');
   }
 
@@ -145,8 +145,8 @@ test.describe('Playwright E2E: Task Lifecycle - Create, Edit, Delete', () => {
 
     console.log(`   → Closing task modal`);
 
-    // Verify new title is visible
-    await expect(page.getByText(newTitle)).toBeVisible({ timeout: 3000 });
+    // Verify new title is visible (use .first() to avoid toast notification conflict)
+    await expect(page.getByText(newTitle).first()).toBeVisible({ timeout: 3000 });
     console.log('   ✅ Task edited successfully!');
   }
 
@@ -169,8 +169,8 @@ test.describe('Playwright E2E: Task Lifecycle - Create, Edit, Delete', () => {
       console.log('   ✓ Confirmed deletion');
     }
 
-    // Verify task is deleted - text should not be found
-    await expect(page.getByText(taskTitle)).toHaveCount(0, { timeout: 3000 });
+    // Verify task is deleted - check only in main task board area (excludes toast notifications)
+    await expect(page.locator('main').getByText(taskTitle)).toHaveCount(0, { timeout: 3000 });
     console.log('   ✅ Task deleted successfully!');
   }
 

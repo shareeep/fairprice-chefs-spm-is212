@@ -1,19 +1,35 @@
-# CI Setup for FairPrice SPM
+# CI/CD Documentation
 
-## 🔧 Pre-Push Hook Installation (One-Time Setup)
+Quick reference for CI/CD setup, testing, and workflow automation.
 
-### **Automatic checks before every push** 🚀
+**For detailed troubleshooting and technical details, see [CI_IMPLEMENTATION.md](CI_IMPLEMENTATION.md)**
 
-Install the pre-push hook once to automatically run tests and linting before pushing code:
+---
 
-### Windows
+## Table of Contents
+
+1. [Pre-Push Hooks (Automatic Testing)](#pre-push-hooks-automatic-testing)
+2. [Manual E2E Testing](#manual-e2e-testing)
+3. [GitHub Actions CI](#github-actions-ci)
+4. [Linting & Formatting](#linting--formatting)
+5. [Future Improvements](#future-improvements)
+
+---
+
+## Pre-Push Hooks (Automatic Testing)
+
+**Runs automatically before every `git push`** - catches issues before they reach CI.
+
+### One-Time Setup
+
+**Windows:**
 
 ```powershell
 cd ci
 .\install-hooks.ps1
 ```
 
-### Mac/Linux
+**Mac/Linux:**
 
 ```bash
 cd ci
@@ -22,83 +38,100 @@ chmod +x pre-push-hook.sh
 ./install-hooks.sh
 ```
 
-**What it does:**
+### What It Does (5 steps, ~3-4 minutes)
 
-- ✅ Runs frontend tests, linting, and type checks
-- ✅ Runs backend tests and linting for modified services
-- ✅ Runs secret scanning (gitleaks)
-- ⏱️ Takes ~1-2 minutes
-- 🚫 Blocks push if checks fail
+1. **Frontend Build** - TypeScript compilation, Vite production build
+2. **Backend Unit Tests** - Only changed services, 70% coverage required
+3. **MongoDB Backup** - Creates backup before E2E tests
+4. **Full E2E Suite** - Runs all Playwright tests (~2 min)
+5. **MongoDB Restore** - Always restores (leaves no test data)
+6. **Secret Scanning** - Gitleaks check (optional)
 
-**To skip checks (emergency only):**
+**Services tested:** 11/17 services have unit tests (comments, subtasks, recurring_tasks, users, notification services)
 
-```bash
-git push --no-verify
-```
-
-**To uninstall:**
-
-```bash
-# Mac/Linux
-rm .git/hooks/pre-push
-
-# Windows
-del .git\hooks\pre-push
-```
+**Skip if needed:** `git push --no-verify` (emergency only)
 
 ---
 
-### ⚙️ Configuration
+## Manual E2E Testing
 
-- **[.ruff.toml](.ruff.toml)** - Python linting configuration (shared across all backend services)
+Run E2E tests manually with automatic database backup/restore.
 
-## 🎯 Quick Commands
-
-### Run All Tests (Windows)
+**Windows:**
 
 ```powershell
 cd ci
-.\verify-local.ps1 all
+.\e2e-with-backup.ps1
+
+# Run specific test
+.\e2e-with-backup.ps1 -TestPath "playwright/tests/task-lifecycle.spec.ts"
 ```
 
-### Run All Tests (Mac/Linux)
+**Mac/Linux:**
 
 ```bash
 cd ci
-./verify-local.sh all
+./e2e-with-backup.sh
+
+# Run specific test
+./e2e-with-backup.sh --test=playwright/tests/task-lifecycle.spec.ts
 ```
 
-### Run Specific Tests
+**What it does:**
 
-```powershell
-# Just frontend
-.\verify-local.ps1 frontend
+1. Backs up MongoDB to `backend/mongo-backup/backups/`
+2. Runs Playwright E2E tests
+3. Always restores database (clean state guaranteed)
 
-# Just backend
-.\verify-local.ps1 backend
+**Manual backup/restore:** See `backend/mongo-backup/README.md`
 
-# Just security checks
-.\verify-local.ps1 security
-```
+---
 
-## 🛠️ Linter & Formatter Quick Reference
+## GitHub Actions CI
+
+Runs automatically on push to `dev/ci` or `main`, and on PRs to `main`.
+
+### Workflows
+
+**1. Backend Unit Tests** (`.github/workflows/backend-tests.yml`)
+
+- Tests all 11 services with unit tests in parallel
+- Requires 70% code coverage
+- Uploads coverage reports (HTML + JSON artifacts, 7 days retention)
+
+**2. Lint & Security** (`.github/workflows/lint-security.yml`)
+
+- **Frontend:** Build (blocking), ESLint (warnings), TypeScript (warnings)
+- **Backend:** Ruff + Black linting (warnings only) for 9 services
+- **Security:** Gitleaks secret scanning (blocking)
+
+**3. E2E Tests** (`.github/workflows/e2e-tests.yml`)
+
+- Status: **Disabled** (manual trigger only)
+- Requires: Docker Compose or staging environment setup
+- Note: E2E runs in pre-push hooks instead (local-first approach)
+
+### What Blocks Merges
+
+- ✅ **Blocking:** Frontend build fails, secrets detected, backend tests fail
+- ⚠️ **Warning:** Linting issues (doesn't block merge)
+
+---
+
+## Linting & Formatting
+
+**Configuration:** `.ruff.toml` (Python backend), `eslint.config.js` (frontend)
 
 ### Backend (Python)
 
 ```bash
-# Navigate to any service directory first
-cd backend/tasks   # or projects, auth, users, etc.
+cd backend/tasks   # or any service
 
-# BLACK (Auto-formatter) - Fixes formatting automatically
-black --diff .       # Preview changes (safe, no modifications)
-black --check .      # Check if formatting needed (safe)
-black .              # Apply formatting changes
-black filename.py    # Fix specific file
+# Format with Black (auto-fixes)
+black .
 
-# RUFF (Linter) - Reports code quality issues
-ruff check .         # Check all files (read-only)
-ruff check --fix .   # Auto-fix simple issues (imports, etc.)
-# Note: Some Ruff errors need manual fixes (like bare except, logic issues)
+# Lint with Ruff (check + auto-fix simple issues)
+ruff check --fix .
 ```
 
 ### Frontend (TypeScript/React)
@@ -106,34 +139,38 @@ ruff check --fix .   # Auto-fix simple issues (imports, etc.)
 ```bash
 cd frontend
 
-# ESLINT (Linter) - Reports code quality issues
-bun run lint         # Check all files (read-only)
-bun run lint --fix   # Auto-fix simple issues
-# Note: Type errors and complex issues need manual fixes
+# Lint with ESLint
+bun run lint
+bun run lint --fix  # Auto-fix simple issues
 ```
 
-### When to Use What?
+**Note:** Pre-push hooks run linting automatically. Most formatting/linting is handled by the hooks.
 
-- **Black --diff**: Preview changes first (safe, recommended!)
-- **Black**: Always run first → auto-fixes formatting (no manual work!)
-- **Ruff --fix**: Run second → auto-fixes imports/simple issues
-- **Manual fixes**: For remaining Ruff/ESLint errors (like `any` types, bare except)
-- **ESLint --fix**: Can auto-fix some frontend issues, but most need manual work
+---
 
-### Safe Workflow (Recommended)
+## Future Improvements
 
-```bash
-# 1. Preview what will change
-black --diff .
-ruff check .
+**Possible enhancements** (not critical, current setup works well):
 
-# 2. Apply auto-fixes
-black .
-ruff check --fix .
+1. **GitHub Actions E2E**
+   - Currently disabled in favor of local pre-push testing
+   - Could enable for scheduled runs (weekly validation)
+   - Requires Docker Compose or staging environment setup
 
-# 3. Review changes
-git diff
+2. **Expand Unit Test Coverage**
+   - 11/17 services have unit tests (65% services covered)
+   - Add tests for: auth, projects, team-summary, timesheet, reports, project_utils
 
-# 4. Manually fix remaining issues
-# (edit files based on remaining Ruff/ESLint errors)
-```
+3. **Parallel E2E Tests**
+   - Currently serial (workers: 1) to avoid race conditions
+   - Could investigate parallel execution with better test isolation
+
+4. **Staging Environment**
+   - Deploy to staging on PRs to `main`
+   - Run full integration tests before production
+
+5. **Coverage Reports**
+   - Frontend coverage tracking (currently backend only)
+   - Trend analysis over time
+
+**Philosophy:** Current setup prioritizes fast feedback (local pre-push) over comprehensive CI. Works well for small teams with 2-minute E2E suites.

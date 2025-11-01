@@ -17,18 +17,23 @@ echo "Running pre-push checks..."
 echo ""
 
 # Detect OS and run appropriate script
-if [ -f "ci/pre-push-hook.sh" ]; then
-    # Mac/Linux
-    sh ci/pre-push-hook.sh
-elif [ -f "ci/pre-push-hook.ps1" ]; then
-    # Windows
-    powershell -ExecutionPolicy Bypass -File ci/pre-push-hook.ps1
-else
-    echo "Pre-push script not found!"
-    exit 1
+# Check for Windows first (look for common Windows paths)
+if [ -d "/c/Windows" ] || [ -d "/mnt/c/Windows" ] || [ "`$OSTYPE" = "msys" ] || [ "`$OSTYPE" = "win32" ]; then
+    # Windows - use PowerShell
+    if [ -f "ci/pre-push-hook.ps1" ]; then
+        powershell -ExecutionPolicy Bypass -File ci/pre-push-hook.ps1
+        exit `$?
+    fi
 fi
 
-exit `$?
+# Mac/Linux - use bash
+if [ -f "ci/pre-push-hook.sh" ]; then
+    sh ci/pre-push-hook.sh
+    exit `$?
+fi
+
+echo "Pre-push script not found!"
+exit 1
 "@
 
 Set-Content -Path $hookFile -Value $hookContent -NoNewline

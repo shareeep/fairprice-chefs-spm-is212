@@ -21,8 +21,9 @@ export default defineConfig({
   // Retry on CI only
   retries: process.env.CI ? 2 : 0,
   
-  // Opt out of parallel tests on CI
-  workers: process.env.CI ? 1 : undefined,
+  // Use 1 worker by default since tests interact with live MongoDB Atlas
+  // Parallel tests can cause race conditions and data conflicts
+  workers: 1,
   
   // Reporter to use
   reporter: [
