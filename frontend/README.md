@@ -56,7 +56,7 @@ To avoid flooding the production database with test data, use the backup/restore
 
 ```bash
 cd ../ci
-chmod -x e2e-with-backup.sh # ensure permissions first
+chmod +x e2e-with-backup.sh # ensure permissions first
 ./e2e-with-backup.sh
 ```
 
