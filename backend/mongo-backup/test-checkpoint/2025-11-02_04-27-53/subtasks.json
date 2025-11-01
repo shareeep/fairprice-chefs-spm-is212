@@ -1,0 +1,18 @@
+[
+  {
+    "_id": "69031726eb57b13782e1a63f",
+    "parentTaskId": "TSK-0FF50E",
+    "title": "Research on Mr. President's Favourite Music Genres",
+    "description": "He said he likes The Marias and Africa by Toto",
+    "priority": 8,
+    "due_date": "31-10-2025",
+    "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+    "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+    "assigned_users": [
+      "9344d865-4375-43bb-bdc8-a2a08204b4b4"
+    ],
+    "status": "done",
+    "datetime_created": "2025-10-30T07:43:34.841986",
+    "subtaskId": "SUB-711FD7"
+  }
+]

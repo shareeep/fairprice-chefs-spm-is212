@@ -1,0 +1,594 @@
+[
+  {
+    "_id": "6905bcbb5d36c73653f615a1",
+    "teamSlug": "team_b",
+    "period": {
+      "periodType": "weekly",
+      "startDate": "2025-10-27T00:00:00Z",
+      "endDate": "2025-11-02T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:35.858793Z"
+    },
+    "periodType": "weekly",
+    "createdAt": "2025-11-01T07:54:35.903067Z",
+    "metrics": {
+      "totalTasks": 2,
+      "completedTasks": 1,
+      "completionRate": 50.0,
+      "averageCompletedPriority": 6.0
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-B4759C",
+            "title": "Plan Team Lunch! \ud83c\udf55",
+            "status": "in_progress",
+            "priority": 3,
+            "dueDate": "04-11-2025",
+            "ownerId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+            "ownerName": "Sophie",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+                "displayName": "Stella"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "projectId": "PRJ-A8EDBD",
+        "projectName": "Small Project Demo \ud83e\udd0f",
+        "tasks": [
+          {
+            "taskId": "TSK-C70C0F",
+            "title": "Check-in with Sophie",
+            "status": "done",
+            "priority": 6,
+            "dueDate": "01-11-2025",
+            "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "ownerName": "Max",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+                "displayName": "Sophie"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team B",
+    "updatedAt": "2025-11-01T07:54:35.903053Z"
+  },
+  {
+    "_id": "6905bcbb5d36c73653f615a2",
+    "period": {
+      "periodType": "weekly",
+      "startDate": "2025-10-27T00:00:00Z",
+      "endDate": "2025-11-02T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:35.858793Z"
+    },
+    "periodType": "weekly",
+    "teamSlug": "team_h",
+    "createdAt": "2025-11-01T07:54:35.949114Z",
+    "metrics": {
+      "totalTasks": 1,
+      "completedTasks": 0,
+      "completionRate": 0.0,
+      "averageCompletedPriority": null
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-935B8F",
+            "title": "Kickstart Call \ud83d\udcde",
+            "status": "to_do",
+            "priority": 8,
+            "dueDate": "08-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+                "displayName": "Harper"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team H",
+    "updatedAt": "2025-11-01T07:54:35.949099Z"
+  },
+  {
+    "_id": "6905bcbb5d36c73653f615a3",
+    "teamSlug": "team_a",
+    "periodType": "weekly",
+    "period": {
+      "periodType": "weekly",
+      "startDate": "2025-10-27T00:00:00Z",
+      "endDate": "2025-11-02T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:35.858793Z"
+    },
+    "createdAt": "2025-11-01T07:54:36.004175Z",
+    "metrics": {
+      "totalTasks": 3,
+      "completedTasks": 0,
+      "completionRate": 0.0,
+      "averageCompletedPriority": null
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-B4759C",
+            "title": "Plan Team Lunch! \ud83c\udf55",
+            "status": "in_progress",
+            "priority": 3,
+            "dueDate": "04-11-2025",
+            "ownerId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+            "ownerName": "Sophie",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+                "displayName": "Stella"
+              }
+            ]
+          },
+          {
+            "taskId": "TSK-338B9E",
+            "title": "Discuss Onboarding Process! \ud83c\udfe2",
+            "status": "to_do",
+            "priority": 7,
+            "dueDate": "07-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": []
+          },
+          {
+            "taskId": "TSK-935B8F",
+            "title": "Kickstart Call \ud83d\udcde",
+            "status": "to_do",
+            "priority": 8,
+            "dueDate": "08-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+                "displayName": "Harper"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team A",
+    "updatedAt": "2025-11-01T07:54:36.004160Z"
+  },
+  {
+    "_id": "6905bcbc5d36c73653f615a4",
+    "teamSlug": "team_c",
+    "periodType": "weekly",
+    "period": {
+      "periodType": "weekly",
+      "startDate": "2025-10-27T00:00:00Z",
+      "endDate": "2025-11-02T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:35.858793Z"
+    },
+    "createdAt": "2025-11-01T07:54:36.054494Z",
+    "metrics": {
+      "totalTasks": 5,
+      "completedTasks": 1,
+      "completionRate": 20.0,
+      "averageCompletedPriority": 6.0
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-FB5576",
+            "title": "Managers Ceremony \ud83c\udfba",
+            "status": "in_progress",
+            "priority": 5,
+            "dueDate": "14-11-2025",
+            "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "ownerName": "Max",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": []
+          },
+          {
+            "taskId": "TSK-B4759C",
+            "title": "Plan Team Lunch! \ud83c\udf55",
+            "status": "in_progress",
+            "priority": 3,
+            "dueDate": "04-11-2025",
+            "ownerId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+            "ownerName": "Sophie",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+                "displayName": "Stella"
+              }
+            ]
+          },
+          {
+            "taskId": "TSK-338B9E",
+            "title": "Discuss Onboarding Process! \ud83c\udfe2",
+            "status": "to_do",
+            "priority": 7,
+            "dueDate": "07-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": []
+          },
+          {
+            "taskId": "TSK-935B8F",
+            "title": "Kickstart Call \ud83d\udcde",
+            "status": "to_do",
+            "priority": 8,
+            "dueDate": "08-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+                "displayName": "Harper"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "projectId": "PRJ-A8EDBD",
+        "projectName": "Small Project Demo \ud83e\udd0f",
+        "tasks": [
+          {
+            "taskId": "TSK-C70C0F",
+            "title": "Check-in with Sophie",
+            "status": "done",
+            "priority": 6,
+            "dueDate": "01-11-2025",
+            "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "ownerName": "Max",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+                "displayName": "Sophie"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team C",
+    "updatedAt": "2025-11-01T07:54:36.054479Z"
+  },
+  {
+    "_id": "6905bcbe5d36c73653f615a5",
+    "teamSlug": "team_b",
+    "period": {
+      "periodType": "monthly",
+      "startDate": "2025-11-01T00:00:00Z",
+      "endDate": "2025-11-30T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:38.710316Z"
+    },
+    "periodType": "monthly",
+    "createdAt": "2025-11-01T07:54:38.739892Z",
+    "metrics": {
+      "totalTasks": 2,
+      "completedTasks": 1,
+      "completionRate": 50.0,
+      "averageCompletedPriority": 6.0
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-B4759C",
+            "title": "Plan Team Lunch! \ud83c\udf55",
+            "status": "in_progress",
+            "priority": 3,
+            "dueDate": "04-11-2025",
+            "ownerId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+            "ownerName": "Sophie",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+                "displayName": "Stella"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "projectId": "PRJ-A8EDBD",
+        "projectName": "Small Project Demo \ud83e\udd0f",
+        "tasks": [
+          {
+            "taskId": "TSK-C70C0F",
+            "title": "Check-in with Sophie",
+            "status": "done",
+            "priority": 6,
+            "dueDate": "01-11-2025",
+            "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "ownerName": "Max",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+                "displayName": "Sophie"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team B",
+    "updatedAt": "2025-11-01T07:54:38.739878Z"
+  },
+  {
+    "_id": "6905bcbe5d36c73653f615a6",
+    "teamSlug": "team_h",
+    "periodType": "monthly",
+    "period": {
+      "periodType": "monthly",
+      "startDate": "2025-11-01T00:00:00Z",
+      "endDate": "2025-11-30T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:38.710316Z"
+    },
+    "createdAt": "2025-11-01T07:54:38.803506Z",
+    "metrics": {
+      "totalTasks": 1,
+      "completedTasks": 0,
+      "completionRate": 0.0,
+      "averageCompletedPriority": null
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-935B8F",
+            "title": "Kickstart Call \ud83d\udcde",
+            "status": "to_do",
+            "priority": 8,
+            "dueDate": "08-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+                "displayName": "Harper"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team H",
+    "updatedAt": "2025-11-01T07:54:38.803492Z"
+  },
+  {
+    "_id": "6905bcbe5d36c73653f615a7",
+    "teamSlug": "team_a",
+    "period": {
+      "periodType": "monthly",
+      "startDate": "2025-11-01T00:00:00Z",
+      "endDate": "2025-11-30T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:38.710316Z"
+    },
+    "periodType": "monthly",
+    "createdAt": "2025-11-01T07:54:38.863836Z",
+    "metrics": {
+      "totalTasks": 3,
+      "completedTasks": 0,
+      "completionRate": 0.0,
+      "averageCompletedPriority": null
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-B4759C",
+            "title": "Plan Team Lunch! \ud83c\udf55",
+            "status": "in_progress",
+            "priority": 3,
+            "dueDate": "04-11-2025",
+            "ownerId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+            "ownerName": "Sophie",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+                "displayName": "Stella"
+              }
+            ]
+          },
+          {
+            "taskId": "TSK-338B9E",
+            "title": "Discuss Onboarding Process! \ud83c\udfe2",
+            "status": "to_do",
+            "priority": 7,
+            "dueDate": "07-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": []
+          },
+          {
+            "taskId": "TSK-935B8F",
+            "title": "Kickstart Call \ud83d\udcde",
+            "status": "to_do",
+            "priority": 8,
+            "dueDate": "08-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+                "displayName": "Harper"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team A",
+    "updatedAt": "2025-11-01T07:54:38.863823Z"
+  },
+  {
+    "_id": "6905bcbe5d36c73653f615a8",
+    "teamSlug": "team_c",
+    "period": {
+      "periodType": "monthly",
+      "startDate": "2025-11-01T00:00:00Z",
+      "endDate": "2025-11-30T00:00:00Z",
+      "generatedOn": "2025-11-01T07:54:38.710316Z"
+    },
+    "periodType": "monthly",
+    "createdAt": "2025-11-01T07:54:38.914546Z",
+    "metrics": {
+      "totalTasks": 5,
+      "completedTasks": 1,
+      "completionRate": 20.0,
+      "averageCompletedPriority": 6.0
+    },
+    "projects": [
+      {
+        "projectId": "PRJ-00B26D",
+        "projectName": "Collaborative Project Demo!",
+        "tasks": [
+          {
+            "taskId": "TSK-FB5576",
+            "title": "Managers Ceremony \ud83c\udfba",
+            "status": "in_progress",
+            "priority": 5,
+            "dueDate": "14-11-2025",
+            "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "ownerName": "Max",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": []
+          },
+          {
+            "taskId": "TSK-B4759C",
+            "title": "Plan Team Lunch! \ud83c\udf55",
+            "status": "in_progress",
+            "priority": 3,
+            "dueDate": "04-11-2025",
+            "ownerId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+            "ownerName": "Sophie",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+                "displayName": "Stella"
+              }
+            ]
+          },
+          {
+            "taskId": "TSK-338B9E",
+            "title": "Discuss Onboarding Process! \ud83c\udfe2",
+            "status": "to_do",
+            "priority": 7,
+            "dueDate": "07-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": []
+          },
+          {
+            "taskId": "TSK-935B8F",
+            "title": "Kickstart Call \ud83d\udcde",
+            "status": "to_do",
+            "priority": 8,
+            "dueDate": "08-11-2025",
+            "ownerId": "35fc74ba-14a1-4cd6-8f8e-1b805f69a18d",
+            "ownerName": "Stella",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "0e063e3d-5491-4bc2-ba75-e3f8ef670d19",
+                "displayName": "Harper"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "projectId": "PRJ-A8EDBD",
+        "projectName": "Small Project Demo \ud83e\udd0f",
+        "tasks": [
+          {
+            "taskId": "TSK-C70C0F",
+            "title": "Check-in with Sophie",
+            "status": "done",
+            "priority": 6,
+            "dueDate": "01-11-2025",
+            "ownerId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "ownerName": "Max",
+            "creatorId": "9344d865-4375-43bb-bdc8-a2a08204b4b4",
+            "creatorName": "Max",
+            "assignedUsers": [
+              {
+                "userId": "05f591e7-77a1-4d0e-90a9-55cb232e6d24",
+                "displayName": "Sophie"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "team": "Team C",
+    "updatedAt": "2025-11-01T07:54:38.914532Z"
+  }
+]
