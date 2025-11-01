@@ -30,12 +30,54 @@ test.describe('Playwright E2E: HR Master Access to All Projects', () => {
     console.log('\n👥 STEP 2: Enable "All Employees" Toggle');
     console.log('   → Clicking "All Employees" button');
     await page.getByRole('button', { name: 'All Employees' }).click();
-    console.log('   ✓ Clicked "All Employees" toggle');
+
+    // Wait for the projects list to load
+    await expect(page.locator('h3').first()).toBeVisible({ timeout: 5000 });
+    console.log('   ✓ Clicked "All Employees" toggle and projects loaded');
+
+    // STEP 2.5: Search through pagination to find "Small Project Demo 🤏"
+    console.log('\n🔍 STEP 2.5: Search for "Small Project Demo 🤏" through pagination');
+    const targetProjectName = 'Small Project Demo 🤏';
+    let projectFound = false;
+    let currentPage = 1;
+    const maxPages = 10; // Safety limit
+
+    while (!projectFound && currentPage <= maxPages) {
+      console.log(`   → Checking page ${currentPage}...`);
+      
+      // Check if the project is visible on current page
+      const projectHeading = page.getByRole('heading', { name: targetProjectName });
+      if (await projectHeading.isVisible()) {
+        projectFound = true;
+        console.log(`   ✓ Found "${targetProjectName}" on page ${currentPage}`);
+        break;
+      }
+      
+      // Check if Next button is enabled
+      const nextButton = page.getByRole('button', { name: 'Next →' });
+      const isNextEnabled = await nextButton.isEnabled();
+      
+      if (!isNextEnabled) {
+        console.log(`   ✗ Reached last page (${currentPage}), project not found`);
+        break;
+      }
+      
+      // Navigate to next page
+      await nextButton.click();
+      await page.waitForLoadState('domcontentloaded');
+      // Wait for projects to reload
+      await page.locator('h3').first().waitFor({ state: 'visible', timeout: 3000 });
+      currentPage++;
+    }
+
+    if (!projectFound) {
+      throw new Error(`Project "${targetProjectName}" not found in any of the ${currentPage} pages checked`);
+    }
 
     // STEP 3: Navigate to "Small Project Demo 🤏"
     console.log('\n🔍 STEP 3: Navigate to "Small Project Demo 🤏" Project');
     console.log('   → Clicking project card');
-    await page.locator('div').filter({ hasText: /^Small Project Demo 🤏$/ }).click();
+    await page.getByRole('heading', { name: targetProjectName }).locator('..').click();
     console.log('   ✓ Clicked project card');
 
     // STEP 4: Edit the project description
@@ -68,8 +110,28 @@ test.describe('Playwright E2E: HR Master Access to All Projects', () => {
     console.log('   → Navigating back to "Small Project Demo 🤏" to verify changes');
     
     // Bug workaround: After editing, HR gets redirected to personal tasks
-    // Click the project again to verify the edit
-    await page.locator('div').filter({ hasText: /^Small Project Demo 🤏$/ }).click();
+    // Search through pagination again to find and click the project
+    projectFound = false;
+    currentPage = 1;
+    
+    while (!projectFound && currentPage <= maxPages) {
+      const projectHeading = page.getByRole('heading', { name: targetProjectName });
+      if (await projectHeading.isVisible()) {
+        projectFound = true;
+        await projectHeading.locator('..').click();
+        break;
+      }
+      
+      const nextButton = page.getByRole('button', { name: 'Next →' });
+      if (await nextButton.isEnabled()) {
+        await nextButton.click();
+        await page.waitForLoadState('domcontentloaded');
+        await page.locator('h3').first().waitFor({ state: 'visible', timeout: 3000 });
+        currentPage++;
+      } else {
+        break;
+      }
+    }
     console.log('   ✓ Navigated back to project');
 
     // Verify the edited description is now visible
@@ -104,36 +166,34 @@ test.describe('Playwright E2E: HR Master Access to All Projects', () => {
     // Navigate back to project to verify revert (same bug workaround)
     console.log('   → Navigating back to project to verify revert');
     
-    // Wait for projects list to be visible
-    await expect(page.locator('h3').filter({ hasText: 'Small Project Demo 🤏' })).toBeVisible({ timeout: 5000 });
+    // Search through pagination again to find and click the project
+    projectFound = false;
+    currentPage = 1;
     
-    await page.locator('div').filter({ hasText: /^Small Project Demo 🤏$/ }).click();
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(500);
-    console.log('   ✓ Clicked project card');
-
-    // Check if we're on the correct project (Owner: Max)
-    const isCorrectProject = await page.getByRole('main').getByText('Owner: Max').isVisible().catch(() => false);
-    
-    if (!isCorrectProject) {
-      console.log('   ⚠️  Wrong project detected, clicking again...');
-      // Go back to projects list and try again
-      await page.goto('/projects');
-      await page.waitForLoadState('domcontentloaded');
-      await page.getByRole('button', { name: 'All Employees' }).click();
-      await page.waitForTimeout(500);
+    while (!projectFound && currentPage <= maxPages) {
+      const projectHeading = page.getByRole('heading', { name: targetProjectName });
+      if (await projectHeading.isVisible()) {
+        projectFound = true;
+        await projectHeading.locator('..').click();
+        await page.waitForLoadState('domcontentloaded');
+        console.log('   ✓ Clicked project card');
+        break;
+      }
       
-      // Click the correct project again
-      await page.locator('div').filter({ hasText: /^Small Project Demo 🤏$/ }).click();
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForTimeout(500);
-      
-      // Verify we're on the correct project now
-      await expect(page.getByRole('main')).toContainText('Owner: Max', { timeout: 5000 });
-      console.log('   ✓ Successfully navigated to correct project');
-    } else {
-      console.log('   ✓ Confirmed on "Small Project Demo 🤏" (Owner: Max)');
+      const nextButton = page.getByRole('button', { name: 'Next →' });
+      if (await nextButton.isEnabled()) {
+        await nextButton.click();
+        await page.waitForLoadState('domcontentloaded');
+        await page.locator('h3').first().waitFor({ state: 'visible', timeout: 3000 });
+        currentPage++;
+      } else {
+        break;
+      }
     }
+
+    // Verify we're on the correct project (Owner: Max)
+    await expect(page.getByRole('main')).toContainText('Owner: Max', { timeout: 5000 });
+    console.log('   ✓ Confirmed on "Small Project Demo 🤏" (Owner: Max)');
 
     // Verify revert was successful
     await expect(page.getByRole('main')).toContainText('Sample project with just Max and Sophie', { timeout: 5000 });
