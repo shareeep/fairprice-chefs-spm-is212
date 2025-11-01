@@ -1,80 +1,178 @@
-# FairPrice Chefs - Project Management System
+# FairPrice SPM - Project Management System
 
-A microservices-based project management system with role-based access control, real-time collaboration, and comprehensive CI automation.
+A full-stack microservices-based project management system with role-based access control, real-time collaboration, time tracking, and comprehensive CI/CD automation.
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- Docker & Docker Compose
-- Git
+- **Backend:** Docker & Docker Compose, Python 3.11+
+- **Frontend:** Bun (or Node.js 18+)
+- **Database:** MongoDB Atlas account
+- **Auth:** Supabase account
 
-### Setup & Run
+### 1. Clone Repository
 
 ```bash
-# Clone repository
-git clone https://github.com/shareeep/fairprice-chefs-spm-is212/
+git clone https://github.com/shareeep/fairprice-chefs-spm-is212.git
 cd fairprice-chefs-spm-is212
-
-# Start all services
-cd backend
-docker-compose up --build -d
-
-cd frontend
-bun i
-bun run dev
-
-Access application
-Frontend: http://localhost:5173
 ```
 
-## 🏗️ Architecture
+### 2. Setup Environment Variables
 
-### Tech Stack
+#### Backend (`.env`)
 
-**Frontend**
+```bash
+cd backend
+cp .env.example .env
+# Edit .env with your credentials:
+# - MongoDB Atlas URI
+# - Supabase URL, keys, JWT secret
+```
+
+See `backend/.env.example` for all required variables and instructions.
+
+#### Frontend (`.env.local`)
+
+```bash
+cd frontend
+cp .env.local.example .env.local
+# Edit .env.local with your Supabase credentials
+```
+
+See `frontend/.env.local.example` for required variables.
+
+> 📖 **Detailed setup guides:** See `backend/README.md` and `frontend/README.md`
+
+### 3. Start Backend Services
+
+```bash
+cd backend
+docker-compose up -d --build
+```
+
+This starts all 17 microservices (auth, projects, tasks, notifications, etc.)
+
+### 4. Start Frontend
+
+```bash
+cd frontend
+bun install
+bun run dev
+```
+
+**Access:** [http://localhost:5173](http://localhost:5173)
+
+---
+
+## 🔐 Test Accounts
+
+Use these accounts to explore different roles:
+
+| Role | Email | Password | Access Level |
+|------|-------|----------|--------------|
+| **HR/Admin** | <harper@fairprice.com> | `spm123` | Full Access |
+| **Manager** | <max@fairprice.com> | `spm123` | Project Management |
+| **Staff** | <sophie@fairprice.com> | `spm123` | Basic Tasks |
+| **Staff** | <stella@fairprice.com> | `spm123` | Basic Tasks |
+
+### 📧 Email Notifications Demo
+
+**Gmail Account:** `spmfairpricedemo@gmail.com`
+
+- View email notifications (task assignments, comments)
+- Daily digest emails
+- Password: *Available on request*
+
+---
+
+## ✨ Key Features
+
+### Project Management
+
+- 📋 **Project Creation & Management** - Create projects, assign teams, track progress
+- ✅ **Task Management** - Create, assign, track tasks with subtasks
+- 🔄 **Recurring Tasks** - Automated task creation on schedules
+- 💬 **Comments & Collaboration** - Real-time comments on tasks
+- 📊 **Board Filters** - Advanced filtering by status, priority, assignee
+
+### Time Tracking & Reports
+
+- ⏱️ **Timesheet Management** - Track time spent on tasks
+- 📈 **Project Reports** - Generate PDF reports with analytics
+- 👥 **Team Summaries** - Workload distribution and capacity planning
+- 📧 **Daily Digest Emails** - Automated summary emails
+
+### Notifications
+
+- 🔔 **In-App Notifications** - Real-time alerts for tasks and comments
+- 📧 **Email Notifications** - Task assignments, comments, updates
+- ⚙️ **Notification Settings** - Customizable notification preferences
+- 📥 **Notification Center** - Centralized notification management
+
+### Role-Based Access
+
+- 👔 **Manager Role** - Project creation and management
+- 🏢 **HR Role** - User management and full projects access
+- 👤 **Member Role** - Task execution
+
+---
+
+## 🏗️ Tech Stack
+
+### Frontend
+
 - **Framework:** React 18 with TypeScript
-- **Build Tool:** Vite
+- **Build Tool:** Vite (lightning-fast HMR)
 - **Styling:** Tailwind CSS + shadcn/ui components
-- **Package Manager:** Bun (fast alternative to npm)
+- **Package Manager:** Bun
 - **E2E Testing:** Playwright
 - **State Management:** React Context API
-- **Real-time:** WebSocket connections
+- **Real-time:** WebSocket connections on Task Board, SSE for Notifications/Toasts
 
-**Backend**
+### Backend
+
 - **Framework:** Flask (Python 3.11+)
-- **Architecture:** Microservices (17 services)
-- **Database:** MongoDB Atlas
-- **Authentication:** Supabase Auth + JWT
+- **Architecture:** 17 Microservices
+- **Database:** MongoDB Atlas (cloud-hosted)
+- **Authentication:** Supabase Auth + JWT validation
+- **File Storage:** Supabase
 - **Containerization:** Docker + Docker Compose
+- **Unit Testing:** Pytest with 70% coverage requirement
 
-**CI/CD**
-- **Scripts:** PowerShell (.ps1) + Bash (.sh) for cross-platform support
-- **Git Hooks:** Pre-push automation
-- **GitHub Actions:** Automated testing, linting, security scanning
-- **Testing:** Pytest (backend), Playwright (E2E)
+### Infrastructure & DevOps
 
+- **CI/CD:** GitHub Actions + Pre-push hooks
+- **Scripts:** Cross-platform (PowerShell + Bash)
+- **Database Backup:** Automated backup/restore scripts
+- **Secret Scanning:** Gitleaks
+- **Linting:** Ruff (Python), ESLint (TypeScript)
 
 ## 🔧 CI/CD Pipeline
 
 ### Local Pre-Push Automation (~3-4 min)
 
 **Setup** (one-time):
+
 ```bash
 cd ci
 .\install-hooks.ps1      # Windows
 ./install-hooks.sh       # Mac/Linux
 ```
 
-**What runs before every push:**
+**What runs before every push (6 steps):**
+
 1. Frontend build (TypeScript + Vite)
-2. Backend unit tests (11 services, 70% coverage min)
+2. Backend unit tests (only changed services, 70% coverage min)
 3. MongoDB backup
-4. E2E tests (Playwright)
-5. Database restore
-6. Secret scanning (Gitleaks)
+4. E2E tests (Playwright, full suite)
+5. MongoDB restore (always runs)
+6. Secret scanning (Gitleaks, optional)
 
 **Skip if needed:**
+
 ```bash
 git push --no-verify
 ```
@@ -82,8 +180,8 @@ git push --no-verify
 ### GitHub Actions
 
 - **Backend Tests**: 11 services tested in parallel, 70% coverage required
-- **Lint & Security**: ESLint, Ruff, Gitleaks (non-blocking except secrets)
-- **E2E Tests**: Disabled (run locally instead)
+- **Lint & Security**: Frontend (ESLint) + Backend (Ruff/Black) + Gitleaks secret scanning
+- **E2E Tests**: Disabled (manual trigger only, run locally via pre-push hooks instead)
 
 ## 🧪 Testing
 
@@ -100,14 +198,19 @@ cd backend/comments
 pytest --cov=. --cov-report=html
 ```
 
-**Coverage:** 14/17 services tested
+**Coverage:** 11/17 services tested (comments, subtasks, recurring_tasks, users, 7 notification services)
 
 ### Frontend E2E Tests
 
 ```bash
+# Recommended: with database backup/restore
+cd ci
+.\e2e-with-backup.ps1      # Windows
+./e2e-with-backup.sh       # Mac/Linux
+
+# Manual (without backup, not recommended)
 cd frontend
-bun run test:e2e              # All tests
-bun run test:e2e:ui           # With UI
+bunx playwright test
 ```
 
 ### Linting
@@ -151,14 +254,18 @@ fairprice-chefs-spm-is212/
 │   ├── project_utils_service/  # Shared utilities
 │   └── mongo-backup/           # DB backup scripts
 │
-├── ci/                          # CI/CD automation scripts
-│   ├── install-hooks.ps1       # Windows git hook installer
-│   ├── install-hooks.sh        # Mac/Linux git hook installer
-│   ├── pre-push-hook.ps1       # Windows pre-push automation
-│   ├── pre-push-hook.sh        # Mac/Linux pre-push automation
-│   ├── e2e-with-backup.ps1     # Windows E2E with DB backup
-│   ├── e2e-with-backup.sh      # Mac/Linux E2E with DB backup
-│   └── .ruff.toml              # Python linting config
+├── ci/                          # CI/CD automation scripts (4 scripts)
+│   ├── install-hooks.ps1       # Windows: install git hooks (one-time)
+│   ├── install-hooks.sh        # Mac/Linux: install git hooks (one-time)
+│   ├── run-all-unittests.ps1   # Windows: run all backend unit tests
+│   ├── run-all-unittests.sh    # Mac/Linux: run all backend unit tests
+│   ├── e2e-with-backup.ps1     # Windows: E2E tests with DB backup/restore
+│   ├── e2e-with-backup.sh      # Mac/Linux: E2E tests with DB backup/restore
+│   ├── pre-push-hook.ps1       # Windows: pre-push automation (auto-runs)
+│   ├── pre-push-hook.sh        # Mac/Linux: pre-push automation (auto-runs)
+│   ├── CI_IMPLEMENTATION.md    # Technical implementation details
+│   ├── SUMMARY.md              # CI/CD strategy overview
+│   └── README.md               # CI scripts documentation
 │
 ├── .github/
 │   └── workflows/              # GitHub Actions CI
@@ -173,10 +280,10 @@ fairprice-chefs-spm-is212/
 ## 🚀 Development Workflow
 
 ```bash
-# 1. Start services
-cd backend && docker-compose up --build
+# 1. Start backend services
+cd backend && docker-compose up -d --build
 
-# 2. Start frontend
+# 2. Start frontend dev server
 cd frontend && bun run dev
 
 # 3. Make changes (hot reload automatic)
@@ -191,11 +298,11 @@ git push
 
 ## 📖 Additional Documentation
 
-- **[CI Implementation](ci/CI_IMPLEMENTATION.md)** - Detailed CI/CD setup guide
-- **[CI Summary](ci/SUMMARY.md)** - Quick CI reference
-- **[Playwright Testing](frontend/playwright/docs/testing_guide.md)** - E2E test guide
-- **[API Documentation](backend/docs/API_DOCUMENTATION.md)** - Backend API reference
-- **[Docker Guide](backend/DOCKER_README.md)** - Container management
+- **[Backend README](backend/README.md)** - Backend setup, service ports, testing guide
+- **[Frontend README](frontend/README.md)** - Frontend setup, E2E testing, troubleshooting
+- **[CI/CD README](ci/README.md)** - Complete CI/CD scripts documentation
+- **[CI Implementation](ci/CI_IMPLEMENTATION.md)** - Technical implementation details
+- **[CI Summary](ci/SUMMARY.md)** - CI/CD strategy overview
 
 ## 🔍 Troubleshooting
 

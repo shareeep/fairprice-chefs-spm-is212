@@ -69,7 +69,6 @@ cd ../ci
 
 These scripts will:
 
-
 1. 📦 Backup the MongoDB database
 2. 🧪 Run all E2E tests
 3. 🔄 Restore the database to its original state
@@ -107,7 +106,6 @@ bunx playwright codegen http://localhost:5173
 ```bash
 bunx playwright show-report playwright/reports
 ```
-
 
 > ⚠️ **Warning**: Manual test runs do NOT backup/restore the database. You may need to manually clean up test data afterwards.
 
@@ -157,7 +155,6 @@ This project uses TypeScript with strict mode enabled. Configuration files:
 - `tsconfig.app.json` - App-specific config
 - `tsconfig.node.json` - Node/Vite config
 
-
 ### Tailwind CSS
 
 Tailwind is configured via `tailwind.config.js`. Custom components are defined using `shadcn/ui`.
@@ -169,7 +166,6 @@ Vite configuration is in `vite.config.ts`. It includes:
 - React plugin
 - Path aliases (`@/` → `src/`)
 - Proxy configuration for backend API
-
 
 ---
 
@@ -197,7 +193,6 @@ bunx playwright test --project=setup
 - Ensure `.env.local` exists and has the correct format
 - Restart the dev server after changing environment variables
 - Vite only exposes variables prefixed with `VITE_`
-
 
 ---
 
