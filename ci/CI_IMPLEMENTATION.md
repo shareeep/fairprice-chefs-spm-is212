@@ -46,7 +46,7 @@ cd ci
 
 ```bash
 cd ci
-chmod +x install-hooks.sh pre-push-hook.sh
+chmod +x install-hooks.sh pre-push-hook.sh e2e-with-backup.sh
 ./install-hooks.sh
 ```
 
