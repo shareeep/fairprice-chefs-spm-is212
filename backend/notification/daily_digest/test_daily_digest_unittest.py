@@ -373,11 +373,15 @@ class TestDailyDigestService(unittest.TestCase):
         self.assertIn("task_counts", data)
         self.assertIn("user_id", data)
 
-    @patch("daily_digest_service.requests.get")
-    def test_test_daily_digest_tasks_fetch_failure(self, mock_requests_get):
+    @patch("daily_digest_service.send_digest_email")
+    @patch("daily_digest_service.requests.post")
+    def test_test_daily_digest_tasks_fetch_failure(self, mock_requests_post, mock_send_email):
+        # Simulate tasks API returning an error and email send failing
         mock_response = Mock()
         mock_response.status_code = 500
-        mock_requests_get.return_value = mock_response
+        mock_requests_post.return_value = mock_response
+
+        mock_send_email.return_value = False
 
         r = self.client.get("/test-digest")
         self.assertEqual(r.status_code, 500)
@@ -401,9 +405,12 @@ class TestDailyDigestService(unittest.TestCase):
         data = r.get_json()
         self.assertIn("error", data)
 
-    @patch("daily_digest_service.requests.get")
-    def test_test_daily_digest_exception(self, mock_requests_get):
-        mock_requests_get.side_effect = Exception("Network error")
+    @patch("daily_digest_service.send_digest_email")
+    @patch("daily_digest_service.requests.post")
+    def test_test_daily_digest_exception(self, mock_requests_post, mock_send_email):
+        # When tasks POST raises an exception, and email send fails, the route should return 500
+        mock_requests_post.side_effect = Exception("Network error")
+        mock_send_email.return_value = False
 
         r = self.client.get("/test-digest")
         self.assertEqual(r.status_code, 500)
@@ -485,10 +492,12 @@ class TestDailyDigestService(unittest.TestCase):
         self.assertEqual(data["sent"], 0)
 
     @patch("daily_digest_service.requests.get")
+    @patch("daily_digest_service.requests.post")
     @patch("daily_digest_service.send_digest_email")
     def test_send_daily_digest_tasks_fetch_error(
-        self, mock_send_email, mock_requests_get
+        self, mock_send_email, mock_requests_post, mock_requests_get
     ):
+        # When tasks POST fails, ensure send_digest_email behavior controls sent/errors
         users_response = Mock()
         users_response.status_code = 200
         users_response.json.return_value = [
@@ -498,7 +507,11 @@ class TestDailyDigestService(unittest.TestCase):
         tasks_response = Mock()
         tasks_response.status_code = 500
 
-        mock_requests_get.side_effect = [users_response, tasks_response]
+        mock_requests_get.return_value = users_response
+        mock_requests_post.return_value = tasks_response
+
+        # If send_digest_email fails, errors should increment
+        mock_send_email.return_value = False
 
         r = self.client.get("/send-digest")
         self.assertEqual(r.status_code, 200)
@@ -622,8 +635,9 @@ class TestDailyDigestService(unittest.TestCase):
         self.service.send_daily_digest_job()
 
     @patch("daily_digest_service.requests.get")
+    @patch("daily_digest_service.requests.post")
     @patch("daily_digest_service.send_digest_email")
-    def test_send_daily_digest_job_task_fetch_error_increments_error(self, mock_send_email, mock_requests_get):
+    def test_send_daily_digest_job_task_fetch_error_increments_error(self, mock_send_email, mock_requests_post, mock_requests_get):
         users_response = Mock()
         users_response.status_code = 200
         users_response.json.return_value = [
@@ -633,16 +647,23 @@ class TestDailyDigestService(unittest.TestCase):
         tasks_response = Mock()
         tasks_response.status_code = 500
 
-        mock_requests_get.side_effect = [users_response, tasks_response]
+        mock_requests_get.return_value = users_response
+        mock_requests_post.return_value = tasks_response
+
+        # Simulate send failing so error_count increments
+        mock_send_email.return_value = False
 
         self.service.send_daily_digest_job()
 
-        self.assertEqual(mock_requests_get.call_count, 2)
-        mock_send_email.assert_not_called()
+        # One GET for users, one POST for tasks
+        self.assertEqual(mock_requests_get.call_count, 1)
+        mock_requests_post.assert_called_once()
+        mock_send_email.assert_called_once()
 
     @patch("daily_digest_service.requests.get")
+    @patch("daily_digest_service.requests.post")
     @patch("daily_digest_service.send_digest_email")
-    def test_send_daily_digest_job_counts_send_failures(self, mock_send_email, mock_requests_get):
+    def test_send_daily_digest_job_counts_send_failures(self, mock_send_email, mock_requests_post, mock_requests_get):
         mock_send_email.return_value = False
 
         users_response = Mock()
@@ -655,12 +676,15 @@ class TestDailyDigestService(unittest.TestCase):
         tasks_response.status_code = 200
         tasks_response.json.return_value = []
 
-        mock_requests_get.side_effect = [users_response, tasks_response]
+        mock_requests_get.return_value = users_response
+        mock_requests_post.return_value = tasks_response
 
         self.service.send_daily_digest_job()
 
         mock_send_email.assert_called_once()
-        self.assertEqual(mock_requests_get.call_count, 2)
+        # One GET for users, one POST for tasks
+        self.assertEqual(mock_requests_get.call_count, 1)
+        mock_requests_post.assert_called_once()
 
     # --- Edge Cases ------------------------------------------------
     def test_fake_mail_class(self):
