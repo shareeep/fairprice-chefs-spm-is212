@@ -1,8 +1,8 @@
 # Frontend 
 
-FairPrice SPM Frontend - Built with React, TypeScript, and Vite.
+FairPrice SPM Frontend - Built with React, TypeScript, and Vite. 
 
-## 🚀 Quick Start
+## 🚀 Quick Start Guide
 
 ### 1. Install Dependencies
 
