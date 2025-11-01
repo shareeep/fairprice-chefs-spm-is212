@@ -109,7 +109,9 @@ export default defineConfig({
   webServer: {
     command: 'bun run dev',
     url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
+    // Always reuse existing server locally (pre-push hooks, manual runs)
+    // Only start fresh server in GitHub Actions CI
+    reuseExistingServer: process.env.GITHUB_ACTIONS !== 'true',
     stdout: 'ignore',
     stderr: 'pipe',
   },
