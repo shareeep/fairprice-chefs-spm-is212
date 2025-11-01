@@ -254,6 +254,7 @@ backend/.env.*
 **/.venv/
 **/venv/
 **/.venv_ci/
+**/.venv_backup/
 **/.venv_test/
 **/ENV/
 **/env.bak/

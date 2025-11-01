@@ -263,7 +263,7 @@ foreach ($service in $services) {
             Write-Host "    [FAIL] $service - Failed to install dependencies" -ForegroundColor Red
             $testsFailed += $service
             $script:FailureCount++
-            deactivate
+            # Pop-Location at the end will return us to the original directory
         } else {
             # Run tests with coverage and show live output
             Write-Host "    → Running tests with coverage..." -ForegroundColor DarkGray
@@ -290,14 +290,12 @@ foreach ($service in $services) {
                 $testsFailed += $service
                 $script:FailureCount++
             }
-            
-            # Deactivate virtual environment
-            deactivate
         }
     } else {
         $testsNoTestFiles += $service
     }
     
+    # Pop-Location returns to the directory before Push-Location
     Pop-Location
 }
 
@@ -329,6 +327,60 @@ Print-Header "3/5: MongoDB Backup"
 
 Write-Host "Creating database backup before E2E tests..." -ForegroundColor Cyan
 Push-Location "$repoRoot\backend\mongo-backup"
+
+# Create/activate virtual environment for backup script
+$venvPath = ".venv_backup"
+$reqHashFile = Join-Path $venvPath ".req_hash"
+$needsInstall = $false
+
+if (!(Test-Path $venvPath)) {
+    Write-Host "  → Creating virtual environment..." -ForegroundColor DarkGray
+    $ErrorActionPreference = "Continue"
+    python -m venv $venvPath *>$null
+    $ErrorActionPreference = "Stop"
+    $needsInstall = $true
+} else {
+    # Check if requirements.txt changed
+    if (Test-Path "requirements.txt") {
+        $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+        if (Test-Path $reqHashFile) {
+            $savedHash = Get-Content $reqHashFile -Raw
+            if ($savedHash.Trim() -ne $currentHash) {
+                $needsInstall = $true
+                Write-Host "  → Requirements changed, reinstalling..." -ForegroundColor DarkGray
+            }
+        } else {
+            $needsInstall = $true
+        }
+    }
+}
+
+# Activate virtual environment
+$activateScript = Join-Path $venvPath "Scripts\Activate.ps1"
+if (Test-Path $activateScript) {
+    & $activateScript
+}
+
+# Install dependencies only if needed
+if ($needsInstall) {
+    Write-Host "  → Installing dependencies..." -ForegroundColor DarkGray
+    $ErrorActionPreference = "Continue"
+    pip install -r requirements.txt 2>&1 | ForEach-Object { 
+        if ($_ -match "Collecting|Downloading|Installing|Successfully installed") {
+            Write-Host "    $_" -ForegroundColor DarkGray
+        }
+    }
+    $pipExit = $LASTEXITCODE
+    
+    # Save hash if install succeeded
+    if ($pipExit -eq 0 -and (Test-Path "requirements.txt")) {
+        $currentHash = (Get-FileHash "requirements.txt" -Algorithm MD5).Hash
+        $currentHash | Out-File $reqHashFile -NoNewline
+    }
+    $ErrorActionPreference = "Stop"
+} else {
+    Write-Host "  → Using cached dependencies" -ForegroundColor DarkGray
+}
 
 $previousErrorActionPreference = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
@@ -380,11 +432,15 @@ else {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
 
-    # Run full E2E suite
-    bunx playwright test --project=chromium 2>&1 | ForEach-Object {
+    # Run full E2E suite with CI flags to prevent interactive prompts
+    # --reporter=list: Use simple list reporter (no fancy UI)
+    # --max-failures=5: Stop after 5 failures to avoid hanging
+    $env:CI = "true"  # Set CI environment variable to disable interactive features
+    bunx playwright test --project=chromium --reporter=list --max-failures=5 2>&1 | ForEach-Object {
         Write-Host "  $_"
     }
     $e2eExitCode = $LASTEXITCODE
+    $env:CI = $null  # Clear CI variable
 
     $ErrorActionPreference = $previousErrorActionPreference
 
@@ -407,6 +463,13 @@ Pop-Location
 Write-Host ""
 Write-Host "Restoring database from backup..." -ForegroundColor Cyan
 Push-Location "$repoRoot\backend\mongo-backup"
+
+# Activate virtual environment (should already exist from backup step)
+$venvPath = ".venv_backup"
+$activateScript = Join-Path $venvPath "Scripts\Activate.ps1"
+if (Test-Path $activateScript) {
+    & $activateScript
+}
 
 $previousErrorActionPreference = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
