@@ -6,12 +6,9 @@ A full-stack microservices-based project management system with role-based acces
 
 ## 🚀 Quick Start
 
-### Prerequisites
-
-- **Backend:** Docker & Docker Compose, Python 3.11+
-- **Frontend:** Bun (or Node.js 18+)
-- **Database:** MongoDB Atlas account
-- **Auth:** Supabase account
+### 0. Download and Install Bun, Docker Desktop
+- **Bun:** [https://bun.com/docs/installation](https://bun.com/docs/installation)
+- **Docker** [https://docs.docker.com/get-started/get-docker/](https://docs.docker.com/get-started/get-docker/)
 
 ### 1. Clone Repository
 
@@ -140,7 +137,7 @@ Use these accounts to explore different roles:
 - **Authentication:** Supabase Auth + JWT validation
 - **File Storage:** Supabase
 - **Containerization:** Docker + Docker Compose
-- **Unit Testing:** Pytest with 70% coverage requirement
+- **Unit Testing:** unittest, Pytest with 70% coverage requirement
 
 ### Infrastructure & DevOps
 
@@ -203,6 +200,9 @@ pytest --cov=. --cov-report=html
 ### Frontend E2E Tests
 
 ```bash
+# To initialise Playwright in the repo, must first run:
+bunx playwright install
+
 # Recommended: with database backup/restore
 cd ci
 .\e2e-with-backup.ps1      # Windows
