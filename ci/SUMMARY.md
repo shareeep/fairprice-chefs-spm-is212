@@ -6,6 +6,18 @@
 
 ## Current Setup
 
+### 4 Scripts Available
+
+**1. Setup Script (One-Time)**
+
+- `install-hooks.sh/.ps1` - Installs Git pre-push hooks
+
+**2. Local Testing Scripts (3 Scripts)**
+
+- `pre-push-hook.sh/.ps1` - Automatic checks on every push (~3-4 min)
+- `e2e-with-backup.sh/.ps1` - Manual E2E tests with DB backup/restore
+- `run-all-unittests.sh/.ps1` - Ad-hoc unit tests for all services
+
 ### Pre-Push Hooks (Automatic, ~3-4 min)
 
 - Frontend build + TypeScript compilation
@@ -13,7 +25,7 @@
 - Full E2E suite with MongoDB backup/restore (~2 min)
 - Secret scanning (Gitleaks)
 
-**Setup**: Run `ci/install-hooks.ps1` (Windows) or `ci/install-hooks.sh` (Mac/Linux) once.
+**Setup**: Run `install-hooks.ps1` (Windows) or `install-hooks.sh` (Mac/Linux) once.
 
 ### GitHub Actions CI
 
@@ -41,18 +53,28 @@
 
 ## Future Improvements
 
-**Could add** (not critical, current setup works well):
+**Could add** (in future - not critical, current setup works well):
 
 1. **Scheduled E2E in CI** - Weekly comprehensive validation
 2. **Unit tests for old services** - Add when refactoring auth, projects, tasks
 3. **Staging environment** - Deploy PRs for testing before production
 4. **Contract testing** - API schema validation between services
 
-**Current philosophy**: Fast local feedback > comprehensive CI. Good for small teams.
+**Current philosophy**: Fast local feedback > comprehensive CI. Preferred by the team.
 
 ---
 
 ## Quick Commands
+
+**Run all backend unit tests:**
+
+```powershell
+# Windows
+.\ci\run-all-unittests.ps1
+
+# Mac/Linux
+./ci/run-all-unittests.sh
+```
 
 **Run pre-push manually:**
 
@@ -97,5 +119,3 @@ git push --no-verify
 - **[backend/mongo-backup/README.md](../backend/mongo-backup/README.md)** - Backup/restore commands
 
 ---
-
-**Need help?** Check README.md or CI_IMPLEMENTATION.md for detailed guides.
