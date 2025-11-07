@@ -327,19 +327,6 @@ Main test class containing all comments service test cases.
 
 ---
 
-## Coverage Summary
-
-| Feature | Test Count | Status |
-|---------|-----------|--------|
-| Comment Retrieval | 3 | ✅ Complete |
-| Comment Creation | 6 | ✅ Complete |
-| Comment Deletion | 2 | ✅ Complete |
-| ID Generation | 1 | ✅ Complete |
-| Health Check | 1 | ✅ Complete |
-| **Total** | **13** | **✅ Complete** |
-
----
-
 ## SCRUM Story Coverage
 
 | SCRUM ID | Story | Tests |
