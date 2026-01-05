@@ -37,7 +37,7 @@
     "date-fns": "^4.1.0",
     "html-to-image": "1.11.13",
     "jotai": "^2.15.0",
-    "jspdf": "3.0.3",
+    "jspdf": "4.0.0",
     "lodash.throttle": "^4.1.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
